@@ -1,5 +1,5 @@
 import { LogOut } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { useAuth } from '@/auth/AuthProvider'
 import { describeAuthError } from '@/auth/authErrors'
 import { ConnectorCard } from '@/components/ConnectorCard'
@@ -12,6 +12,12 @@ import { secondaryButton, textLink } from '@/components/studio/parts'
 import { describeServiceError } from '@/lib/studioErrors'
 import { Link } from '@/router/Router'
 import { getProfile } from '@/services/profiles'
+
+const LazyPreferencesSection = lazy(() =>
+  import('@/components/settings/PreferencesSection').then((m) => ({
+    default: m.PreferencesSection,
+  })),
+)
 
 export default function SettingsPage() {
   return (
@@ -109,6 +115,12 @@ function Settings() {
             />
           </>
         )}
+      </Section>
+
+      <Section id="settings-preferences" title="Your answers">
+        <Suspense fallback={<p aria-busy="true" className="text-sm text-slate-500">Loading...</p>}>
+          <LazyPreferencesSection />
+        </Suspense>
       </Section>
 
       <Section id="settings-email" title="Email">

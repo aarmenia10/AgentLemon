@@ -7,6 +7,7 @@ import {
   MailWarning,
   Plus,
   Settings,
+  Sparkles,
   Users,
   type LucideIcon,
 } from 'lucide-react'
