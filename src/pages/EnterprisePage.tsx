@@ -80,30 +80,32 @@ export default function EnterprisePage() {
       ) : !user.emailVerified ? (
         <div className="space-y-3">
           <p>Verify your company email before continuing.</p>
-          <button
-            className={primaryButtonClass}
-            onClick={() =>
-              void auth
-                .sendVerificationEmail()
-                .catch(() =>
-                  alert('Could not send verification email. Try again.'),
-                )
-            }
-          >
-            Send verification email
-          </button>
-          <button
-            className={primaryButtonClass}
-            onClick={() =>
-              void auth
-                .refreshUser()
-                .catch(() =>
-                  alert('Could not refresh your account. Try again.'),
-                )
-            }
-          >
-            I have verified my email
-          </button>
+          <div className="flex flex-wrap gap-3">
+            <button
+              className={primaryButtonClass}
+              onClick={() =>
+                void auth
+                  .sendVerificationEmail()
+                  .catch(() =>
+                    alert('Could not send verification email. Try again.'),
+                  )
+              }
+            >
+              Send verification email
+            </button>
+            <button
+              className={secondaryButtonClass}
+              onClick={() =>
+                void auth
+                  .refreshUser()
+                  .catch(() =>
+                    alert('Could not refresh your account. Try again.'),
+                  )
+              }
+            >
+              I have verified my email
+            </button>
+          </div>
         </div>
       ) : demo ? (
         <DemoWorkspace
