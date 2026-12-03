@@ -430,7 +430,7 @@ Unscheduled. Hosted agent execution, paid agents with a platform fee, and privat
 - Instrument Sans sets page titles at 36/40, weight 600 and −0.02em tracking. Section titles use 30/36 or 24/32. Card and dialog titles use 18/28, weight 600. Body text uses 14/20 and muted captions use 12/16. JetBrains Mono sets code at 13/21 and shared eyebrows at 11/16, weight 600 and 0.14em tracking in uppercase.
 - Use 32px card corners, 24px panel corners, 12px code-block corners, pill buttons, and the shared lift shadow for hovered cards and overlays. Primary buttons use the accent fill and secondary buttons use surface-2. The logo mark keeps its lemon fill with a 1.5px ink outline in light mode.
 
-Framework labels use colored mono capitals. Star and vote counts pair an icon with a number and sit directly on the surface. Tags use smaller rounded rectangles and numbered steps use circles.
+Small labels are not pills: no tinted, fully rounded capsule behind a short label, including the line above a headline. Active filter chips are small rounded rectangles. Framework labels use colored mono capitals. Star and vote counts pair an icon with a number and sit directly on the surface. Tags use smaller rounded rectangles and numbered steps use circles.
 
 Constraints: keyboard access, visible focus states, AA contrast, and no horizontal scroll at 375px. Ask the owner before changing the overall look again.
 
