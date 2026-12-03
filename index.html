@@ -19,19 +19,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&text=AgentLemon&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&display=swap"
       rel="stylesheet"
     />
     <script>
       // Apply the chosen colors before first paint to avoid a flash. The app
       // saves its computed CSS variables under agentlemon.appearance.cache
       // (src/theme/appearance.ts), so this script holds no color logic. With
-      // nothing saved it applies the defaults (dark, black, lemon), which the
-      // build inserts from the same module.
+      // nothing saved it applies the defaults (light, cream, lemon + purple),
+      // which the build inserts from the same module, mode included.
       ;(function () {
         var defaults = /*__APPEARANCE_DEFAULTS__*/ null
         var root = document.documentElement
@@ -42,13 +38,13 @@
         }
         try {
           var mode = localStorage.getItem('agentlemon:theme')
-          if (mode !== 'light' && mode !== 'dark') mode = 'dark'
+          if (mode !== 'light' && mode !== 'dark') mode = defaults ? defaults.mode : 'light'
           var cache = JSON.parse(localStorage.getItem('agentlemon.appearance.cache') || 'null')
           if (cache && cache.mode === mode && cache.tokens) return apply(cache.dark, cache.tokens)
           if (defaults) return apply(defaults[mode].dark, defaults[mode].tokens)
           apply(mode === 'dark', {})
         } catch (_) {
-          if (defaults) apply(true, defaults.dark.tokens)
+          if (defaults) apply(defaults[defaults.mode].dark, defaults[defaults.mode].tokens)
         }
       })()
     </script>

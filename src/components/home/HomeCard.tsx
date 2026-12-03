@@ -1,11 +1,69 @@
 import { ThumbsUp } from 'lucide-react'
 import { displayAuthorHandle } from '@/lib/authorBranding'
 import { formatCount } from '@/lib/format'
-import type { HomeItem } from '@/lib/homeFeed'
+import type { HomeItem, HomeItemKind } from '@/lib/homeFeed'
 import { Link } from '@/router/Router'
+import { cn } from '../ui'
 
 const KIND_LABEL = { agent: 'Agent', skill: 'Skill', council: 'Council' }
 
+/** A lemon dot with a rim, so it still shows on cream. */
+function SkillDot({ size }: { size: string }) {
+  return (
+    <span
+      className={cn(
+        'box-border shrink-0 rounded-full border-[1.5px] border-[var(--lm-dot-skill-rim)] bg-[var(--lm-dot-skill)]',
+        size,
+      )}
+    />
+  )
+}
+
+function AgentDot({ size, overlap }: { size: string; overlap?: string }) {
+  return (
+    <span
+      className={cn(
+        'shrink-0 rounded-full bg-[var(--lm-dot-agent)]',
+        size,
+        overlap,
+      )}
+    />
+  )
+}
+
+/**
+ * The kind marker: agents purple, skills lemon, councils both (a council is
+ * built from skills and agents). Decorative; the kind is also written out.
+ */
+export function KindDots({
+  kind,
+  large = false,
+}: {
+  kind: HomeItemKind
+  /** 10px dots for the Explore pills; cards use 8px. */
+  large?: boolean
+}) {
+  const size = large ? 'size-2.5' : 'size-2'
+  const overlap = large ? '-ml-[3px]' : '-ml-0.5'
+  return (
+    <span aria-hidden="true" className="flex shrink-0">
+      {kind === 'agent' ? (
+        <AgentDot size={size} />
+      ) : (
+        <>
+          <SkillDot size={size} />
+          {kind === 'council' && <AgentDot size={size} overlap={overlap} />}
+        </>
+      )}
+    </span>
+  )
+}
+
+/**
+ * One agent, skill, or council on the home page: a solid surface card with a
+ * 32px corner and a hairline border that lifts 4px on hover (not with reduced
+ * motion). The title link stretches over the whole card.
+ */
 export function HomeCard({
   item,
   note,
@@ -19,13 +77,12 @@ export function HomeCard({
 }) {
   const likes = item.likes ?? 0
   return (
-    <article className="home-glass card-lift group relative flex h-full flex-col rounded-3xl p-6">
-      <div className="flex items-start justify-between gap-3">
-        <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-fg">
-          {KIND_LABEL[item.kind]}
-        </span>
+    <article className="home-card relative flex h-full min-h-[220px] flex-col gap-3 rounded-[32px] border border-line/55 bg-surface p-6">
+      <div className="flex items-center gap-2">
+        <KindDots kind={item.kind} />
+        <span className="eyebrow text-accent-fg">{KIND_LABEL[item.kind]}</span>
         {likes > 0 && (
-          <span className="inline-flex items-center gap-1 text-xs font-semibold tabular-nums text-accent-fg">
+          <span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold tabular-nums text-fg-muted">
             <ThumbsUp className="size-3.5" aria-hidden="true" />
             {formatCount(likes)}
             <span className="sr-only"> thumbs up</span>
@@ -33,27 +90,25 @@ export function HomeCard({
         )}
       </div>
 
-      <h3 className="mt-4 text-lg font-semibold tracking-tight">
+      <h3 className="text-[20px] leading-[1.25] font-semibold tracking-[-0.02em]">
         {/* The stretched link makes the whole card one click target. */}
         <Link
           to={item.to}
-          className="after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[var(--lm-accent-text)]"
+          className="after:absolute after:inset-0 after:rounded-[32px] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[var(--lm-accent-text)]"
         >
           {item.name}
         </Link>
       </h3>
 
-      <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-fg-muted">
-        {item.description}
-      </p>
+      <p className="line-clamp-3 text-fg-muted">{item.description}</p>
 
       {note && (
-        <p className="mt-3 break-words border-t border-current/20 pt-3 text-sm leading-relaxed">
+        <p className="break-words border-t border-line pt-3 leading-relaxed">
           {note}
         </p>
       )}
 
-      <p className="mt-auto pt-4 text-xs text-fg-muted">
+      <p className="mt-auto text-xs text-fg-muted">
         @{displayAuthorHandle(item.authorHandle)}
         {item.detail && <> · {item.detail}</>}
       </p>

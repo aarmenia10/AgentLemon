@@ -1,21 +1,15 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useState,
-  type CSSProperties,
-} from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Hero } from '@/components/Hero'
-import { HomeBackdrop, useReducedMotion } from '@/components/home/HomeBackdrop'
-import { homeGlass } from '@/components/home/scenePalette'
+import type { HelixStage } from '@/components/home/HelixScene'
+import { KindDots } from '@/components/home/HomeCard'
 import { FeaturedSection } from '@/components/home/FeaturedSection'
+import { homeWrap } from '@/components/home/HomeSection'
 import { TrendingSection } from '@/components/home/TrendingSection'
-import { ArrowIcon, primaryButtonClass } from '@/components/ui'
+import { ArrowIcon } from '@/components/ui'
 import { loadFeatured } from '@/lib/featured'
 import { trendingFrom, type HomeSources } from '@/lib/homeFeed'
+import type { HomeItemKind } from '@/lib/homeFeed'
 import { Link } from '@/router/Router'
-import { tokensFor } from '@/theme/appearance'
-import { useTheme } from '@/theme/ThemeProvider'
 
 // Kept for the session so returning to the home page shows everything at once.
 let cached: HomeSources | null = null
@@ -47,33 +41,68 @@ function useHomeSources(): HomeSources | null {
   return sources
 }
 
+const HELIX_STAGES: readonly HelixStage[] = ['loose', 'pairing', 'council']
+
 /**
- * The top bar's height, so the background sticks right under it and the hero
- * fills exactly the first screen. Measured, because the bar can change.
+ * Development only: `?helix=loose|pairing|council` freezes the helix for
+ * screenshots. Production builds drop this and always use hover.
  */
-function useNavHeight(): number | null {
-  const [height, setHeight] = useState<number | null>(null)
-  useLayoutEffect(() => {
-    const header = document.querySelector('header')
-    if (!header) return
-    const measure = () => setHeight(header.getBoundingClientRect().height)
-    measure()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(measure)
-    observer.observe(header)
-    return () => observer.disconnect()
-  }, [])
-  return height
+function devHelixStage(): HelixStage | undefined {
+  if (!import.meta.env?.DEV || typeof location === 'undefined') return undefined
+  const value = new URLSearchParams(location.search).get('helix')
+  return HELIX_STAGES.find((stage) => stage === value)
+}
+
+const EXPLORE: readonly { kind: HomeItemKind; label: string; to: string }[] = [
+  { kind: 'agent', label: 'Explore Agents', to: '/agents' },
+  { kind: 'skill', label: 'Explore Skills', to: '/skills' },
+  { kind: 'council', label: 'Explore Councils', to: '/councils' },
+]
+
+/** "Explore the registry." and its three pill links. */
+function ExplorePanel() {
+  return (
+    <section
+      aria-labelledby="home-explore"
+      className={`${homeWrap} py-8 min-[761px]:py-12`}
+    >
+      <div className="flex flex-col gap-6 rounded-[32px] border border-line/55 bg-surface px-5 py-6 min-[761px]:p-10">
+        <div className="flex flex-col gap-2">
+          <p className="eyebrow text-accent-fg">Explore</p>
+          <h2
+            id="home-explore"
+            className="text-[32px] leading-[1.15] font-semibold tracking-[-0.02em]"
+          >
+            Explore the registry.
+          </h2>
+          <p className="text-fg-muted">
+            Every council is built from agents and skills. Start with one piece,
+            or take the whole strand.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          {EXPLORE.map(({ kind, label, to }) => (
+            <Link
+              key={to}
+              to={to}
+              className="home-pill group/btn flex h-[52px] flex-[1_1_220px] items-center gap-3 rounded-full bg-surface-2 pr-5 pl-[18px] text-[15px] font-semibold text-fg"
+            >
+              <KindDots kind={kind} large />
+              {label}
+              <span className="ml-auto flex">
+                <ArrowIcon />
+              </span>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
 }
 
 /**
- * The landing page, top to bottom: the hero, "Explore" and its three
- * buttons, weekly picks, then Trending, all scrolling over the lemon press background.
- * Categories live on /agents.
- *
- * Content sits above the background with `pointer-events: none` on its
- * wrappers and `auto` on the things you can read or press, so the scene
- * answers the pointer wherever nothing covers it.
+ * The landing page, top to bottom: the hero with the helix behind it, the
+ * Explore panel, weekly picks, then Trending. Categories live on /agents.
  */
 export function HomePage() {
   const sources = useHomeSources()
@@ -86,63 +115,18 @@ export function HomePage() {
     })
     return () => controller.abort()
   }, [])
-  const navHeight = useNavHeight()
-  const reduced = useReducedMotion()
-  const { appearance } = useTheme()
-  const glass = useMemo(
-    () => homeGlass(tokensFor(appearance).tokens),
-    [appearance],
-  )
   const trending = useMemo(
     () => (sources ? trendingFrom(sources) : null),
     [sources],
   )
-
-  const style = {
-    '--home-glass': glass.fill,
-    '--home-glass-muted': glass.muted,
-    '--home-glass-accent-text': glass.accentText,
-    ...(navHeight === null ? {} : { '--home-nav': `${navHeight}px` }),
-  } as CSSProperties
+  const [helixStage] = useState(devHelixStage)
 
   return (
-    <main className="home relative flex-1 overflow-x-clip" style={style}>
-      <HomeBackdrop reduced={reduced} />
-
-      <div className="pointer-events-none relative z-10">
-        <Hero />
-
-        <section
-          aria-labelledby="home-explore"
-          className="mx-auto max-w-7xl px-4 pb-14 sm:px-6"
-        >
-          <div className="home-glass pointer-events-auto mx-auto max-w-3xl rounded-3xl px-6 py-8 text-center sm:px-10 sm:py-10">
-            <h2
-              id="home-explore"
-              className="text-2xl font-semibold tracking-tight sm:text-3xl"
-            >
-              Explore
-            </h2>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <Link to="/agents" className={primaryButtonClass}>
-                Explore Agents
-                <ArrowIcon />
-              </Link>
-              <Link to="/skills" className={primaryButtonClass}>
-                Explore Skills
-                <ArrowIcon />
-              </Link>
-              <Link to="/councils" className={primaryButtonClass}>
-                Explore Councils
-                <ArrowIcon />
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        <FeaturedSection featured={featured} />
-        <TrendingSection items={trending} />
-      </div>
+    <main className="relative flex-1 overflow-x-clip">
+      <Hero helixStage={helixStage} />
+      <ExplorePanel />
+      <FeaturedSection featured={featured} />
+      <TrendingSection items={trending} />
     </main>
   )
 }

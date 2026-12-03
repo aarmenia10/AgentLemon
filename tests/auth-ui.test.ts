@@ -125,23 +125,19 @@ test('no signed-in page module is statically reachable from the entry', () => {
 })
 
 /**
- * The home page background: the sticky shell and the card colors are in the
- * startup bundle, but the lemon press drawing and its motion, the loader with
- * its schemas, and the demo form (which reaches Firestore) load only through
- * dynamic import(). three.js is gone for good.
+ * The home page: the hero and the card styles are in the startup bundle, but
+ * the helix canvas, the loader with its schemas, and the demo form (which
+ * reaches Firestore) load only through dynamic import(). three.js is gone for
+ * good.
  */
-test('the lemon press and the lazy home pieces are not statically reachable from the entry', () => {
+test('the helix and the lazy home pieces are not statically reachable from the entry', () => {
   const { seen } = walkStartupGraph()
   const rel = [...seen].map((file) =>
     file.slice(ROOT.length + 1).replaceAll('\\', '/'),
   )
-  assert.ok(
-    rel.includes('src/components/home/HomeBackdrop.tsx'),
-    'reached HomeBackdrop',
-  )
+  assert.ok(rel.includes('src/components/Hero.tsx'), 'reached Hero')
   for (const lazy of [
-    'src/components/home/LemonPressScene.tsx',
-    'src/components/home/sceneMotion.ts',
+    'src/components/home/HelixScene.tsx',
     'src/components/RequestDemo.tsx',
     'src/lib/homeData.ts',
   ]) {

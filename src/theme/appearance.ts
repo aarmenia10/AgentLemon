@@ -20,18 +20,37 @@ export const DARK_BACKGROUNDS: readonly Preset[] = [
   { id: 'black', label: 'Black', rgb: [10, 10, 10] },
   { id: 'charcoal', label: 'Charcoal', rgb: [24, 24, 27] },
   { id: 'midnight', label: 'Midnight navy', rgb: [12, 18, 34] },
+  { id: 'espresso', label: 'Espresso', rgb: [28, 24, 20] },
 ]
 
 export const LIGHT_BACKGROUNDS: readonly Preset[] = [
   { id: 'white', label: 'White', rgb: [255, 255, 255] },
-  { id: 'cream', label: 'Cream', rgb: [250, 247, 240] },
+  { id: 'cream', label: 'Cream', rgb: [246, 241, 231] },
   { id: 'soft-gray', label: 'Soft gray', rgb: [244, 244, 245] },
 ]
 
-export const ACCENTS: readonly (Preset & { lightSeed?: Rgb })[] = [
-  // `lightSeed` is the darker lemon used as text or an icon on light
-  // backgrounds. It is only a starting point: the final text color is darkened
-  // until it reaches AA contrast.
+export interface AccentPreset extends Preset {
+  /**
+   * The darker lemon used as text or an icon on light backgrounds. It is only
+   * a starting point: the final text color is darkened until it reaches AA.
+   */
+  lightSeed?: Rgb
+  /**
+   * A second color that every accent text (links, eyebrow labels, highlighted
+   * words) starts from in both modes, while `rgb` stays the fill. The text is
+   * then darkened (light pages) or lightened (dark pages) until it reaches AA.
+   */
+  textSeed?: Rgb
+}
+
+export const ACCENTS: readonly AccentPreset[] = [
+  // The default: lemon buttons and pills with black ink, purple text.
+  {
+    id: 'lemon-purple',
+    label: 'Lemon + purple',
+    rgb: [250, 214, 40],
+    textSeed: [97, 66, 255],
+  },
   {
     id: 'lemon',
     label: 'Lemon',
@@ -45,7 +64,9 @@ export const ACCENTS: readonly (Preset & { lightSeed?: Rgb })[] = [
   { id: 'green', label: 'Green', rgb: [34, 197, 94] },
 ]
 
-export const DEFAULT_MODE: Mode = 'dark'
+export const DEFAULT_MODE: Mode = 'light'
+/** Lemon: the fallback when a saved custom accent cannot be read. */
+const DEFAULT_CUSTOM_ACCENT: Rgb = [250, 214, 40]
 export const CUSTOM = 'custom'
 
 export interface AppearanceState {
@@ -61,9 +82,9 @@ export interface AppearanceState {
 
 export const DEFAULT_STATE: AppearanceState = {
   mode: DEFAULT_MODE,
-  bg: { dark: 'black', light: 'white' },
-  customBg: { dark: '#0a0a0a', light: '#ffffff' },
-  accent: 'lemon',
+  bg: { dark: 'espresso', light: 'cream' },
+  customBg: { dark: '#1c1814', light: '#f6f1e7' },
+  accent: 'lemon-purple',
   customAccent: '#fad628',
 }
 
@@ -228,6 +249,8 @@ export interface Resolved {
   accent: Rgb
   /** Preset seed for accent text on light backgrounds, when the preset has one. */
   accentLightSeed: Rgb | null
+  /** Preset seed for accent text in both modes, when the preset has one. */
+  accentTextSeed: Rgb | null
   warnings: string[]
 }
 
@@ -249,18 +272,20 @@ export function resolveColors(state: AppearanceState): Resolved {
 
   let accent: Rgb
   let accentLightSeed: Rgb | null = null
+  let accentTextSeed: Rgb | null = null
   const accentPreset = findPreset(ACCENTS, state.accent)
   if (accentPreset) {
     accent = accentPreset.rgb
     accentLightSeed = accentPreset.lightSeed ?? null
+    accentTextSeed = accentPreset.textSeed ?? null
   } else {
-    const custom = parseHex(state.customAccent) ?? ACCENTS[0].rgb
+    const custom = parseHex(state.customAccent) ?? DEFAULT_CUSTOM_ACCENT
     const guarded = guardAccent(custom, bg)
     accent = guarded.rgb
     if (guarded.warning) warnings.push(guarded.warning)
   }
 
-  return { bg, accent, accentLightSeed, warnings }
+  return { bg, accent, accentLightSeed, accentTextSeed, warnings }
 }
 
 // ------------------------------------------------------------------ tokens
@@ -334,6 +359,7 @@ export function derive(
   accent: Rgb,
   mode: Mode,
   accentLightSeed: Rgb | null = null,
+  accentTextSeed: Rgb | null = null,
 ): Derived {
   const dark = mode === 'dark'
   const text: Rgb = dark ? mix(bg, WHITE, 0.96) : mix(bg, BLACK, 0.94)
@@ -351,9 +377,11 @@ export function derive(
   const accentInk = textOnAccent(accent)
 
   // Accent as text. Dark pages lighten it; light pages darken it, starting
-  // from the preset's darker seed when it has one. 4.8 leaves room for the
-  // 15% accent tint that chips and badges put behind this text.
-  const textStart = dark ? accent : (accentLightSeed ?? accent)
+  // from the preset's text seed (both modes) or darker light seed when it has
+  // one. 4.8 leaves room for the 15% accent tint that chips and badges put
+  // behind this text.
+  const textStart =
+    accentTextSeed ?? (dark ? accent : (accentLightSeed ?? accent))
   const accentText = ensureContrast(
     textStart,
     [bg, surface, surface2],
@@ -424,6 +452,7 @@ export function tokensFor(state: AppearanceState): {
     resolved.accent,
     state.mode,
     resolved.accentLightSeed,
+    resolved.accentTextSeed,
   )
   const tokens: Tokens = {
     '--lm-bg': toHex(d.bg),
@@ -438,7 +467,7 @@ export function tokensFor(state: AppearanceState): {
     '--lm-accent-rgb': rgbTriplet(d.accent),
     '--lm-shadow': d.dark
       ? '0 18px 40px -18px rgb(0 0 0 / 0.8)'
-      : '0 18px 40px -20px rgb(15 23 42 / 0.28)',
+      : '0 18px 40px -20px rgb(28 24 20 / 0.28)',
   }
   for (const stop of RAMP_STOPS) {
     tokens[`--color-slate-${stop}`] = toHex(d.ramp[stop])
@@ -576,9 +605,26 @@ export function clearAppearance(storage: StorageLike | null): void {
   for (const key of Object.values(KEYS)) safeRemove(storage, key)
 }
 
-/** The state "Reset to default" returns to: dark, black, lemon. */
+/** The state "Reset to default" returns to: light, cream, lemon + purple. */
 export function resetState(): AppearanceState {
   return DEFAULT_STATE
+}
+
+/**
+ * Rewrites the pre-paint cache from the current state, but only when a cache
+ * is already saved and it differs. Keeps a returning visitor's first paint in
+ * step when a preset's colors change, without saving anything for a visitor
+ * who never chose.
+ */
+export function refreshCache(
+  storage: StorageLike | null,
+  state: AppearanceState,
+): void {
+  const saved = safeGet(storage, KEYS.cache)
+  if (saved === null) return
+  const { tokens, dark } = tokensFor(state)
+  const next = JSON.stringify({ mode: state.mode, dark, tokens })
+  if (next !== saved) safeSet(storage, KEYS.cache, next)
 }
 
 /** What the pre-paint script applies when nothing is saved, for both modes. */
@@ -591,4 +637,11 @@ export function defaultTokenSets(): Record<
     return { dark, tokens }
   }
   return { dark: make('dark'), light: make('light') }
+}
+
+/** The pre-paint script's fallback: the default mode plus both token sets. */
+export function prePaintDefaults(): { mode: Mode } & ReturnType<
+  typeof defaultTokenSets
+> {
+  return { mode: DEFAULT_MODE, ...defaultTokenSets() }
 }

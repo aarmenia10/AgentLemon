@@ -7,7 +7,7 @@ import {
   LIGHT_BACKGROUNDS,
   parseHex,
   toHex,
-  type Preset,
+  type AccentPreset,
 } from '@/theme/appearance'
 import { useTheme } from '@/theme/ThemeProvider'
 import { cn } from '../ui'
@@ -17,8 +17,11 @@ const swatchBase =
 const swatchSelected =
   'outline-2 outline-offset-2 outline-[var(--lm-accent-text)]'
 
-function rgbCss(preset: Preset): string {
-  return `rgb(${preset.rgb.join(' ')})`
+function rgbCss(preset: AccentPreset): string {
+  const fill = `rgb(${preset.rgb.join(' ')})`
+  // A two-color accent shows its fill and its text color side by side.
+  if (!preset.textSeed) return fill
+  return `linear-gradient(135deg, ${fill} 50%, rgb(${preset.textSeed.join(' ')}) 50%)`
 }
 
 function SwatchRow({
@@ -44,7 +47,7 @@ function Swatch({
   selected,
   onSelect,
 }: {
-  preset: Preset
+  preset: AccentPreset
   selected: boolean
   onSelect: () => void
 }) {
@@ -57,7 +60,7 @@ function Swatch({
       aria-label={preset.label}
       title={preset.label}
       onClick={onSelect}
-      style={{ backgroundColor: rgbCss(preset) }}
+      style={{ background: rgbCss(preset) }}
       className={cn(swatchBase, selected && swatchSelected)}
     >
       {selected && <Check className={cn('size-4', ink)} aria-hidden="true" />}
