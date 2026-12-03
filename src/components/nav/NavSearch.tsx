@@ -4,8 +4,9 @@ import { useRoute } from '@/router/Router'
 
 /**
  * The site-wide search field. Enter opens `/search?q=...`, which reads the
- * public catalog files only. From md up it is a wide field in the top bar;
- * on a phone it is an icon that expands to cover the bar.
+ * public catalog files only. From md up it is a field near the right end of
+ * the top bar, narrower where the tabs need the room; on a phone it is an
+ * icon that expands to cover the bar.
  */
 export function NavSearch() {
   const { route, location, go } = useRoute()
@@ -63,8 +64,8 @@ export function NavSearch() {
         onSubmit={onSubmit}
         className={
           expanded
-            ? 'absolute inset-0 z-10 flex items-center gap-2 bg-page px-4 sm:px-6 md:static md:z-auto md:min-w-0 md:flex-1 md:bg-transparent md:p-0'
-            : 'hidden md:block md:min-w-0 md:flex-1'
+            ? 'absolute inset-0 z-10 flex items-center gap-2 bg-page px-4 sm:px-6 md:static md:z-auto md:ml-auto md:min-w-24 md:flex-[0_1_18rem] md:bg-transparent md:p-0'
+            : 'hidden md:ml-auto md:block md:min-w-24 md:flex-[0_1_18rem]'
         }
       >
         <label className="relative block min-w-0 flex-1">
@@ -85,7 +86,7 @@ export function NavSearch() {
                 collapse(true)
               }
             }}
-            placeholder="Search AgentLemon"
+            placeholder="Search"
             autoComplete="off"
             enterKeyHint="search"
             className="h-10 w-full rounded-full border border-transparent bg-surface pl-10 pr-4 text-sm text-fg placeholder:text-fg-muted focus:border-accent-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lm-accent-text)]"

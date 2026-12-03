@@ -4,6 +4,7 @@ import {
   browserStorage,
   clearAppearance,
   loadState,
+  refreshCache,
   resetState,
   saveState,
   tokensFor,
@@ -46,6 +47,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     applyToDocument(appearance)
+    // A saved pre-paint cache may hold colors from before a preset changed.
+    refreshCache(browserStorage(), appearance)
   }, [appearance])
 
   const update = useCallback((next: AppearanceState) => {

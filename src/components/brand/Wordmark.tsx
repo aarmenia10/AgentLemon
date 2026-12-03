@@ -1,12 +1,15 @@
 import { cn } from '../ui'
 
+/** "AgentLemon" in the top bar: Instrument Sans 600, 18px, -0.02em. */
 export function Wordmark({ className }: { className?: string }) {
   return (
     <span
-      className={cn('text-lg font-bold text-fg', className)}
-      style={{ fontFamily: '"Chakra Petch", "Inter Tight", sans-serif' }}
+      className={cn(
+        'text-[18px] leading-none font-semibold tracking-[-0.02em] text-fg',
+        className,
+      )}
     >
-      Agent<span className="text-accent-fg">Lemon</span>
+      AgentLemon
     </span>
   )
 }

@@ -1,7 +1,9 @@
 import { formatFeaturedWeek, type loadFeatured } from '@/lib/featured'
 import { homeItemLink } from '@/lib/homeFeed'
 import { HomeCard } from './HomeCard'
+import { HomeSection, homeGrid } from './HomeSection'
 
+/** The admins' weekly picks from featured.json. Nothing to show, no section. */
 export function FeaturedSection({
   featured,
 }: {
@@ -9,25 +11,20 @@ export function FeaturedSection({
 }) {
   if (!featured) return null
   return (
-    <section
-      aria-labelledby="home-featured"
-      className="mx-auto max-w-7xl px-4 pb-14 sm:px-6"
-    >
-      <div className="home-glass pointer-events-auto inline-block rounded-3xl px-5 py-3">
-        <h2
-          id="home-featured"
-          className="text-2xl font-semibold tracking-tight sm:text-3xl"
-        >
-          Featured this week
-        </h2>
-        <p className="mt-0.5 text-xs font-medium text-fg-muted">
+    <HomeSection
+      id="home-featured"
+      eyebrow="This week"
+      title="Weekly picks"
+      aside={
+        <p className="py-3 text-xs font-medium text-fg-muted">
           Week of{' '}
           <time dateTime={featured.week_of}>
             {formatFeaturedWeek(featured.week_of)}
           </time>
         </p>
-      </div>
-      <ul className="pointer-events-auto mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      }
+    >
+      <ul className={homeGrid}>
         {featured.items.map(
           ({ kind, id, name, description, author_handle, note }) => (
             <li key={`${kind}:${id}`}>
@@ -45,6 +42,6 @@ export function FeaturedSection({
           ),
         )}
       </ul>
-    </section>
+    </HomeSection>
   )
 }

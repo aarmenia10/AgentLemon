@@ -2,7 +2,7 @@ import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
-import { defaultTokenSets } from './src/theme/appearance'
+import { prePaintDefaults } from './src/theme/appearance'
 
 /**
  * Puts the default color variables into the pre-paint script in index.html,
@@ -14,7 +14,7 @@ function appearanceDefaults(): Plugin {
     transformIndexHtml: (html) =>
       html.replace(
         '/*__APPEARANCE_DEFAULTS__*/ null',
-        JSON.stringify(defaultTokenSets()),
+        JSON.stringify(prePaintDefaults()),
       ),
   }
 }

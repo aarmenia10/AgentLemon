@@ -39,9 +39,7 @@ export default function AcademyPage() {
         aria-labelledby="academy-title"
         className="mx-auto max-w-4xl text-center"
       >
-        <p className="text-xs font-medium uppercase tracking-[0.18em] text-accent-fg">
-          {ACADEMY_TITLE}
-        </p>
+        <p className="eyebrow text-accent-fg">{ACADEMY_TITLE}</p>
         <h1
           id="academy-title"
           className="mx-auto mt-6 max-w-4xl text-balance text-[36px] font-semibold leading-[1.2] tracking-[-0.03em] sm:text-[52px] lg:text-[68px]"
@@ -97,9 +95,7 @@ export default function AcademyPage() {
         className="rounded-[2rem] bg-surface p-5 sm:p-8"
       >
         <div className="mx-auto max-w-4xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent-fg">
-            Start here
-          </p>
+          <p className="eyebrow text-accent-fg">Start here</p>
           <h2 id="academy-start" className="mt-2 text-2xl font-semibold">
             Let your AI guide you
           </h2>
@@ -121,9 +117,7 @@ export default function AcademyPage() {
       <section aria-labelledby="academy-steps" className="space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent-fg">
-              Your course
-            </p>
+            <p className="eyebrow text-accent-fg">Your course</p>
             <h2 id="academy-steps" className="mt-2 text-2xl font-semibold">
               Take it one step at a time
             </h2>
