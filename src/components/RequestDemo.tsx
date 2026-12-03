@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { cn, primaryButtonClass } from './ui'
 import { submitDemoRequest } from '@/services/demoRequests'
 
 const input =
-  'w-full rounded-xl border border-slate-300 bg-transparent p-3 dark:border-white/20'
+  'w-full rounded-xl border border-line bg-surface-2 p-3 placeholder:text-fg-muted'
 const fields = [
   { name: 'name', label: 'Full name', autoComplete: 'name', maxLength: 100 },
   {
@@ -43,7 +44,10 @@ interface RequestDemoProps {
 }
 
 export default function RequestDemo({
-  triggerClassName = 'fixed right-4 bottom-4 z-40 rounded-full bg-teal-600 px-6 py-3 font-semibold text-white shadow-lg hover:bg-teal-700 sm:right-8 sm:bottom-8',
+  triggerClassName = cn(
+    primaryButtonClass,
+    'fixed right-4 bottom-4 z-40 shadow-lift sm:right-8 sm:bottom-8',
+  ),
   open,
   onClosed,
 }: RequestDemoProps = {}) {
@@ -94,17 +98,20 @@ export default function RequestDemo({
       <dialog
         ref={dialog}
         aria-labelledby="request-demo-title"
-        className="fixed m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl bg-white p-6 text-slate-900 shadow-2xl backdrop:bg-black/60 dark:bg-slate-900 dark:text-white"
+        className="fixed m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl bg-surface p-6 text-fg shadow-lift backdrop:bg-scrim/60"
         onClose={() => (controlled ? onClosed?.() : trigger.current?.focus())}
       >
         <div className="mb-4 flex items-center justify-between gap-4">
-          <h2 id="request-demo-title" className="text-xl font-semibold">
+          <h2
+            id="request-demo-title"
+            className="text-lg font-semibold tracking-normal"
+          >
             Request a Demo
           </h2>
           <button
             type="button"
             aria-label="Close demo request"
-            className="rounded-lg px-3 py-2 text-xl hover:bg-slate-500/10"
+            className="rounded-lg px-3 py-2 text-xl hover:bg-surface-2"
             onClick={() => dialog.current?.close()}
           >
             ×
@@ -150,11 +157,15 @@ export default function RequestDemo({
                 <input name="website" tabIndex={-1} autoComplete="off" />
               </label>
             </div>
-            {error && <p role="alert">{error}</p>}
+            {error && (
+              <p role="alert" className="text-danger-text">
+                {error}
+              </p>
+            )}
             <button
               type="submit"
               disabled={status === 'sending'}
-              className="w-full rounded-xl bg-teal-600 px-4 py-3 font-semibold text-white disabled:opacity-50"
+              className={cn(primaryButtonClass, 'w-full')}
             >
               {status === 'sending' ? 'Submitting…' : 'Submit Demo Request'}
             </button>

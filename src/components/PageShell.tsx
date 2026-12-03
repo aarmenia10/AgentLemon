@@ -41,7 +41,7 @@ export function PageShell({
         <div className="flex items-start justify-between gap-3">
           <h1
             tabIndex={-1}
-            className="min-w-0 break-words text-2xl font-semibold tracking-tight outline-none sm:text-3xl"
+            className="min-w-0 break-words text-4xl font-semibold tracking-[-0.02em] outline-none"
           >
             {title}
           </h1>
@@ -56,11 +56,7 @@ export function PageShell({
             </button>
           )}
         </div>
-        {children && (
-          <div className="mt-3 text-slate-600 dark:text-slate-300">
-            {children}
-          </div>
-        )}
+        {children && <div className="mt-3 text-sm text-fg">{children}</div>}
       </div>
     </main>
   )

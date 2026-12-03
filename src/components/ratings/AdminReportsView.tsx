@@ -111,9 +111,7 @@ export function AdminReportsView() {
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <span className="font-mono text-xs uppercase tracking-wider text-fg-muted">
-                  {item.kind}
-                </span>
+                <span className="eyebrow text-fg-muted">{item.kind}</span>
                 <h4 className="text-base font-semibold text-fg">{item.id}</h4>
               </div>
 

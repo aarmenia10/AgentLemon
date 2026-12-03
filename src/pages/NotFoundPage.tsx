@@ -8,7 +8,7 @@ export default function NotFoundPage() {
         Nothing lives at this address.{' '}
         <Link
           to="/"
-          className="font-medium text-teal-700 underline underline-offset-2 hover:text-teal-800 dark:text-teal-300 dark:hover:text-teal-200"
+          className="font-medium text-accent-fg underline underline-offset-2"
         >
           Browse agents
         </Link>

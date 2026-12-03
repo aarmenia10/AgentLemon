@@ -155,7 +155,7 @@ export function AgentDetailModal({
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
       <div
-        className="absolute inset-0 bg-navy-950/60 backdrop-blur-sm"
+        className="absolute inset-0 bg-scrim/60 backdrop-blur-sm"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -166,7 +166,7 @@ export function AgentDetailModal({
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={onDialogKeyDown}
-        className="relative flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-4xl bg-surface shadow-[var(--lm-shadow)] focus:outline-none sm:rounded-4xl"
+        className="relative flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl bg-surface shadow-lift focus:outline-none sm:rounded-3xl"
       >
         <header className="px-5 pt-5 sm:px-7 sm:pt-7">
           <div className="flex items-start justify-between gap-4">
@@ -175,7 +175,7 @@ export function AgentDetailModal({
                 <FrameworkBadge framework={agent.framework} />
                 <span className="font-mono text-xs text-fg-muted">v{agent.version}</span>
               </div>
-              <h2 id={titleId} className="mt-2 text-2xl font-semibold tracking-tight">
+              <h2 id={titleId} className="mt-2 text-lg font-semibold tracking-normal">
                 {agent.name}
               </h2>
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
@@ -196,7 +196,7 @@ export function AgentDetailModal({
                     ref={reportButtonRef}
                     type="button"
                     onClick={() => setShowReport(true)}
-                    className="text-xs text-fg-muted hover:text-rose-500"
+                    className="text-xs text-fg-muted hover:text-danger-text"
                   >
                     Report
                   </button>
@@ -241,10 +241,10 @@ export function AgentDetailModal({
                   tabIndex={selected ? 0 : -1}
                   onClick={() => setTab(id)}
                   className={cn(
-                    '-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-medium transition',
+                    'inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2.5 text-sm font-medium transition',
                     selected
-                      ? 'border-accent text-accent-fg'
-                      : 'border-transparent text-fg-muted hover:text-fg',
+                      ? 'bg-accent text-accent-ink'
+                      : 'text-fg-muted hover:bg-surface-2 hover:text-fg',
                   )}
                 >
                   <Icon className="size-4" />
@@ -334,7 +334,7 @@ function OverviewPanel({
           <h3 className="text-sm font-semibold">Agent Instructions</h3>
           <CopyButton text={system_prompt} label="Copy Agent Instructions" />
         </div>
-        <blockquote className="rounded-2xl border-l-2 border-accent bg-page p-4 text-sm leading-relaxed text-fg">
+        <blockquote className="rounded-2xl border-l-2 border-line bg-surface-2 p-4 text-sm leading-relaxed text-fg">
           {system_prompt}
         </blockquote>
       </section>
@@ -347,7 +347,7 @@ function OverviewPanel({
         <ol className="space-y-2.5">
           {instructions.map((step, index) => (
             <li key={index} className="flex gap-3 text-sm text-fg">
-              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent/15 text-xs font-semibold text-accent-fg">
+              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-semibold text-accent-fg">
                 {index + 1}
               </span>
               <span className="pt-0.5">{step}</span>
@@ -390,8 +390,8 @@ function OverviewPanel({
 
 const TOOL_TYPE_STYLES: Record<AgentTool['type'], string> = {
   mcp_tool: 'text-accent-fg',
-  python_function: 'text-amber-700 dark:text-amber-300',
-  rest_api: 'text-indigo-700 dark:text-indigo-300',
+  python_function: 'text-accent-fg',
+  rest_api: 'text-accent-fg',
 }
 
 function ToolsPanel({ tools }: { tools: AgentTool[] }) {
@@ -414,7 +414,7 @@ function ToolsPanel({ tools }: { tools: AgentTool[] }) {
             <code className="break-all font-mono text-sm font-medium">{tool.name}</code>
             <span
               className={cn(
-                'font-mono text-[11px] font-semibold uppercase tracking-[0.14em]',
+                'eyebrow',
                 TOOL_TYPE_STYLES[tool.type],
               )}
             >

@@ -162,7 +162,7 @@ export function CouncilEditor({
         </button>
       </fieldset>
       {error && (
-        <p role="alert" className="whitespace-pre-wrap text-fg">
+        <p role="alert" className="whitespace-pre-wrap text-danger-text">
           {error}
         </p>
       )}

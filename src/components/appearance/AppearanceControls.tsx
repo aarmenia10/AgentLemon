@@ -7,6 +7,7 @@ import {
   LIGHT_BACKGROUNDS,
   parseHex,
   toHex,
+  textOnAccent,
   type AccentPreset,
 } from '@/theme/appearance'
 import { useTheme } from '@/theme/ThemeProvider'
@@ -14,14 +15,13 @@ import { cn } from '../ui'
 
 const swatchBase =
   'relative grid size-9 shrink-0 place-items-center rounded-full ring-1 ring-inset ring-[color-mix(in_oklab,var(--lm-text)_25%,transparent)] transition hover:scale-110'
-const swatchSelected =
-  'outline-2 outline-offset-2 outline-[var(--lm-accent-text)]'
+const swatchSelected = 'outline-2 outline-offset-2 outline-accent-fg'
 
 function rgbCss(preset: AccentPreset): string {
-  const fill = `rgb(${preset.rgb.join(' ')})`
+  const fill = toHex(preset.rgb)
   // A two-color accent shows its fill and its text color side by side.
   if (!preset.textSeed) return fill
-  return `linear-gradient(135deg, ${fill} 50%, rgb(${preset.textSeed.join(' ')}) 50%)`
+  return `linear-gradient(135deg, ${fill} 50%, ${toHex(preset.textSeed)} 50%)`
 }
 
 function SwatchRow({
@@ -51,8 +51,7 @@ function Swatch({
   selected: boolean
   onSelect: () => void
 }) {
-  const ink =
-    preset.rgb.reduce((a, b) => a + b, 0) > 380 ? 'text-black' : 'text-white'
+  const ink = toHex(textOnAccent(preset.rgb))
   return (
     <button
       type="button"
@@ -63,7 +62,9 @@ function Swatch({
       style={{ background: rgbCss(preset) }}
       className={cn(swatchBase, selected && swatchSelected)}
     >
-      {selected && <Check className={cn('size-4', ink)} aria-hidden="true" />}
+      {selected && (
+        <Check className="size-4" style={{ color: ink }} aria-hidden="true" />
+      )}
     </button>
   )
 }
@@ -85,14 +86,11 @@ function CustomSwatch({
       title={label}
       className={cn(
         swatchBase,
-        'cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--lm-accent-text)]',
+        !selected && 'custom-swatch',
+        'cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-fg',
         selected && swatchSelected,
       )}
-      style={{
-        background: selected
-          ? value
-          : 'conic-gradient(from 0deg, #ef4444, #eab308, #22c55e, #06b6d4, #6366f1, #d946ef, #ef4444)',
-      }}
+      style={selected ? { background: value } : undefined}
     >
       <span className="sr-only">{label}</span>
       <input
@@ -145,7 +143,7 @@ export function AppearanceControls() {
         <div
           role="radiogroup"
           aria-labelledby={`${uid}-mode`}
-          className="flex rounded-full bg-page p-1"
+          className="flex rounded-full bg-surface-2 p-1"
         >
           {(['dark', 'light'] as const).map((mode) => {
             const Icon = mode === 'dark' ? Moon : Sun
@@ -187,13 +185,7 @@ export function AppearanceControls() {
           ))}
           <CustomSwatch
             label="Custom background color"
-            value={
-              customBg
-                ? toHex(customBg)
-                : backgrounds[0]
-                  ? toHex(backgrounds[0].rgb)
-                  : '#000000'
-            }
+            value={toHex(customBg ?? backgrounds[0].rgb)}
             selected={bgChoice === CUSTOM}
             onChange={setCustomBackground}
           />
@@ -235,7 +227,7 @@ export function AppearanceControls() {
       {warnings.length > 0 && (
         <div
           role="status"
-          className="space-y-1 rounded-2xl bg-page p-3 text-xs text-fg"
+          className="space-y-1 warning-tint rounded-2xl p-3 text-xs"
         >
           {warnings.map((warning) => (
             <p key={warning}>{warning}</p>

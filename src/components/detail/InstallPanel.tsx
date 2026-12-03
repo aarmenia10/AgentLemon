@@ -20,7 +20,7 @@ export function InstallPanel({ agent }: { agent: AgentManifest }) {
         // confirms identity and says nothing about the agent's safety.
         <div
           role="note"
-          className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-100"
+          className="rounded-xl border border-line warning-tint p-3 text-sm"
         >
           <p className="flex items-center gap-1.5 font-medium">
             <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
@@ -35,14 +35,14 @@ export function InstallPanel({ agent }: { agent: AgentManifest }) {
 
       <ConnectorCard variant="install" />
 
-      <p className="text-sm font-medium text-slate-900 dark:text-white">
+      <p className="text-sm font-medium text-fg">
         Or install just this agent on a computer
       </p>
 
       <div
         role="radiogroup"
         aria-label="MCP client"
-        className="flex rounded-xl bg-slate-900/5 p-1 dark:bg-white/5"
+        className="flex rounded-xl bg-surface-2 p-1"
       >
         {MCP_CLIENTS.map(({ id, label }) => (
           <button
@@ -54,8 +54,8 @@ export function InstallPanel({ agent }: { agent: AgentManifest }) {
             className={cn(
               'h-9 flex-1 rounded-lg px-3 text-sm font-medium transition',
               clientId === id
-                ? 'bg-white text-slate-900 shadow-sm dark:bg-navy-700 dark:text-white'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white',
+                ? 'bg-accent text-accent-ink'
+                : 'text-fg-muted hover:text-fg',
             )}
           >
             {label}
@@ -63,19 +63,19 @@ export function InstallPanel({ agent }: { agent: AgentManifest }) {
         ))}
       </div>
 
-      <ol className="space-y-4 text-sm text-slate-600 dark:text-slate-300">
+      <ol className="space-y-4 text-sm text-fg-muted">
         <li className="flex gap-3">
           <Step n={1} />
           <div className="min-w-0 flex-1">
             {client.configFile ? (
               <>
                 <p>
-                  Open <code className="font-mono text-slate-900 dark:text-white">{client.configFile}</code>:
+                  Open <code className="font-mono text-fg">{client.configFile}</code>:
                 </p>
                 <dl className="mt-2 space-y-1">
                   {client.locations.map(({ os, path }) => (
                     <div key={os} className="flex gap-2 text-xs">
-                      <dt className="w-16 shrink-0 text-slate-400">{os}</dt>
+                      <dt className="w-16 shrink-0 text-fg-muted">{os}</dt>
                       <dd className="min-w-0 break-all font-mono">{path}</dd>
                     </div>
                   ))}
@@ -95,8 +95,12 @@ export function InstallPanel({ agent }: { agent: AgentManifest }) {
                 ? 'Paste this in. If the file already has an mcpServers block, add the inner entry to it.'
                 : 'Run the command for your system.'}
             </p>
-{client.configFile ? (
-              <CodeBlock code={snippet} copyLabel="Copy config" title={client.configFile} />
+            {client.configFile ? (
+              <CodeBlock
+                code={snippet}
+                copyLabel="Copy config"
+                title={client.configFile}
+              />
             ) : (
               <>
                 <CodeBlock
@@ -118,32 +122,32 @@ export function InstallPanel({ agent }: { agent: AgentManifest }) {
           <Step n={3} />
           <p className="flex-1">
             {client.configFile ? `Restart ${client.label}. ` : ''}
-            <strong className="font-medium text-slate-900 dark:text-white">{agent.name}</strong>{' '}
+            <strong className="font-medium text-fg">{agent.name}</strong>{' '}
             appears as an MCP server and runs on your existing subscription.
           </p>
         </li>
       </ol>
 
-      <div className="rounded-xl border border-slate-200 p-3 text-sm text-slate-600 dark:border-white/10 dark:text-slate-300">
-        <p className="font-medium text-slate-900 dark:text-white">Then ask for it by name</p>
+      <div className="rounded-xl border border-line p-3 text-sm text-fg-muted">
+        <p className="font-medium text-fg">Then ask for it by name</p>
         <p className="mt-1">
           Your AI uses this agent when you tell it to. To have it search the whole registry and
           pick the best fit for a task, say:
         </p>
-        <p className="mt-2 rounded-lg bg-slate-900/5 px-3 py-2 font-mono text-[13px] text-slate-800 dark:bg-white/5 dark:text-slate-100">
+        <p className="code-block mt-2 px-3 py-2">
           Use AgentLemon to find an agent for &lt;your task&gt;.
         </p>
       </div>
 
       {externalTools.length > 0 && (
-        <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">
+        <p className="rounded-xl border border-line warning-tint p-3 text-sm">
           This agent also calls {externalTools.length} companion MCP{' '}
           {externalTools.length === 1 ? 'tool' : 'tools'}. Install the servers listed under Tools
           &amp; MCP, or those steps will fail.
         </p>
       )}
 
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-fg-muted">
         Requires Node.js 22 or newer. <code className="font-mono">{MCP_SERVER_PACKAGE}</code> fetches
         the manifest pinned at v{agent.version}; your prompts never pass through AgentLemon.
       </p>
@@ -161,7 +165,7 @@ function ShellTitle({ label }: { label: string }) {
 
 function Step({ n }: { n: number }) {
   return (
-    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-teal-500/15 text-xs font-semibold text-teal-700 dark:text-teal-300">
+    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-semibold text-accent-fg">
       {n}
     </span>
   )

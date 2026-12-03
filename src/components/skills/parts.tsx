@@ -86,11 +86,7 @@ export function KindLabel({ kind }: { kind: SkillFileKind }) {
 
 /** Plain typographic label for the item kind, like FrameworkBadge. */
 export function SkillBadge() {
-  return (
-    <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-fg">
-      Skill
-    </span>
-  )
+  return <span className="eyebrow text-accent-fg">Skill</span>
 }
 
 function Bar({
@@ -177,7 +173,7 @@ export function FileText({ text, label }: { text: string; label: string }) {
     <pre
       aria-label={label}
       tabIndex={0}
-      className="max-h-[28rem] overflow-auto whitespace-pre-wrap break-words rounded-2xl bg-surface-2 p-4 font-mono text-xs leading-relaxed text-fg focus-visible:outline-2 focus-visible:outline-accent-fg"
+      className="code-block max-h-[28rem] overflow-auto whitespace-pre-wrap break-words p-4 focus-visible:outline-2 focus-visible:outline-accent-fg"
     >
       {text}
     </pre>

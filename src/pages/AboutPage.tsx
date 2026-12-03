@@ -10,10 +10,7 @@ import {
 import RequestDemo from '@/components/RequestDemo'
 import { Link } from '@/router/Router'
 
-const primary =
-  'inline-flex items-center justify-center rounded-full bg-accent px-5 py-3 text-sm font-semibold text-accent-ink hover:opacity-90'
-const secondary =
-  'inline-flex items-center justify-center rounded-full border border-line px-5 py-3 text-sm font-semibold text-fg hover:bg-surface-2'
+import { primaryButtonClass, secondaryButtonClass } from '@/components/ui'
 
 const introduction =
   'AgentLemon was created to make artificial intelligence accessible to everyone. Our platform makes it easy to discover, share, and download AI agents, skills, and councils that help individuals and businesses work smarter.'
@@ -89,10 +86,10 @@ export default function AboutPage() {
     <main className="mx-auto w-full max-w-7xl flex-1 space-y-12 px-4 py-12 sm:px-6 sm:py-16">
       <section className="glass rounded-3xl p-6 sm:p-12">
         <p className="text-sm font-semibold text-accent-fg">About AgentLemon</p>
-        <h1 className="mt-3 max-w-3xl text-3xl sm:text-5xl">
+        <h1 className="mt-3 max-w-3xl text-4xl font-semibold tracking-[-0.02em]">
           AI made simple for everyone.
         </h1>
-        <h2 className="mt-6 text-xl">Who we are</h2>
+        <h2 className="mt-6 text-2xl">Who we are</h2>
         <p className="mt-3 max-w-3xl text-lg leading-relaxed text-fg-muted">
           {introduction}
         </p>
@@ -112,7 +109,7 @@ export default function AboutPage() {
                 aria-hidden="true"
                 className="size-9 text-accent-fg"
               />
-              <h2 className="mt-4 text-2xl">{example.title}</h2>
+              <h2 className="mt-4 text-lg tracking-normal">{example.title}</h2>
               <p className="mt-3 leading-relaxed text-fg-muted">
                 {example.description}
               </p>
@@ -121,7 +118,7 @@ export default function AboutPage() {
                   <li key={item}>{item}</li>
                 ))}
               </ul>
-              <Link to={example.link} className={secondary}>
+              <Link to={example.link} className={secondaryButtonClass}>
                 {example.label}
               </Link>
             </article>
@@ -143,7 +140,7 @@ export default function AboutPage() {
                 aria-hidden="true"
                 className="size-7 text-accent-fg"
               />
-              <h3 className="mt-4 text-xl">{benefit.title}</h3>
+              <h3 className="mt-4 text-lg tracking-normal">{benefit.title}</h3>
               <p className="mt-2 text-fg-muted">{benefit.description}</p>
             </article>
           ))}
@@ -157,10 +154,10 @@ export default function AboutPage() {
           {enterprise}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link to="/enterprise" className={primary}>
+          <Link to="/enterprise" className={primaryButtonClass}>
             Explore Enterprise
           </Link>
-          <RequestDemo triggerClassName={secondary} />
+          <RequestDemo triggerClassName={secondaryButtonClass} />
         </div>
       </section>
     </main>

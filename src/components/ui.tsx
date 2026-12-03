@@ -24,7 +24,12 @@ export function GitHubIcon({ className }: { className?: string }) {
  * hover. Put `<ArrowIcon />` last inside it.
  */
 export const primaryButtonClass =
-  'group/btn inline-flex h-11 items-center justify-center gap-2 rounded-full bg-accent px-6 text-sm font-semibold text-accent-ink transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_24px_-12px_var(--lm-accent)] disabled:cursor-not-allowed disabled:opacity-50'
+  'group/btn inline-flex h-11 items-center justify-center gap-2 rounded-full bg-accent px-6 text-sm font-semibold text-accent-ink transition duration-200 hover:-translate-y-0.5 hover:shadow-lift disabled:cursor-not-allowed disabled:opacity-50'
+
+export const secondaryButtonClass =
+  'inline-flex h-11 items-center justify-center gap-2 rounded-full bg-surface-2 px-6 text-sm font-semibold text-fg transition duration-200 hover:-translate-y-0.5 hover:shadow-lift disabled:cursor-not-allowed disabled:opacity-50'
+
+export const eyebrowClass = 'eyebrow'
 
 export function ArrowIcon() {
   return (
@@ -35,12 +40,13 @@ export function ArrowIcon() {
   )
 }
 
+// FrameworkBadge keeps these label colors to distinguish frameworks at a glance.
 const FRAMEWORK_STYLES: Record<AgentFramework, string> = {
   mcp_native: 'text-accent-fg',
-  crewai: 'text-rose-600 dark:text-rose-300',
-  langchain: 'text-emerald-600 dark:text-emerald-300',
-  autogen: 'text-indigo-600 dark:text-indigo-300',
-  custom: 'text-slate-600 dark:text-slate-300',
+  crewai: 'text-[#be123c] dark:text-[#fda4af]',
+  langchain: 'text-[#046e50] dark:text-[#6ee7b7]',
+  autogen: 'text-[#4338ca] dark:text-[#b4bcff]',
+  custom: 'text-fg-muted',
 }
 
 /** Plain typographic label. Deliberately not a pill. */
@@ -48,7 +54,7 @@ export function FrameworkBadge({ framework }: { framework: AgentFramework }) {
   return (
     <span
       className={cn(
-        'font-mono text-[11px] font-semibold uppercase tracking-[0.14em]',
+        eyebrowClass,
         FRAMEWORK_STYLES[framework],
       )}
     >
@@ -112,7 +118,7 @@ export function AuthorLink({
       to={`/u/${author.handle}`}
       onClick={onNavigate}
       title={`See all public agents from @${displayAuthorHandle(author.handle)}`}
-      className="group/author relative z-10 inline-flex min-w-0 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500"
+      className="group/author relative z-10 inline-flex min-w-0 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg"
     >
       <AuthorTag author={author} showVerifiedLabel={showVerifiedLabel} />
     </Link>
@@ -128,8 +134,7 @@ export function CopyButton({
 }: {
   text: string | null
   label?: string
-  /** `onDark` is for buttons sitting on an always-dark code block. */
-  tone?: 'surface' | 'onDark' | 'primary'
+  tone?: 'surface' | 'primary'
   /** Academy copy buttons opt into the enhanced presentation. */
   emphasizeCopy?: boolean
   onResult?: (manualText: string | null) => void
@@ -172,31 +177,17 @@ export function CopyButton({
       disabled={!text || status === 'copying'}
       onClick={copy}
       className={cn(
-        tone === 'primary'
-          ? copied
-            ? 'inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-emerald-500/15 px-4 py-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300'
-            : emphasize
-              ? 'group/btn inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-accent px-6 py-2 text-base font-bold text-accent-ink transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_24px_-12px_var(--lm-accent)] disabled:cursor-not-allowed disabled:opacity-50'
-              : primaryButtonClass
-          : emphasize
-            ? 'inline-flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-bold transition'
-            : 'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition',
-        copied
-          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-          : tone === 'onDark'
-            ? emphasize
-              ? 'bg-accent/20 text-white hover:bg-accent/30'
-              : 'bg-white/10 text-slate-200 hover:bg-white/20'
-            : tone === 'surface' &&
-              (emphasize
-                ? 'bg-accent/15 text-fg hover:bg-accent/25'
-                : 'bg-slate-900/5 text-slate-700 hover:bg-slate-900/10 dark:bg-white/10 dark:text-slate-200 dark:hover:bg-white/15'),
-        copied && tone === 'onDark' && 'text-emerald-300',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lm-accent-text)]',
+        tone === 'primary' && !copied
+          ? primaryButtonClass
+          : secondaryButtonClass,
+        tone === 'surface' &&
+          (emphasize ? 'h-10 px-3' : 'h-auto px-2.5 py-1.5 text-xs'),
+        copied && 'text-success-text',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg',
       )}
     >
       {copied ? (
-        <Check className="size-4 shrink-0 text-emerald-500" aria-hidden="true" />
+        <Check className="size-4 shrink-0" aria-hidden="true" />
       ) : (
         <Copy className={emphasize ? 'size-4 shrink-0' : 'size-3.5'} aria-hidden="true" />
       )}
@@ -211,27 +202,8 @@ export function CopyButton({
   )
 }
 
-export const copyInstructionClass =
-  'rounded-lg bg-accent/15 px-3 py-2 text-base font-bold leading-snug text-fg'
-
-const copyDarkInstructionClass =
-  'rounded-lg bg-accent/15 px-3 py-2 text-base font-bold leading-snug text-white'
-
-const COPY_CHAT_INSTRUCTION = 'Copy this into your AI chat'
-
-/** Shared, theme-aware instruction for copying prompts into an AI chat. */
-export function CopyChatInstruction({ onDark = false }: { onDark?: boolean }) {
-  return (
-    <strong
-      className={cn(
-        'block min-w-0',
-        onDark ? copyDarkInstructionClass : copyInstructionClass,
-      )}
-    >
-      {COPY_CHAT_INSTRUCTION}
-    </strong>
-  )
-}
+const copyInstructionClass =
+  'rounded-lg bg-surface px-3 py-2 text-sm font-semibold text-fg'
 
 /** Monospace block with a header row and a copy action. */
 export function CodeBlock({
@@ -250,36 +222,31 @@ export function CodeBlock({
   wrap?: boolean
 }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-950 dark:border-white/10">
+    <div className="code-block overflow-hidden border border-line/55">
       <div
         className={cn(
-          'flex items-center justify-between gap-3 border-b border-white/10 px-4 py-2',
+          'flex items-center justify-between gap-3 border-b border-line px-4 py-2',
           emphasizeTitle && 'flex-wrap',
         )}
       >
-        {emphasizeTitle && title === COPY_CHAT_INSTRUCTION ? (
-          <CopyChatInstruction onDark />
-        ) : (
-          <span
-            className={
-              emphasizeTitle
-                ? cn('min-w-0 break-words', copyDarkInstructionClass)
-                : 'truncate font-mono text-xs text-slate-400'
-            }
-          >
-            {title}
-          </span>
-        )}
+        <span
+          className={
+            emphasizeTitle
+              ? cn('min-w-0 break-words', copyInstructionClass)
+              : 'truncate text-xs text-fg-muted'
+          }
+        >
+          {title}
+        </span>
         <CopyButton
           text={code}
           label={copyLabel}
-          tone="onDark"
           emphasizeCopy={emphasizeTitle}
         />
       </div>
       <pre
         className={cn(
-          'p-4 font-mono text-[13px] leading-relaxed text-slate-100',
+          'p-4',
           wrap ? 'whitespace-pre-wrap break-words' : 'overflow-x-auto',
         )}
       >

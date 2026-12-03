@@ -16,16 +16,20 @@ export interface Preset {
   rgb: Rgb
 }
 
+const ESPRESSO: Rgb = [28, 24, 20]
+const CREAM: Rgb = [246, 241, 231]
+const LEMON: Rgb = [250, 214, 40]
+
 export const DARK_BACKGROUNDS: readonly Preset[] = [
   { id: 'black', label: 'Black', rgb: [10, 10, 10] },
   { id: 'charcoal', label: 'Charcoal', rgb: [24, 24, 27] },
   { id: 'midnight', label: 'Midnight navy', rgb: [12, 18, 34] },
-  { id: 'espresso', label: 'Espresso', rgb: [28, 24, 20] },
+  { id: 'espresso', label: 'Espresso', rgb: ESPRESSO },
 ]
 
 export const LIGHT_BACKGROUNDS: readonly Preset[] = [
   { id: 'white', label: 'White', rgb: [255, 255, 255] },
-  { id: 'cream', label: 'Cream', rgb: [246, 241, 231] },
+  { id: 'cream', label: 'Cream', rgb: CREAM },
   { id: 'soft-gray', label: 'Soft gray', rgb: [244, 244, 245] },
 ]
 
@@ -48,13 +52,13 @@ export const ACCENTS: readonly AccentPreset[] = [
   {
     id: 'lemon-purple',
     label: 'Lemon + purple',
-    rgb: [250, 214, 40],
+    rgb: LEMON,
     textSeed: [97, 66, 255],
   },
   {
     id: 'lemon',
     label: 'Lemon',
-    rgb: [250, 214, 40],
+    rgb: LEMON,
     lightSeed: [202, 160, 0],
   },
   { id: 'purple', label: 'Purple', rgb: [97, 66, 255] },
@@ -66,7 +70,7 @@ export const ACCENTS: readonly AccentPreset[] = [
 
 export const DEFAULT_MODE: Mode = 'light'
 /** Lemon: the fallback when a saved custom accent cannot be read. */
-const DEFAULT_CUSTOM_ACCENT: Rgb = [250, 214, 40]
+const DEFAULT_CUSTOM_ACCENT = LEMON
 export const CUSTOM = 'custom'
 
 export interface AppearanceState {
@@ -292,46 +296,6 @@ export function resolveColors(state: AppearanceState): Resolved {
 
 export type Tokens = Record<string, string>
 
-const RAMP_STOPS = [
-  50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950,
-] as const
-/**
- * Where each stop sits between the light end and the dark end. Light pages
- * push the mid stops darker because the legacy classes use 500 and 600 for
- * text there; dark pages use 300 and 400.
- */
-const RAMP_POSITION: Record<
-  Mode,
-  Record<(typeof RAMP_STOPS)[number], number>
-> = {
-  light: {
-    50: 0,
-    100: 0.06,
-    200: 0.18,
-    300: 0.34,
-    400: 0.5,
-    500: 0.66,
-    600: 0.76,
-    700: 0.84,
-    800: 0.9,
-    900: 0.95,
-    950: 1,
-  },
-  dark: {
-    50: 0,
-    100: 0.06,
-    200: 0.18,
-    300: 0.32,
-    400: 0.45,
-    500: 0.58,
-    600: 0.7,
-    700: 0.8,
-    800: 0.88,
-    900: 0.94,
-    950: 1,
-  },
-}
-
 export interface Derived {
   bg: Rgb
   surface: Rgb
@@ -343,17 +307,13 @@ export interface Derived {
   accentInk: Rgb
   /** The accent when it is used as text or an icon on the page. */
   accentText: Rgb
-  /** Neutral ramp, light end to dark end, used for the legacy slate and navy classes. */
-  ramp: Record<number, Rgb>
-  /** Accent ramp for the legacy teal classes. */
-  accentRamp: Record<number, Rgb>
+  successText: Rgb
+  dangerText: Rgb
+  warningText: Rgb
   dark: boolean
 }
 
-/**
- * Derives every color from a background and an accent. `mode` decides which
- * way the neutral ramp runs; the surface step follows the background itself.
- */
+/** Derives semantic colors from the current background, accent and mode. */
 export function derive(
   bg: Rgb,
   accent: Rgb,
@@ -362,65 +322,50 @@ export function derive(
   accentTextSeed: Rgb | null = null,
 ): Derived {
   const dark = mode === 'dark'
-  const text: Rgb = dark ? mix(bg, WHITE, 0.96) : mix(bg, BLACK, 0.94)
-  // A step lighter than a dark page, a step darker than a light one.
-  const surface = dark ? mix(bg, WHITE, 0.06) : mix(bg, BLACK, 0.04)
-  const surface2 = dark ? mix(bg, WHITE, 0.11) : mix(bg, BLACK, 0.08)
+  const fallback = dark ? WHITE : BLACK
+  const warmInk = dark ? CREAM : ESPRESSO
+  // On the brightest custom dark pages, keep both surface steps readable
+  // even when body text has to reach pure white to meet 7:1.
+  const surface = dark
+    ? ensureContrast(mix(bg, WHITE, 0.06), [WHITE], 7, bg)
+    : mix(bg, BLACK, 0.04)
+  const surface2 = dark
+    ? ensureContrast(mix(bg, WHITE, 0.11), [WHITE], 7, bg)
+    : mix(bg, BLACK, 0.08)
+  const surfaces = [bg, surface, surface2]
+  const text = ensureContrast(warmInk, surfaces, 7, fallback)
   const border = mix(bg, text, 0.12)
-  const muted = ensureContrast(
-    mix(text, bg, 0.34),
-    [bg, surface, surface2],
-    4.6,
-    text,
+  const mutedStart = mix(warmInk, bg, dark ? 0.34 : 0.326)
+  const warmMuted = ensureContrast(mutedStart, surfaces, 4.5, warmInk)
+  const muted = ensureContrast(warmMuted, surfaces, 4.5, fallback)
+
+  const successText = ensureContrast(
+    dark ? [110, 231, 183] : [4, 110, 80],
+    surfaces,
+    4.5,
+    fallback,
+  )
+  const dangerText = ensureContrast(
+    dark ? [253, 164, 175] : [190, 18, 60],
+    surfaces,
+    4.5,
+    fallback,
+  )
+  const warningText = ensureContrast(
+    dark ? LEMON : [113, 90, 0],
+    surfaces.flatMap((surface) => [surface, mix(surface, LEMON, 0.12)]),
+    4.5,
+    fallback,
   )
 
   const accentInk = textOnAccent(accent)
 
   // Accent as text. Dark pages lighten it; light pages darken it, starting
   // from the preset's text seed (both modes) or darker light seed when it has
-  // one. 4.8 leaves room for the 15% accent tint that chips and badges put
-  // behind this text.
+  // one. The text accent is shared by links, labels, and icons.
   const textStart =
     accentTextSeed ?? (dark ? accent : (accentLightSeed ?? accent))
-  const accentText = ensureContrast(
-    textStart,
-    [bg, surface, surface2],
-    4.8,
-    dark ? WHITE : BLACK,
-  )
-
-  const lightEnd = dark ? text : bg
-  const darkEnd = dark ? bg : text
-  const ramp = {} as Record<number, Rgb>
-  for (const stop of RAMP_STOPS)
-    ramp[stop] = mix(lightEnd, darkEnd, RAMP_POSITION[mode][stop])
-  // Stops that the legacy classes use for text (dark pages: 400 and lighter;
-  // light pages: 500 and darker) must stay readable on busy custom backgrounds.
-  for (const stop of RAMP_STOPS) {
-    const usedAsText = dark ? stop <= 400 : stop >= 500 && stop <= 900
-    if (usedAsText)
-      ramp[stop] = ensureContrast(ramp[stop], [bg, surface], 4.5, text)
-  }
-
-  // Legacy filled buttons: `bg-teal-700 text-white` on light pages and
-  // `bg-teal-400 text-navy-950` on dark ones. 700 stays dark enough for white
-  // text; 400 stays light enough for the page-colored text.
-  const fillLight = ensureContrast(accent, [WHITE], 4.6, BLACK)
-  const fillDark = ensureContrast(accent, [bg], 4.6, WHITE)
-  const accentRamp: Record<number, Rgb> = {
-    50: mix(bg, accent, 0.08),
-    100: mix(bg, accent, 0.16),
-    200: mix(bg, accent, 0.32),
-    300: dark ? accentText : mix(accent, WHITE, 0.35),
-    400: dark ? fillDark : mix(accent, WHITE, 0.15),
-    500: accent,
-    600: dark ? mix(accent, BLACK, 0.12) : accentText,
-    700: dark ? mix(accent, BLACK, 0.3) : fillLight,
-    800: mix(fillLight, BLACK, 0.2),
-    900: mix(fillLight, BLACK, 0.4),
-    950: mix(fillLight, BLACK, 0.6),
-  }
-  if (!dark) accentRamp[700] = ensureContrast(accentText, [WHITE], 4.6, BLACK)
+  const accentText = ensureContrast(textStart, surfaces, 4.8, fallback)
 
   return {
     bg,
@@ -432,13 +377,12 @@ export function derive(
     accent,
     accentInk,
     accentText,
-    ramp,
-    accentRamp,
+    successText,
+    dangerText,
+    warningText,
     dark,
   }
 }
-
-const rgbTriplet = (c: Rgb) => c.join(' ')
 
 /** Flat map of CSS variable name to value, ready for `style.setProperty`. */
 export function tokensFor(state: AppearanceState): {
@@ -464,15 +408,12 @@ export function tokensFor(state: AppearanceState): {
     '--lm-accent': toHex(d.accent),
     '--lm-accent-ink': toHex(d.accentInk),
     '--lm-accent-text': toHex(d.accentText),
-    '--lm-accent-rgb': rgbTriplet(d.accent),
+    '--lm-success-text': toHex(d.successText),
+    '--lm-danger-text': toHex(d.dangerText),
+    '--lm-warning-text': toHex(d.warningText),
     '--lm-shadow': d.dark
       ? '0 18px 40px -18px rgb(0 0 0 / 0.8)'
       : '0 18px 40px -20px rgb(28 24 20 / 0.28)',
-  }
-  for (const stop of RAMP_STOPS) {
-    tokens[`--color-slate-${stop}`] = toHex(d.ramp[stop])
-    tokens[`--color-navy-${stop}`] = toHex(d.ramp[stop])
-    tokens[`--color-teal-${stop}`] = toHex(d.accentRamp[stop])
   }
   return { tokens, warnings: resolved.warnings, dark: d.dark }
 }

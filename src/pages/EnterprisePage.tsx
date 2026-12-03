@@ -19,15 +19,12 @@ import {
 } from 'firebase/firestore'
 import { useAuth } from '@/auth/AuthProvider'
 import { PageShell } from '@/components/PageShell'
+import { cn, primaryButtonClass, secondaryButtonClass } from '@/components/ui'
 import RequestDemo from '@/components/RequestDemo'
 import { getFirebaseServices } from '@/lib/firebase'
 
-const button =
-  'rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50'
-const input =
-  'w-full rounded-xl border border-slate-300 bg-transparent p-2 dark:border-white/20'
-const panel =
-  'space-y-3 rounded-xl border border-slate-200 p-4 dark:border-white/10'
+const input = 'w-full rounded-xl border border-line bg-surface-2 p-2'
+const panel = 'space-y-3 rounded-2xl border border-line/55 bg-surface-2 p-4'
 
 export default function EnterprisePage() {
   const auth = useAuth()
@@ -38,7 +35,10 @@ export default function EnterprisePage() {
   return (
     <PageShell title={demo ? 'Enterprise Demo' : 'AgentLemon Enterprise'}>
       <RequestDemo />
-      <button className={`${button} mb-4`} onClick={() => setDemo(!demo)}>
+      <button
+        className={cn(primaryButtonClass, 'mb-4')}
+        onClick={() => setDemo(!demo)}
+      >
         {demo ? 'Back to AgentLemon Enterprise' : 'Enterprise Demo'}
       </button>
       {demo && (
@@ -58,7 +58,7 @@ export default function EnterprisePage() {
       ) : !user ? (
         <div className="flex flex-wrap gap-3">
           <button
-            className={button}
+            className={secondaryButtonClass}
             onClick={() =>
               auth.openSignIn({
                 mode: 'sign-up',
@@ -69,7 +69,7 @@ export default function EnterprisePage() {
             Register company
           </button>
           <button
-            className={button}
+            className={secondaryButtonClass}
             onClick={() =>
               auth.openSignIn({ reason: 'Sign in using your company email.' })
             }
@@ -81,7 +81,7 @@ export default function EnterprisePage() {
         <div className="space-y-3">
           <p>Verify your company email before continuing.</p>
           <button
-            className={button}
+            className={primaryButtonClass}
             onClick={() =>
               void auth
                 .sendVerificationEmail()
@@ -93,7 +93,7 @@ export default function EnterprisePage() {
             Send verification email
           </button>
           <button
-            className={button}
+            className={primaryButtonClass}
             onClick={() =>
               void auth
                 .refreshUser()
@@ -148,7 +148,7 @@ function DemoWorkspace({ uid, email }: { uid: string; email: string }) {
             pattern="[a-zA-Z0-9_-]+"
           />
         </label>
-        <button className={button}>Open workspace</button>
+        <button className={primaryButtonClass}>Open workspace</button>
         <button
           type="button"
           className="ml-3 underline"
@@ -238,7 +238,7 @@ function DemoAccess({
       <p role="status">{message}</p>
       {workspace !== uid && (
         <button
-          className={button}
+          className={primaryButtonClass}
           onClick={() => {
             void setDoc(
               doc(db, 'enterprise_demos', workspace, 'requests', uid),
@@ -333,13 +333,13 @@ function Workspace({ uid, email }: { uid: string; email: string }) {
       ) : (
         <>
           <section className={panel}>
-            <h2 className="font-semibold">Join your company</h2>
+            <h2 className="text-2xl font-semibold">Join your company</h2>
             <p>
               Request access to an existing verified organization. Its
               administrator must approve you.
             </p>
             <button
-              className={button}
+              className={primaryButtonClass}
               disabled={busy}
               onClick={() =>
                 void act(async () => {
@@ -368,7 +368,7 @@ function Workspace({ uid, email }: { uid: string; email: string }) {
               })
             }}
           >
-            <h2 className="font-semibold">Register a company</h2>
+            <h2 className="text-2xl font-semibold">Register a company</h2>
             <p>
               Company domains must be verified by proving control of their DNS
               records.
@@ -383,7 +383,7 @@ function Workspace({ uid, email }: { uid: string; email: string }) {
                 onChange={(event) => setName(event.target.value)}
               />
             </label>
-            <button className={button} disabled={busy}>
+            <button className={primaryButtonClass} disabled={busy}>
               Generate verification challenge
             </button>
             {challenge && (
@@ -528,12 +528,12 @@ function Repository({
   }
   return (
     <div className="space-y-6">
-      <p className="font-semibold text-teal-600 dark:text-teal-300">
+      <p className="font-semibold text-success-text">
         {company} · {demo ? 'Enterprise Demo' : 'Private repository'} ·{' '}
         {admin ? 'Administrator' : 'Member'}
       </p>
       <form className={panel} onSubmit={submit}>
-        <h2 className="font-semibold">
+        <h2 className="text-2xl font-semibold">
           {editing ? 'Edit item' : 'Upload an agent or skill'}
         </h2>
         <label className="block">
@@ -584,7 +584,7 @@ function Repository({
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           />
         </label>
-        <button className={button} disabled={busy}>
+        <button className={primaryButtonClass} disabled={busy}>
           {editing ? 'Save changes' : 'Upload privately'}
         </button>
         {editing && (
@@ -594,7 +594,7 @@ function Repository({
         )}
       </form>
       <section className="space-y-3">
-        <h2 className="font-semibold">Company library</h2>
+        <h2 className="text-2xl font-semibold">Company library</h2>
         <input
           type="search"
           className={input}
@@ -626,14 +626,16 @@ function Repository({
           )
           .map((item) => (
             <article className={panel} key={item.id}>
-              <h3 className="font-semibold">{item.name}</h3>
+              <h3 className="text-lg font-semibold tracking-normal">
+                {item.name}
+              </h3>
               <p className="text-xs">
                 {item.kind} · {item.category} · {item.creator} ·{' '}
                 {item.createdAt?.toDate().toLocaleDateString()}
               </p>
               <p className="break-words">{item.description}</p>
               <button
-                className={button}
+                className={primaryButtonClass}
                 disabled={busy}
                 onClick={() =>
                   void act(async () => {
@@ -689,7 +691,7 @@ function Repository({
       </section>
       {admin && (
         <section className={panel}>
-          <h2 className="font-semibold">Employee access</h2>
+          <h2 className="text-2xl font-semibold">Employee access</h2>
           {demo && (
             <form
               className="space-y-2"
@@ -715,7 +717,7 @@ function Repository({
                   onChange={(e) => setInviteEmail(e.target.value)}
                 />
               </label>
-              <button className={button} disabled={busy}>
+              <button className={primaryButtonClass} disabled={busy}>
                 Invite coworker
               </button>
               <p className="break-all text-sm">Invitation code: {domain}</p>
@@ -729,7 +731,7 @@ function Repository({
             <div className="flex flex-wrap gap-2" key={request.id}>
               <span>{request.email}</span>
               <button
-                className={button}
+                className={primaryButtonClass}
                 disabled={busy}
                 onClick={() =>
                   void act(async () => {

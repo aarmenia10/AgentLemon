@@ -205,7 +205,7 @@ export function FindingList({
 
 export function Json({ value }: { value: unknown }) {
   return (
-    <pre className="max-h-80 overflow-auto rounded-2xl bg-surface-2 p-4 font-mono text-xs leading-relaxed text-fg">
+    <pre className="code-block max-h-80 overflow-auto p-4">
       {JSON.stringify(value, null, 2)}
     </pre>
   )

@@ -134,7 +134,7 @@ export default function CouncilMemberPage() {
         )}
         {message && <p role="status">{message}</p>}
         {member.kind === 'agent' ? (
-          <pre className="whitespace-pre-wrap break-words rounded-3xl bg-surface p-5 text-sm">
+          <pre className="code-block whitespace-pre-wrap break-words p-5">
             {[
               member.item.prompt_blueprint.system_prompt,
               ...member.item.prompt_blueprint.instructions,
@@ -151,7 +151,7 @@ export default function CouncilMemberPage() {
                 className="rounded-3xl bg-surface p-5"
               >
                 <summary className="cursor-pointer font-medium">{path}</summary>
-                <pre className="mt-3 whitespace-pre-wrap break-words text-sm">
+                <pre className="code-block mt-3 whitespace-pre-wrap break-words p-3">
                   {content}
                 </pre>
               </details>

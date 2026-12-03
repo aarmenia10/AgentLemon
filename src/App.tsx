@@ -1,7 +1,7 @@
 import { lazy, Suspense, useLayoutEffect, type ComponentType } from 'react'
 import { PageHold } from './components/PageShell'
 import { TopNav } from './components/TopNav'
-import { GitHubIcon } from './components/ui'
+import { cn, GitHubIcon } from './components/ui'
 import { HomePage } from './pages/HomePage'
 import { Link, useRoute } from './router/Router'
 import { legacyRedirect, type RouteName } from './router/routes'
@@ -66,8 +66,8 @@ export default function App() {
         <HomePage />
       )}
 
-      <footer className="mx-auto mb-4 w-full max-w-7xl px-4 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-3xl bg-surface px-6 py-6 text-sm text-fg-muted sm:rounded-4xl sm:px-8">
+      <footer className={cn('mx-auto mb-4 w-full max-w-7xl px-4 sm:px-6', route.name === 'enterprise' && 'pb-20')}>
+        <div className={cn('flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-3xl bg-surface px-6 py-6 text-sm text-fg-muted sm:px-8', route.name === 'enterprise' && 'pr-44 sm:pr-52')}>
           <p>AgentLemon is open source under the MIT license.</p>
           <Link to="/about" className="rounded-full hover:text-fg">
             About AgentLemon

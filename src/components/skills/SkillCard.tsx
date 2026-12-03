@@ -18,11 +18,11 @@ export function SkillCard({ skill }: { skill: SkillIndexEntry }) {
         </span>
       </div>
 
-      <h3 className="mt-4 break-words text-lg font-semibold tracking-tight">
+      <h3 className="mt-4 break-words text-lg font-semibold tracking-normal">
         {/* The stretched link makes the whole card one click target. */}
         <Link
           to={`/skills/${encodeURIComponent(skill.id)}`}
-          className="text-left after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[var(--lm-accent-text)]"
+          className="text-left after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent-fg"
         >
           {skill.name}
         </Link>

@@ -144,6 +144,7 @@ Binding. Newest first. Add to it, do not rewrite history.
 
 | Date | Decision |
 | --- | --- |
+| 2026-12-03 | Site-wide style standard: every page uses the theme tokens only (no built-in palette colors, enforced by a test); text mixes toward espresso and cream to match the design; lemon is fill only, purple is text only; the lemon mark stays lemon with an ink outline on cream. |
 | 2026-12-03 | Landing page: the helix hero replaces the lemon press (supersedes the PR #90 lemon press v2 and see-through home cards). Motion off shows a still, fully formed helix. |
 | 2026-12-03 | Defaults: cream (#f6f1e7) light, espresso (#1c1814) dark, light mode first; default accent Lemon + purple; fonts Instrument Sans and JetBrains Mono. Saved Appearance choices are kept. |
 | 2026-12-03 | Top bar order: logo and wordmark, Academy, Agents, Skills, Councils, Enterprise, search, account menu. |
@@ -422,30 +423,14 @@ Unscheduled. Hosted agent execution, paid agents with a platform fee, and privat
 
 ### 7.1 Visual style
 
-> **Superseded on 2026-11-23** by the owner's new style (decision log): Inter Tight, flat rounded cards, pill buttons, black and lemon by default, with user-chosen background and accent colors. The text below describes the previous look and is kept for history.
+**Updated 2026-12-03.** Light mode defaults to cream (#f6f1e7) and dark mode to espresso (#1c1814). The default accent is Lemon + purple. Saved Appearance backgrounds and accents carry through the same theme tokens. The home page opens with the helix hero and shows the fully formed helix when reduced motion is enabled.
 
-The owner likes the original look and it stays. An earlier version of this section called for a flat redesign. That was the orchestrator's overreach, the owner rejected the result, and it was reverted on 2026-11-12.
+- Use page for the canvas, surface for cards, dialogs, and menus, and surface-2 for inputs, chips, nested cards, and row hover. Use line for separators and borders, with about 55% opacity on cards. Use fg for body text and fg-muted for captions and metadata. Ink and muted text mix toward espresso on light pages and cream on dark pages, with contrast checked on all three surfaces.
+- Use accent for fills on primary buttons, active tabs and pills, selection, and the current page. Use accent-ink for text and icons on that fill. With the default accent, those colors are lemon and black. Accent-fg is purple by default and colors links, eyebrows, emphasized words, verified marks, stars, and focus rings. Use success-text for confirmations, danger-text for errors and destructive actions, and warning-text over a 12% lemon tint for warnings. Overlays use an espresso scrim.
+- Instrument Sans sets page titles at 36/40, weight 600 and −0.02em tracking. Section titles use 30/36 or 24/32. Card and dialog titles use 18/28, weight 600. Body text uses 14/20 and muted captions use 12/16. JetBrains Mono sets code at 13/21 and shared eyebrows at 11/16, weight 600 and 0.14em tracking in uppercase.
+- Use 32px card corners, 24px panel corners, 12px code-block corners, pill buttons, and the shared lift shadow for hovered cards and overlays. Primary buttons use the accent fill and secondary buttons use surface-2. The logo mark keeps its lemon fill with a 1.5px ink outline in light mode.
 
-**Keep, and match in new work:**
-
-- Frosted glass surfaces (`glass` and `glass-strong` in `src/index.css`) over the soft teal and navy page glow.
-- The headline with gradient text on the emphasized words.
-- The gradient logo tile beside the "AgentLemon" wordmark (renamed 2026-11-18; "Lemon" keeps the teal half).
-- Hover feedback: cards and category pills lift slightly and light up.
-- Rounded cards and inputs, and the rounded category pills in the hero.
-- The slate, navy, and teal palette, in light and dark themes.
-
-**The one rule that changed: small labels are not pills.** No tinted, ringed, fully rounded capsule behind a short label. Use these instead:
-
-| Label | Treatment |
-| --- | --- |
-| Framework, tool type | Colored monospace capitals with wide letter spacing, no background (`FrameworkBadge` in `src/components/ui.tsx`) |
-| Star count | A star icon and a number, no background |
-| Vote count | A thumbs-up or thumbs-down icon and a number, no background, no pill |
-| Line above the headline | Plain uppercase text, no capsule |
-| Active filter chip | Small rounded rectangle, not a capsule |
-
-Tags keep their small rounded-rectangle chips. Numbered step markers stay circular.
+Framework labels use colored mono capitals. Star and vote counts pair an icon with a number and sit directly on the surface. Tags use smaller rounded rectangles and numbered steps use circles.
 
 Constraints: keyboard access, visible focus states, AA contrast, and no horizontal scroll at 375px. Ask the owner before changing the overall look again.
 

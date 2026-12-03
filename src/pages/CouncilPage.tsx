@@ -329,17 +329,19 @@ export default function CouncilPage() {
           </p>
         )}
         {error && (
-          <p role="alert" className="text-fg">
+          <p role="alert" className="text-danger-text">
             {error}
           </p>
         )}
         <section className="space-y-3" aria-label="Council Members">
-          <h2 className="text-lg font-semibold">Council Members</h2>
+          <h2 className="text-lg text-2xl font-semibold">Council Members</h2>
           <CouncilRoster members={council.members} details={details} />
         </section>
         <section className="space-y-3" aria-label="How the Council Works">
-          <h2 className="text-lg font-semibold">How the Council Works</h2>
-          <pre className="whitespace-pre-wrap break-words rounded-3xl bg-surface p-5 text-sm">
+          <h2 className="text-lg text-2xl font-semibold">
+            How the Council Works
+          </h2>
+          <pre className="code-block whitespace-pre-wrap break-words p-5">
             {council.instructions}
           </pre>
         </section>

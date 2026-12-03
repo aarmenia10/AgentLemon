@@ -49,7 +49,7 @@ export default function ProfilePage() {
         <header className="rounded-3xl bg-surface p-6 sm:p-8">
           <h1
             tabIndex={-1}
-            className="break-words text-2xl font-semibold tracking-tight outline-none sm:text-3xl"
+            className="break-words outline-none text-4xl font-semibold tracking-[-0.02em]"
           >
             {profile?.displayName ?? `@${displayAuthorHandle(handle)}`}
           </h1>
@@ -75,10 +75,7 @@ export default function ProfilePage() {
         </header>
 
         <section aria-labelledby="profile-agents" className="mt-10">
-          <h2
-            id="profile-agents"
-            className="mb-4 text-xl font-semibold tracking-tight"
-          >
+          <h2 id="profile-agents" className="mb-4 text-2xl font-semibold">
             Public agents
           </h2>
           {status === 'ready' && profile?.agents.length === 0 ? (

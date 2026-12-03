@@ -12,7 +12,7 @@ function SkillDot({ size }: { size: string }) {
   return (
     <span
       className={cn(
-        'box-border shrink-0 rounded-full border-[1.5px] border-[var(--lm-dot-skill-rim)] bg-[var(--lm-dot-skill)]',
+        'box-border shrink-0 rounded-full border-[1.5px] border-[var(--lm-dot-skill-rim)] bg-lemon',
         size,
       )}
     />

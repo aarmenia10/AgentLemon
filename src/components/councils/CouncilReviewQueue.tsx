@@ -86,7 +86,7 @@ function ReviewCard({ row, onChange }: { row: Row; onChange: () => void }) {
         @{displayAuthorHandle(record.author.handle)} · {record.tags.join(', ')}
       </p>
       <h3 className="font-medium">How the Council Works</h3>
-      <pre className="whitespace-pre-wrap break-words rounded-2xl bg-surface-2 p-4 text-sm">
+      <pre className="code-block whitespace-pre-wrap break-words p-4">
         {record.instructions}
       </pre>
       <button
@@ -123,7 +123,7 @@ function ReviewCard({ row, onChange }: { row: Row; onChange: () => void }) {
         </ul>
       )}
       {error && (
-        <p role="alert" className="text-fg">
+        <p role="alert" className="text-danger-text">
           {error}
         </p>
       )}
@@ -247,7 +247,9 @@ export function CouncilReviewQueue() {
         </select>
       </label>
       {error ? (
-        <p role="alert">{error}</p>
+        <p role="alert" className="text-danger-text">
+          {error}
+        </p>
       ) : !rows ? (
         <p role="status">Loading council submissions…</p>
       ) : (

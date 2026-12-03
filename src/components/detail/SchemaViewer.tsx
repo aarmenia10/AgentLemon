@@ -28,7 +28,7 @@ export function SchemaViewer({ title, filename, schema }: SchemaViewerProps) {
       <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">{title}</h3>
         <div className="flex items-center gap-2">
-          <div className="flex rounded-lg bg-slate-900/5 p-0.5 text-xs dark:bg-white/10">
+          <div className="flex rounded-lg bg-surface-2 p-0.5 text-xs">
             {(['fields', 'raw'] as const).map((option) => (
               <button
                 key={option}
@@ -38,8 +38,8 @@ export function SchemaViewer({ title, filename, schema }: SchemaViewerProps) {
                 className={cn(
                   'rounded-md px-2.5 py-1 font-medium transition',
                   view === option
-                    ? 'bg-white text-slate-900 shadow-sm dark:bg-navy-700 dark:text-white'
-                    : 'text-slate-500 dark:text-slate-400',
+                    ? 'bg-accent text-accent-ink'
+                    : 'text-fg-muted',
                 )}
               >
                 {option === 'fields' ? 'Fields' : 'JSON'}
@@ -53,30 +53,30 @@ export function SchemaViewer({ title, filename, schema }: SchemaViewerProps) {
       {view === 'raw' ? (
         <CodeBlock code={raw} title={filename} copyLabel="Copy schema" />
       ) : properties.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500 dark:border-white/15 dark:text-slate-400">
+        <p className="rounded-xl border border-dashed border-line p-4 text-sm text-fg-muted">
           This schema declares no top-level properties. Switch to JSON to see the full document.
         </p>
       ) : (
-        <ul className="divide-y divide-slate-900/5 overflow-hidden rounded-xl border border-slate-200 dark:divide-white/10 dark:border-white/10">
+        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
           {properties.map(([name, node]) => (
             <li key={name} className="grid gap-1 p-3 sm:grid-cols-[minmax(0,14rem)_1fr] sm:gap-4">
               <div className="min-w-0">
-                <code className="break-all font-mono text-sm font-medium text-slate-900 dark:text-white">
+                <code className="break-all font-mono text-sm font-medium text-fg">
                   {name}
                 </code>
                 {required.has(name) && (
-                  <span className="ml-2 text-[11px] font-semibold uppercase tracking-wide text-rose-600 dark:text-rose-400">
+                  <span className="ml-2 text-[11px] font-semibold uppercase tracking-wide text-danger-text">
                     required
                   </span>
                 )}
-                <p className="mt-0.5 break-words font-mono text-xs text-teal-700 dark:text-teal-300">
+                <p className="mt-0.5 break-words font-mono text-xs text-accent-fg">
                   {describeType(node)}
                 </p>
               </div>
-              <p className="text-sm text-slate-600 dark:text-slate-300">
-                {node.description ?? <span className="text-slate-400">No description.</span>}
+              <p className="text-sm text-fg-muted">
+                {node.description ?? <span className="text-fg-muted">No description.</span>}
                 {node.default !== undefined && (
-                  <span className="ml-1 text-slate-400">
+                  <span className="ml-1 text-fg-muted">
                     Default: <code className="font-mono">{JSON.stringify(node.default)}</code>
                   </span>
                 )}

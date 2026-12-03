@@ -182,11 +182,11 @@ export function ReplaceMemberDialog({
         aria-labelledby="replace-member-title"
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className="max-h-[94dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-surface p-5 shadow-[var(--lm-shadow)] focus:outline-none sm:rounded-3xl sm:p-7"
+        className="max-h-[94dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-surface p-5 shadow-lift focus:outline-none sm:rounded-3xl sm:p-7"
       >
         <h2
           id="replace-member-title"
-          className="text-xl font-semibold text-fg sm:text-2xl"
+          className="text-fg text-lg font-semibold tracking-normal"
         >
           {mode === 'delete'
             ? `Before deleting ${itemName}`
@@ -223,7 +223,7 @@ export function ReplaceMemberDialog({
 
         {error && (
           <p
-            className="mt-4 rounded-2xl bg-rose-500/10 p-3 text-sm text-rose-700 dark:text-rose-300"
+            className="mt-4 rounded-2xl bg-surface-2 p-3 text-sm text-danger-text"
             role="alert"
           >
             {error}
@@ -256,7 +256,7 @@ export function ReplaceMemberDialog({
             <label className="block text-sm font-medium text-fg">
               Replace with
               <select
-                className="mt-2 h-11 w-full rounded-xl border border-line bg-page px-3 text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="mt-2 h-11 w-full rounded-xl border border-line bg-page px-3 text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg"
                 value={selected}
                 onChange={(event) => setSelected(event.target.value)}
                 disabled={loading || busy}

@@ -218,11 +218,11 @@ export function CouncilBuilder({
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={onDialogKeyDown}
-        className="relative flex max-h-[94dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl bg-surface shadow-[var(--lm-shadow)] focus:outline-none sm:rounded-3xl"
+        className="relative flex max-h-[94dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl bg-surface shadow-lift focus:outline-none sm:rounded-3xl"
       >
         <header className="flex items-start justify-between gap-4 px-5 pt-5 sm:px-8 sm:pt-7">
           <div className="min-w-0">
-            <h2 id={titleId} className="text-2xl font-semibold tracking-tight">
+            <h2 id={titleId} className="text-lg font-semibold tracking-normal">
               Build a Council
             </h2>
             <p className="mt-1 text-sm text-fg-muted">

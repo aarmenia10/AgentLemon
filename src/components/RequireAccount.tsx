@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { cn, primaryButtonClass } from './ui'
 import { useAuth } from '@/auth/AuthProvider'
 import { useRoute } from '@/router/Router'
 import { PageHold, PageShell } from './PageShell'
@@ -56,7 +57,7 @@ export default function RequireAccount({
       <button
         type="button"
         onClick={() => openSignIn({ reason })}
-        className="mt-5 inline-flex h-10 items-center rounded-xl bg-teal-700 px-4 text-sm font-semibold text-white shadow-lg shadow-teal-500/20 transition hover:bg-teal-800 dark:bg-teal-400 dark:text-navy-950 dark:hover:bg-teal-300"
+        className={cn(primaryButtonClass, 'mt-5')}
       >
         Sign in
       </button>

@@ -81,7 +81,7 @@ export function PreferencesStep({ onDone }: PreferencesStepProps) {
         className={[
           'rounded-full border px-4 py-2 text-sm transition',
           selected
-            ? 'border-accent-fg bg-accent/10 text-accent-fg'
+            ? 'border-accent bg-accent text-accent-ink'
             : 'border-line bg-surface text-fg hover:bg-surface-2',
         ].join(' ')}
       >
@@ -132,7 +132,7 @@ export function PreferencesStep({ onDone }: PreferencesStepProps) {
               placeholder="What else?"
               value={useForOther}
               onChange={(e) => setUseForOther(e.target.value)}
-              className="mt-1 w-full rounded-2xl border border-line bg-surface px-4 py-3 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent-fg"
+              className="mt-1 w-full rounded-2xl border border-line bg-surface-2 px-4 py-3 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent-fg"
             />
           )}
         </div>
@@ -171,7 +171,7 @@ export function PreferencesStep({ onDone }: PreferencesStepProps) {
               placeholder="What else?"
               value={goalsOther}
               onChange={(e) => setGoalsOther(e.target.value)}
-              className="mt-1 w-full rounded-2xl border border-line bg-surface px-4 py-3 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent-fg"
+              className="mt-1 w-full rounded-2xl border border-line bg-surface-2 px-4 py-3 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent-fg"
             />
           )}
         </div>
@@ -205,7 +205,7 @@ export function PreferencesStep({ onDone }: PreferencesStepProps) {
               placeholder="Which app?"
               value={aiAppsOther}
               onChange={(e) => setAiAppsOther(e.target.value)}
-              className="mt-1 w-full rounded-2xl border border-line bg-surface px-4 py-3 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent-fg"
+              className="mt-1 w-full rounded-2xl border border-line bg-surface-2 px-4 py-3 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent-fg"
             />
           )}
         </div>
@@ -246,7 +246,7 @@ export function PreferencesStep({ onDone }: PreferencesStepProps) {
               placeholder="What else?"
               value={helpTopicsOther}
               onChange={(e) => setHelpTopicsOther(e.target.value)}
-              className="mt-1 w-full rounded-2xl border border-line bg-surface px-4 py-3 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent-fg"
+              className="mt-1 w-full rounded-2xl border border-line bg-surface-2 px-4 py-3 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent-fg"
             />
           )}
         </div>

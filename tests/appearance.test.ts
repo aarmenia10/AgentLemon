@@ -16,6 +16,7 @@ import {
   guardBackground,
   loadState,
   parseHex,
+  mix,
   prePaintDefaults,
   refreshCache,
   resolveColors,
@@ -193,8 +194,8 @@ const ACCENT_CHOICES = [...ACCENTS.map((preset) => preset.id), 'custom']
 function allCombinations(): AppearanceState[] {
   const combos: AppearanceState[] = []
   const customs: Record<Mode, string[]> = {
-    dark: ['#2a1a40', '#1a3a2a'],
-    light: ['#ffe9a0', '#d0e0ff'],
+    dark: ['#05030c', '#faf6ec', '#808080', '#595959', '#f02919'],
+    light: ['#05030c', '#faf6ec', '#808080', '#0068ff', '#ffe9a0'],
   }
   for (const mode of ['dark', 'light'] as const) {
     const presets = mode === 'dark' ? DARK_BACKGROUNDS : LIGHT_BACKGROUNDS
@@ -221,7 +222,7 @@ function allCombinations(): AppearanceState[] {
   return combos
 }
 
-test('text passes AA (4.5:1) in every preset and custom combination', () => {
+test('ink reaches 7:1 and secondary text reaches 4.5:1 on all surfaces', () => {
   const combos = allCombinations()
   assert.ok(combos.length > 60)
   for (const combo of combos) {
@@ -243,24 +244,61 @@ test('text passes AA (4.5:1) in every preset and custom combination', () => {
         )
       }
     }
-    check('text', d.text, [d.bg, d.surface])
+    const surfaces = [d.bg, d.surface, d.surface2]
+    check('ink', d.text, surfaces, 7)
     check('muted', d.muted, [d.bg, d.surface, d.surface2])
     check('accent text', d.accentText, [d.bg, d.surface, d.surface2])
     check('text on accent', d.accentInk, [d.accent])
-    // Legacy slate classes on pages that were not restyled. Light pages use
-    // 500 and up for text; dark pages use 300 and 400.
-    if (combo.mode === 'light') {
-      for (const stop of [500, 600, 700, 800, 900])
-        check(`slate-${stop}`, d.ramp[stop], [d.bg, d.surface])
-      // `bg-teal-700 text-white` buttons.
-      check('white on teal-700', [255, 255, 255], [d.accentRamp[700]])
-    } else {
-      for (const stop of [50, 100, 200, 300, 400])
-        check(`slate-${stop}`, d.ramp[stop], [d.bg, d.surface])
-      // `dark:bg-teal-400 dark:text-navy-950` buttons.
-      check('navy-950 on teal-400', d.ramp[950], [d.accentRamp[400]])
+    check('success text', d.successText, surfaces)
+    check('danger text', d.dangerText, surfaces)
+    check('warning text', d.warningText, surfaces)
+    check(
+      'warning text on its tint',
+      d.warningText,
+      surfaces.map((surface) => mix(surface, [250, 214, 40], 0.12)),
+    )
+  }
+})
+
+test('cream and espresso ink match the design within two RGB steps', () => {
+  const expected = {
+    light: { '--lm-text': '#1c1814', '--lm-muted': '#635f59' },
+    dark: { '--lm-text': '#f6f1e7', '--lm-muted': '#aca79f' },
+  }
+  for (const mode of ['light', 'dark'] as const) {
+    const { tokens } = tokensFor({ ...DEFAULT_STATE, mode })
+    for (const [name, hex] of Object.entries(expected[mode])) {
+      const actual = parseHex(tokens[name])!
+      assert.ok(
+        actual.every((value, i) => Math.abs(value - parseHex(hex)![i]) <= 2),
+        name,
+      )
     }
   }
+})
+
+test('only backgrounds that need more contrast move body ink past the warm endpoint', () => {
+  for (const preset of [...LIGHT_BACKGROUNDS, ...DARK_BACKGROUNDS]) {
+    const mode = LIGHT_BACKGROUNDS.includes(preset) ? 'light' : 'dark'
+    const { tokens } = tokensFor({
+      ...DEFAULT_STATE,
+      mode,
+      bg: { ...DEFAULT_STATE.bg, [mode]: preset.id },
+    })
+    assert.equal(tokens['--lm-text'], mode === 'light' ? '#1c1814' : '#f6f1e7')
+  }
+  const dark = tokensFor({
+    ...DEFAULT_STATE,
+    mode: 'dark',
+    bg: { ...DEFAULT_STATE.bg, dark: 'custom' },
+    customBg: { ...DEFAULT_STATE.customBg, dark: '#595959' },
+  }).tokens
+  assert.equal(dark['--lm-bg'], '#595959')
+  assert.notEqual(dark['--lm-text'], '#f6f1e7')
+  assert.ok(
+    contrast(parseHex(dark['--lm-text'])!, parseHex(dark['--lm-surface-2'])!) >=
+      7,
+  )
 })
 
 test('the default lemon text on white is darkened until it is readable', () => {
@@ -375,23 +413,12 @@ test('the pre-paint defaults cover both modes', () => {
 
 test('the CSS fallbacks paint the light default before any script runs', () => {
   const css = readFileSync(
-    join(import.meta.dirname, '..', 'src', 'index.css'),
+    join(import.meta.dirname, '..', 'src', 'theme', 'tokens.css'),
     'utf8',
   )
   const root = /:root \{([^}]*)\}/.exec(css)?.[1] ?? ''
   const { tokens } = tokensFor(DEFAULT_STATE)
-  for (const name of [
-    '--lm-bg',
-    '--lm-surface',
-    '--lm-surface-2',
-    '--lm-text',
-    '--lm-muted',
-    '--lm-border',
-    '--lm-accent',
-    '--lm-accent-ink',
-    '--lm-accent-text',
-    '--lm-shadow',
-  ])
+  for (const name of Object.keys(tokens))
     assert.ok(root.includes(`${name}: ${tokens[name]};`), name)
   const html = readFileSync(
     join(import.meta.dirname, '..', 'index.html'),

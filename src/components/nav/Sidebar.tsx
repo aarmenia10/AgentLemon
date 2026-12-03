@@ -94,7 +94,7 @@ export function Sidebar({
         aria-hidden="true"
         onClick={onDismiss}
         className={cn(
-          'absolute inset-0 bg-black/60 transition-opacity duration-200 motion-reduce:transition-none',
+          'absolute inset-0 bg-scrim/60 transition-opacity duration-200 motion-reduce:transition-none',
           entered ? 'opacity-100' : 'opacity-0',
         )}
       />
@@ -105,12 +105,12 @@ export function Sidebar({
         aria-modal="true"
         aria-labelledby={titleId}
         className={cn(
-          'absolute inset-y-0 right-0 flex w-[min(22rem,100vw)] flex-col bg-surface shadow-[var(--lm-shadow)] ring-1 ring-line transition-transform duration-200 ease-out motion-reduce:transition-none',
+          'absolute inset-y-0 right-0 flex w-[min(22rem,100vw)] flex-col bg-surface shadow-lift ring-1 ring-line transition-transform duration-200 ease-out motion-reduce:transition-none',
           entered ? 'translate-x-0' : 'translate-x-full',
         )}
       >
         <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-4">
-          <h2 id={titleId} className="text-lg font-semibold tracking-tight">
+          <h2 id={titleId} className="text-lg font-semibold tracking-normal">
             {title}
           </h2>
           <button
@@ -118,7 +118,7 @@ export function Sidebar({
             data-autofocus
             onClick={onDismiss}
             aria-label="Close"
-            className="inline-flex size-10 items-center justify-center rounded-full bg-surface-2 text-fg transition hover:bg-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lm-accent-text)]"
+            className="inline-flex size-10 items-center justify-center rounded-full bg-surface-2 text-fg transition hover:bg-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg"
           >
             <X className="size-5" aria-hidden="true" />
           </button>

@@ -27,7 +27,7 @@ export function SidebarList({
                 onClick={onNavigate}
                 aria-current={current ? 'page' : undefined}
                 className={cn(
-                  'flex min-h-11 w-full items-center gap-3 rounded-2xl px-3.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lm-accent-text)]',
+                  'flex min-h-11 w-full items-center gap-3 rounded-2xl px-3.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg',
                   current
                     ? 'bg-accent text-accent-ink'
                     : 'text-fg hover:bg-surface-2',
@@ -39,9 +39,7 @@ export function SidebarList({
                   <span
                     className={cn(
                       'ml-auto rounded-full px-2 py-0.5 text-xs font-semibold',
-                      current
-                        ? 'bg-accent-ink text-accent'
-                        : 'bg-accent text-accent-ink',
+                      !current && 'bg-surface-2 text-accent-fg',
                     )}
                   >
                     {badge}

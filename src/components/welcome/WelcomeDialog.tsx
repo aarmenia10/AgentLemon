@@ -80,11 +80,11 @@ export function WelcomeDialog({
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className="relative flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-surface shadow-[var(--lm-shadow)] focus:outline-none sm:rounded-3xl"
+        className="relative flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-surface shadow-lift focus:outline-none sm:rounded-3xl"
       >
         <header className="flex items-start justify-between gap-4 px-5 pt-5 sm:px-7 sm:pt-7">
           <div className="min-w-0">
-            <h2 id={titleId} className="text-2xl font-semibold tracking-tight">
+            <h2 id={titleId} className="text-lg font-semibold tracking-normal">
               Welcome to AgentLemon
             </h2>
             <p className="mt-1 text-sm text-fg-muted">
@@ -192,7 +192,7 @@ function StepHeading({
       id={id}
       className="mb-3 flex items-center gap-2 text-sm font-semibold text-fg"
     >
-      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent/15 text-xs font-semibold text-accent-fg">
+      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-semibold text-accent-fg">
         {n}
       </span>
       {children}

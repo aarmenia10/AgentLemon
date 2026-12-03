@@ -99,7 +99,7 @@ export default function SearchPage() {
     <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-24 pt-10 sm:px-6 sm:pt-14">
       <h1
         tabIndex={-1}
-        className="break-words text-3xl font-semibold tracking-tight outline-none sm:text-4xl"
+        className="break-words outline-none text-4xl font-semibold tracking-[-0.02em]"
       >
         {keyword ? (
           <>
@@ -208,7 +208,7 @@ function Group<T>({
   return (
     <section aria-labelledby={headingId}>
       <div className="mb-3 flex items-baseline justify-between gap-4">
-        <h2 id={headingId} className="text-xl font-semibold tracking-tight">
+        <h2 id={headingId} className="text-2xl font-semibold">
           {title}
           {load.state === 'ready' && (
             <span className="ml-2 text-sm font-normal text-fg-muted">
@@ -230,7 +230,10 @@ function Group<T>({
         />
       )}
       {load.state === 'error' && (
-        <p role="alert" className="rounded-3xl bg-surface p-5 text-sm">
+        <p
+          role="alert"
+          className="rounded-3xl bg-surface p-5 text-sm text-danger-text"
+        >
           Could not load {title.toLowerCase()}. Reload to try again.
         </p>
       )}
@@ -264,14 +267,12 @@ function ResultCard({
   return (
     <li className="min-w-0">
       <article className="card-lift relative flex h-full flex-col rounded-3xl bg-surface p-5">
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-fg">
-          {kind}
-        </p>
-        <h3 className="mt-2 break-words text-lg font-semibold tracking-tight">
+        <p className="eyebrow text-accent-fg">{kind}</p>
+        <h3 className="mt-2 break-words text-lg font-semibold tracking-normal">
           {/* The stretched link makes the whole card one click target. */}
           <Link
             to={to}
-            className="after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[var(--lm-accent-text)]"
+            className="after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent-fg"
           >
             {name}
           </Link>

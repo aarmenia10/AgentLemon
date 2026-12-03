@@ -7,7 +7,12 @@ import {
   Users,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { cn } from '@/components/ui'
+import {
+  cn,
+  eyebrowClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+} from '@/components/ui'
 import type { LintFinding } from '@/lib/safetyLinter'
 import type { Problem } from '@/lib/studioManifest'
 import type { AgentManifest, AgentRecord } from '@/types/agent'
@@ -15,14 +20,11 @@ import type { SelfContainedWarning } from '@/lib/selfContained'
 
 /* Shared pieces for the Studio, My agents, and the review queue. */
 
-export const primaryButton =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-accent-ink transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_24px_-12px_var(--lm-accent)] disabled:cursor-not-allowed disabled:opacity-50'
-
-export const secondaryButton =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-full bg-surface px-5 text-sm font-medium text-fg transition duration-200 hover:-translate-y-0.5 hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0'
+export const primaryButton = primaryButtonClass
+export const secondaryButton = secondaryButtonClass
 
 export const dangerButton =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-full bg-surface-2 px-5 text-sm font-semibold text-fg transition duration-200 hover:-translate-y-0.5 hover:shadow-[var(--lm-shadow)] disabled:cursor-not-allowed disabled:opacity-50'
+  'inline-flex h-10 items-center justify-center gap-2 rounded-full bg-surface-2 px-5 text-sm font-semibold text-danger-text transition duration-200 hover:-translate-y-0.5 hover:shadow-lift disabled:cursor-not-allowed disabled:opacity-50'
 
 export const smallButton =
   'inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-surface-2 px-4 text-xs font-medium text-fg transition duration-200 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0'
@@ -32,8 +34,8 @@ export const textLink =
 
 export function inputClass(invalid = false) {
   return cn(
-    'w-full rounded-2xl border bg-surface px-4 text-sm text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-accent-fg disabled:opacity-60',
-    invalid ? 'border-accent-fg' : 'border-line',
+    'w-full rounded-2xl border bg-surface-2 px-4 text-sm text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-accent-fg disabled:opacity-60',
+    invalid ? 'border-danger-text' : 'border-line',
   )
 }
 
@@ -52,18 +54,13 @@ export function StatusText({
 }) {
   const color = {
     slate: 'text-fg-muted',
-    teal: 'text-accent-fg',
-    amber: 'text-fg',
-    rose: 'text-fg',
-    indigo: 'text-fg-muted',
+    teal: 'text-success-text',
+    amber: 'warning-tint rounded px-1',
+    rose: 'text-danger-text',
+    indigo: 'text-accent-fg',
   }[tone]
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1 font-mono text-[11px] font-semibold uppercase tracking-[0.14em]',
-        color,
-      )}
-    >
+    <span className={cn('inline-flex items-center gap-1', eyebrowClass, color)}>
       {icon}
       {children}
     </span>
@@ -218,9 +215,9 @@ export function Notice({
 }) {
   const styles = {
     info: 'border-line bg-surface-2 text-fg',
-    warn: 'border-line bg-surface-2 text-fg',
-    error: 'border-line bg-surface-2 text-fg',
-    success: 'border-line bg-surface-2 text-fg',
+    warn: 'border-line warning-tint',
+    error: 'border-line bg-surface-2 text-danger-text',
+    success: 'border-line bg-surface-2 text-success-text',
   }[tone]
   const Icon =
     tone === 'error' ? OctagonAlert : tone === 'warn' ? TriangleAlert : Info

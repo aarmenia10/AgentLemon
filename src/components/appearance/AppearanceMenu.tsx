@@ -57,9 +57,11 @@ export function AppearanceMenu() {
           id={panelId}
           role="region"
           aria-label="Appearance"
-          className="absolute inset-x-4 top-full z-50 mt-2 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-3xl bg-surface p-5 shadow-[var(--lm-shadow)] ring-1 ring-line sm:inset-x-auto sm:right-6 sm:w-96 lg:right-[max(1.5rem,calc((100vw-80rem)/2+1.5rem))]"
+          className="absolute inset-x-4 top-full z-50 mt-2 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-3xl bg-surface p-5 shadow-lift ring-1 ring-line sm:inset-x-auto sm:right-6 sm:w-96 lg:right-[max(1.5rem,calc((100vw-80rem)/2+1.5rem))]"
         >
-          <h2 className="mb-4 text-lg">Appearance</h2>
+          <h2 className="mb-4 text-lg font-semibold tracking-normal">
+            Appearance
+          </h2>
           <AppearanceControls />
         </div>
       )}

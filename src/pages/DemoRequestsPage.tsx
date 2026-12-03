@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/auth/AuthProvider'
 import { PageHold, PageShell } from '@/components/PageShell'
+import { cn, primaryButtonClass, secondaryButtonClass } from '@/components/ui'
 import {
   DEMO_STATUSES,
   isDemoFounder,
@@ -14,10 +15,7 @@ import {
   type DemoRequest,
 } from '@/services/demoRequests'
 
-const input =
-  'w-full rounded-xl border border-slate-300 bg-transparent p-3 dark:border-white/20'
-const button =
-  'rounded-xl bg-teal-700 px-4 py-2 font-semibold text-white disabled:opacity-50'
+const input = 'w-full rounded-xl border border-line bg-surface-2 p-3'
 
 export default function DemoRequestsPage() {
   const { user, status } = useAuth()
@@ -67,7 +65,11 @@ function Inbox() {
         Private founder inbox ·{' '}
         {requests?.filter((r) => r.status === 'New').length ?? '—'} new
       </p>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" className="text-danger-text">
+          {error}
+        </p>
+      )}
       <div className="grid gap-2 sm:grid-cols-3">
         <input
           className={input}
@@ -114,7 +116,7 @@ function Inbox() {
             key={r.path}
             type="button"
             onClick={() => setSelected(r.path)}
-            className="w-full rounded-xl border border-slate-500/20 p-4 text-left hover:bg-slate-500/10"
+            className="w-full rounded-xl border border-line/55 bg-surface p-4 text-left hover:bg-surface-2"
           >
             <span className="block font-semibold">
               {r.company} — {r.name}
@@ -157,9 +159,11 @@ function RequestDetails({
   }
 
   return (
-    <section className="mt-5 space-y-3 rounded-xl border border-slate-500/20 p-4">
+    <section className="mt-5 space-y-3 rounded-xl border border-line/55 bg-surface p-4">
       <div className="flex justify-between gap-4">
-        <h2 className="text-xl font-semibold">{request.company}</h2>
+        <h2 className="text-lg font-semibold tracking-normal">
+          {request.company}
+        </h2>
         <button type="button" onClick={close}>
           Close
         </button>
@@ -175,7 +179,7 @@ function RequestDetails({
       </a>
       <p>Company size: {request.size || 'Not supplied'}</p>
       <p>Submitted: {formatDate(request.submittedAt)}</p>
-      <h3 className="font-semibold">Business needs</h3>
+      <h3 className="text-lg font-semibold tracking-normal">Business needs</h3>
       <p className="whitespace-pre-wrap break-words">{request.description}</p>
       <label className="block space-y-1">
         <span>Status</span>
@@ -196,7 +200,7 @@ function RequestDetails({
           ))}
         </select>
       </label>
-      <h3 className="font-semibold">Internal notes</h3>
+      <h3 className="text-lg font-semibold tracking-normal">Internal notes</h3>
       <p className="whitespace-pre-wrap break-words">
         {request.notes || 'No notes yet.'}
       </p>
@@ -211,7 +215,7 @@ function RequestDetails({
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          className={button}
+          className={primaryButtonClass}
           disabled={busy || !note.trim()}
           onClick={() =>
             void change(async () => {
@@ -224,7 +228,7 @@ function RequestDetails({
         </button>
         <button
           type="button"
-          className={button}
+          className={primaryButtonClass}
           disabled={busy}
           onClick={() =>
             void change(() =>
@@ -236,7 +240,7 @@ function RequestDetails({
         </button>
         <button
           type="button"
-          className="rounded-xl border border-rose-500 px-4 py-2 text-rose-600 disabled:opacity-50"
+          className={cn(secondaryButtonClass, 'text-danger-text!')}
           disabled={busy}
           onClick={() => {
             if (window.confirm('Permanently delete this request?'))
@@ -249,7 +253,11 @@ function RequestDetails({
           Delete
         </button>
       </div>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" className="text-danger-text">
+          {error}
+        </p>
+      )}
     </section>
   )
 }

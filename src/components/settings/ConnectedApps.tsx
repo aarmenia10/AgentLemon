@@ -45,7 +45,7 @@ function AppsPanel({ uid }: { uid: string }) {
     <section aria-labelledby="settings-connected-apps">
       <h2
         id="settings-connected-apps"
-        className="mb-3 text-lg font-semibold text-slate-900 dark:text-white"
+        className="mb-3 text-lg text-fg text-2xl font-semibold"
       >
         Connected apps
       </h2>
@@ -67,12 +67,16 @@ function AppsPanel({ uid }: { uid: string }) {
             value={ACCOUNT_RESOURCE}
             readOnly
             onFocus={(event) => event.currentTarget.select()}
-            className="w-full rounded-lg border border-slate-500/30 bg-transparent p-2 font-mono text-xs"
+            className="w-full rounded-lg border border-line bg-surface-2 p-2 font-mono text-xs"
           />
           {busy && apps === null && (
             <p role="status">Loading connected apps…</p>
           )}
-          {error && <p role="alert">{error}</p>}
+          {error && (
+            <p role="alert" className="text-danger-text">
+              {error}
+            </p>
+          )}
           {error && apps === null && (
             <button
               type="button"
@@ -86,7 +90,7 @@ function AppsPanel({ uid }: { uid: string }) {
           {apps?.length === 0 && <p>No connected apps.</p>}
           {!!apps?.length && (
             <>
-              <ul className="divide-y divide-slate-500/20">
+              <ul className="divide-y divide-line">
                 {apps.map((app) => (
                   <li
                     key={app.id}

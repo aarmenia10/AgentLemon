@@ -35,7 +35,7 @@ export function AddFriendButton({
     authorUid === user.uid || readProfileMemory(user.uid)?.handle === handle
   if (mine) {
     return (
-      <p className="text-sm text-slate-600 dark:text-slate-300">
+      <p className="text-sm text-fg-muted">
         This is your profile.{' '}
         <Link to="/settings" className={textLink}>
           Change your name in Settings
@@ -109,7 +109,7 @@ export function AddFriendButton({
 
   if (state.kind === 'done')
     return (
-      <p role="status" className="text-sm text-teal-700 dark:text-teal-300">
+      <p role="status" className="text-sm text-success-text">
         {state.text}
       </p>
     )
@@ -130,7 +130,7 @@ export function AddFriendButton({
         Add friend
       </button>
       {state.kind === 'blocked' && (
-        <p role="status" className="text-sm text-slate-700 dark:text-slate-200">
+        <p role="status" className="text-sm text-fg">
           {state.text}{' '}
           {state.settings && (
             <Link to="/settings" className={textLink}>

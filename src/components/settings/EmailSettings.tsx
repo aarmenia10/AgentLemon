@@ -19,7 +19,7 @@ export function EmailSettings() {
     return (
       <p className="flex items-start gap-2 text-sm">
         <MailCheck
-          className="mt-0.5 size-4 shrink-0 text-teal-700 dark:text-teal-300"
+          className="mt-0.5 size-4 shrink-0 text-success-text"
           aria-hidden="true"
         />
         <span>
@@ -53,7 +53,7 @@ export function EmailSettings() {
   }
 
   return (
-    <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-100">
+    <div className="rounded-xl border border-line warning-tint p-4 text-sm">
       <p className="flex items-center gap-1.5 font-medium">
         <MailWarning className="size-4 shrink-0" aria-hidden="true" />
         {user.email} is not confirmed yet
