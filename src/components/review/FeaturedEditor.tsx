@@ -136,7 +136,7 @@ export function FeaturedEditor() {
       className="mt-5 space-y-4 text-sm"
     >
       <div>
-        <h2 id="featured-editor" className="text-xl font-semibold text-fg">
+        <h2 id="featured-editor" className="text-fg text-2xl font-semibold">
           Featured this week
         </h2>
         <p>Goes live on the home page within the hour.</p>

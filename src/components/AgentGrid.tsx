@@ -26,8 +26,8 @@ export function AgentGrid({ agents, status, onOpen, onReset }: AgentGridProps) {
 
   if (status === 'error') {
     return (
-      <div role="alert" className="rounded-3xl bg-surface p-10 text-center">
-        <TriangleAlert className="mx-auto size-8 text-amber-500" />
+      <div role="alert" className="rounded-3xl bg-surface p-10 text-center text-danger-text">
+        <TriangleAlert className="mx-auto size-9 rounded-full p-1 warning-tint" />
         <p className="mt-3 font-medium">The catalog failed to load.</p>
         <p className="mt-1 text-sm text-fg-muted">
           Check your connection and reload the page.

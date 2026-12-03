@@ -1,3 +1,4 @@
+import { primaryButtonClass } from '@/components/ui'
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/auth/AuthProvider'
 import { formatRelativeTime } from '@/lib/format'
@@ -270,14 +271,14 @@ export function CommentsSection({
             rows={3}
             placeholder="Share feedback or use cases (max 1,000 characters)…"
             disabled={submitting}
-            className="w-full rounded-2xl border border-line bg-surface p-4 text-sm text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-accent-fg"
+            className="w-full rounded-2xl border border-line bg-surface-2 p-4 text-sm text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-accent-fg"
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs text-fg-muted">{body.length} / 1,000</span>
             <button
               type="submit"
               disabled={submitting || !body.trim() || Boolean(blockedNotice)}
-              className="inline-flex h-10 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-accent-ink transition hover:-translate-y-0.5 hover:shadow-[0_12px_24px_-12px_var(--lm-accent)] disabled:opacity-50"
+              className={primaryButtonClass}
             >
               {submitting ? 'Posting…' : 'Post comment'}
             </button>

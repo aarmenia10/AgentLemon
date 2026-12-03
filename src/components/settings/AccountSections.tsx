@@ -69,7 +69,11 @@ export default function AccountSections() {
         {load.state === 'loading' && (
           <p aria-busy="true">Loading your profile.</p>
         )}
-        {load.state === 'error' && <p role="alert">{load.message}</p>}
+        {load.state === 'error' && (
+          <p role="alert" className="text-danger-text">
+            {load.message}
+          </p>
+        )}
         {load.state === 'ready' && (
           <>
             {load.profile ? (
@@ -123,7 +127,7 @@ export default function AccountSections() {
           {signingOut ? 'Signing out' : 'Sign out'}
         </button>
         {signOutError && (
-          <p role="alert" className="mt-2 text-rose-700 dark:text-rose-300">
+          <p role="alert" className="mt-2 text-danger-text">
             {signOutError}
           </p>
         )}

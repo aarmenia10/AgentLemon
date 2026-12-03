@@ -96,7 +96,7 @@ export default function ConnectPage() {
   return (
     <PageShell title="Connect to AgentLemon">
       {error && (
-        <p role="alert" className="mb-4 text-rose-700 dark:text-rose-300">
+        <p role="alert" className="mb-4 text-danger-text">
           {error}
         </p>
       )}
@@ -111,7 +111,7 @@ export default function ConnectPage() {
             <p className="text-sm">Name provided by the app: {details.name}</p>
           )}
           {details.loopback && (
-            <p className="text-amber-700 dark:text-amber-300">
+            <p className="warning-tint rounded-xl p-3">
               This sends access to an app on this computer. Continue only if you
               started the connection there.
             </p>

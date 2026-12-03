@@ -155,10 +155,7 @@ export function UsernameForm({
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-5 text-sm">
       <div>
-        <label
-          htmlFor={ids.name}
-          className="block font-medium text-slate-900 dark:text-white"
-        >
+        <label htmlFor={ids.name} className="block font-medium text-fg">
           Display name
         </label>
         <input
@@ -178,25 +175,19 @@ export function UsernameForm({
           )}
         />
         {touched && nameProblem && (
-          <p
-            id={ids.nameError}
-            className="mt-1 text-xs text-rose-700 dark:text-rose-300"
-          >
+          <p id={ids.nameError} className="mt-1 text-xs text-danger-text">
             {nameProblem}
           </p>
         )}
       </div>
 
       <div>
-        <label
-          htmlFor={ids.handle}
-          className="block font-medium text-slate-900 dark:text-white"
-        >
+        <label htmlFor={ids.handle} className="block font-medium text-fg">
           Username
         </label>
         <div className="relative mt-1.5">
           <span
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted"
             aria-hidden="true"
           >
             @
@@ -225,24 +216,18 @@ export function UsernameForm({
             handle={handle}
           />
         </p>
-        <p
-          id={ids.rule}
-          className="mt-1 text-xs text-slate-600 dark:text-slate-400"
-        >
+        <p id={ids.rule} className="mt-1 text-xs text-fg-muted">
           {HANDLE_RULE} Your profile lives at /u/your-username.
         </p>
         {profile && (
-          <p
-            id={ids.note}
-            className="mt-2 text-xs text-slate-600 dark:text-slate-400"
-          >
+          <p id={ids.note} className="mt-2 text-xs text-fg-muted">
             {PUBLISHED_HANDLE_NOTE}
           </p>
         )}
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">
+        <p role="alert" className="text-sm text-danger-text">
           {error}
         </p>
       )}
@@ -259,7 +244,7 @@ export function UsernameForm({
           {busy ? 'Saving' : profile ? 'Save changes' : 'Save username'}
         </button>
         {saved && (
-          <p role="status" className="text-sm text-teal-700 dark:text-teal-300">
+          <p role="status" className="text-sm text-success-text">
             Saved.
           </p>
         )}
@@ -277,37 +262,28 @@ function HandleStatus({
   availability: Availability
   handle: string
 }) {
-  if (problem)
-    return <span className="text-rose-700 dark:text-rose-300">{problem}</span>
+  if (problem) return <span className="text-danger-text">{problem}</span>
   switch (availability.state) {
     case 'checking':
-      return (
-        <span className="text-slate-600 dark:text-slate-400">
-          Checking @{handle}
-        </span>
-      )
+      return <span className="text-fg-muted">Checking @{handle}</span>
     case 'available':
       return (
-        <span className="inline-flex items-center gap-1 text-teal-700 dark:text-teal-300">
+        <span className="inline-flex items-center gap-1 text-success-text">
           <Check className="size-3.5" aria-hidden="true" />@{handle} is free.
         </span>
       )
     case 'taken':
       return (
-        <span className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-300">
+        <span className="inline-flex items-center gap-1 text-danger-text">
           <X className="size-3.5" aria-hidden="true" />@{handle} is taken.
           Choose another one.
         </span>
       )
     case 'mine':
-      return (
-        <span className="text-slate-600 dark:text-slate-400">
-          This is your username now.
-        </span>
-      )
+      return <span className="text-fg-muted">This is your username now.</span>
     case 'error':
       return (
-        <span className="text-slate-600 dark:text-slate-400">
+        <span className="text-fg-muted">
           Could not check right now. You can still try to save it.
         </span>
       )

@@ -63,14 +63,14 @@ export function InstallDialog({
       <dialog
         ref={dialog}
         aria-labelledby={heading}
-        className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-3xl overflow-y-auto rounded-3xl bg-surface p-5 text-fg shadow-xl backdrop:bg-black/60 sm:p-7"
+        className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-3xl overflow-y-auto rounded-3xl bg-surface p-5 text-fg shadow-lift backdrop:bg-scrim/60 sm:p-7"
         onKeyDown={(event) => event.stopPropagation()}
         onClose={() => {
           setManual('')
         }}
       >
         <div className="flex items-center justify-between gap-3">
-          <h2 id={heading} className="text-xl font-semibold">
+          <h2 id={heading} className="text-lg font-semibold tracking-normal">
             Install {kind}: {name}
           </h2>
           <button
@@ -173,7 +173,7 @@ export function InstallDialog({
           )}
         </div>
         {manual && (
-          <p role="alert" className="mt-3 text-sm">
+          <p role="alert" className="mt-3 text-sm text-danger-text">
             Automatic copying failed. Select and copy the text below.
           </p>
         )}
@@ -198,7 +198,7 @@ export function InstallDialog({
                 <>
                   <p>Codex CLI: codex mcp add agentlemon --url {link}</p>
                   <p>Cursor: add this entry to mcpServers in mcp.json:</p>
-                  <pre className="whitespace-pre-wrap break-all">
+                  <pre className="code-block whitespace-pre-wrap break-all p-3">
                     {JSON.stringify({ agentlemon: { url: link } }, null, 2)}
                   </pre>
                 </>

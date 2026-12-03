@@ -75,7 +75,7 @@ export default function MePage() {
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-24 pt-10 sm:px-6 sm:pt-14">
         <h1
           tabIndex={-1}
-          className="text-3xl font-semibold tracking-tight text-fg outline-none sm:text-4xl"
+          className="text-fg outline-none text-4xl font-semibold tracking-[-0.02em]"
         >
           My items
         </h1>
@@ -101,7 +101,7 @@ export default function MePage() {
                 {label}
                 <span
                   className={`rounded-full px-2 py-0.5 text-xs ${
-                    active ? 'bg-black/10' : 'bg-surface-2'
+                    active ? 'bg-accent-ink/10' : 'bg-surface-2'
                   }`}
                 >
                   {countText(count)}
@@ -117,7 +117,10 @@ export default function MePage() {
             hidden={selected !== 'all' && selected !== 'agents'}
           >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <h2 id="me-agents" className="text-lg font-semibold text-fg">
+              <h2
+                id="me-agents"
+                className="text-lg text-fg text-2xl font-semibold"
+              >
                 Agents you made
               </h2>
               <Link to="/studio" className={primaryButton}>
@@ -132,7 +135,10 @@ export default function MePage() {
             hidden={selected !== 'all' && selected !== 'skills'}
           >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <h2 id="me-skills" className="text-lg font-semibold text-fg">
+              <h2
+                id="me-skills"
+                className="text-lg text-fg text-2xl font-semibold"
+              >
                 Skills you made
               </h2>
               <Link to="/skills/new" className={primaryButton}>
@@ -147,7 +153,10 @@ export default function MePage() {
             hidden={selected !== 'all' && selected !== 'councils'}
           >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <h2 id="me-councils" className="text-lg font-semibold text-fg">
+              <h2
+                id="me-councils"
+                className="text-lg text-fg text-2xl font-semibold"
+              >
                 Your councils
               </h2>
               <Link to="/councils" className={primaryButton}>
@@ -162,7 +171,10 @@ export default function MePage() {
             className="space-y-3"
             hidden={selected !== 'all'}
           >
-            <h2 id="me-shared" className="text-lg font-semibold text-fg">
+            <h2
+              id="me-shared"
+              className="text-lg text-fg text-2xl font-semibold"
+            >
               Shared with me
             </h2>
             <p className="text-fg-muted">

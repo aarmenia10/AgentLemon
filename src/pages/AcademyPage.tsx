@@ -13,7 +13,7 @@ import { useAuth } from '@/auth/AuthProvider'
 import { CodeBlock, primaryButtonClass, ArrowIcon } from '@/components/ui'
 import { Link } from '@/router/Router'
 
-const academyActionClass = `${primaryButtonClass} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lm-accent-text)]`
+const academyActionClass = `${primaryButtonClass} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg`
 
 export default function AcademyPage() {
   const { status, openSignIn } = useAuth()
@@ -42,7 +42,7 @@ export default function AcademyPage() {
         <p className="eyebrow text-accent-fg">{ACADEMY_TITLE}</p>
         <h1
           id="academy-title"
-          className="mx-auto mt-6 max-w-4xl text-balance text-[36px] font-semibold leading-[1.2] tracking-[-0.03em] sm:text-[52px] lg:text-[68px]"
+          className="mx-auto mt-6 max-w-4xl text-balance text-4xl font-semibold tracking-[-0.02em]"
         >
           AI made <span className="text-accent-fg">simple.</span>
         </h1>
@@ -151,12 +151,12 @@ export default function AcademyPage() {
                   <div className="flex min-w-0 items-start gap-4">
                     <span
                       aria-hidden="true"
-                      className="grid size-10 shrink-0 place-items-center rounded-full bg-accent/15 text-sm font-semibold text-accent-fg"
+                      className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2 text-sm font-semibold text-accent-fg"
                     >
                       {index + 1}
                     </span>
                     <div className="min-w-0">
-                      <h3 className="text-lg font-semibold sm:text-xl">
+                      <h3 className="text-lg font-semibold tracking-normal">
                         {step.title}
                       </h3>
                       <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-fg-muted">
@@ -165,7 +165,7 @@ export default function AcademyPage() {
                       </p>
                     </div>
                   </div>
-                  <label className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-3 text-sm font-medium text-fg hover:bg-surface-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--lm-accent-text)]">
+                  <label className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-3 text-sm font-medium text-fg hover:bg-surface-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent-fg">
                     <input
                       type="checkbox"
                       checked={done}
@@ -208,9 +208,11 @@ export default function AcademyPage() {
         {allDone && (
           <div
             role="status"
-            className="rounded-[2rem] bg-accent/10 p-6 text-center sm:p-8"
+            className="rounded-3xl bg-surface-2 p-6 text-center sm:p-8"
           >
-            <h3 className="text-xl font-semibold">You finished the Academy</h3>
+            <h3 className="text-lg font-semibold tracking-normal">
+              You finished the Academy
+            </h3>
             <p className="mt-2 text-sm text-fg-muted">
               Your next step is to explore what you can make.
             </p>

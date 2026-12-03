@@ -11,7 +11,7 @@ interface ExplorerToolbarProps {
 }
 
 const fieldClass =
-  'h-10 rounded-full border border-transparent bg-page px-4 text-sm focus:border-accent-fg focus:outline-none'
+  'h-10 rounded-full border border-line bg-surface-2 px-4 text-sm focus:border-accent-fg focus:outline-none'
 
 export function ExplorerToolbar({ query, onChange, onReset, resultCount }: ExplorerToolbarProps) {
   const categoryLabel = AGENT_CATEGORIES.find((c) => c.tag === query.category)?.label
@@ -39,7 +39,7 @@ export function ExplorerToolbar({ query, onChange, onReset, resultCount }: Explo
             onChange={(event) =>
               onChange({ framework: event.target.value as CatalogQuery['framework'] })
             }
-            className={cn(fieldClass, 'w-full lg:w-40 dark:[&>option]:bg-navy-900')}
+            className={cn(fieldClass, 'w-full lg:w-40 [&>option]:bg-surface-2')}
           >
             <option value="all">All AI technologies</option>
             {AGENT_FRAMEWORKS.map((framework) => (
@@ -81,7 +81,7 @@ export function ExplorerToolbar({ query, onChange, onReset, resultCount }: Explo
           <button
             type="button"
             onClick={() => onChange({ category: null })}
-            className="inline-flex items-center gap-1 rounded-md bg-accent/15 px-2 py-0.5 text-xs font-medium text-accent-fg"
+            className="inline-flex items-center gap-1 rounded-md bg-surface-2 px-2 py-0.5 text-xs font-medium text-accent-fg"
           >
             {categoryLabel}
             <X className="size-3" aria-label="Remove category filter" />

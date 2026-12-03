@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useRef, useState } from 'react'
 import { Link } from '@/router/Router'
 import type { HelixRefs, HelixStage } from './home/HelixScene'
-import { ArrowIcon } from './ui'
+import { ArrowIcon, cn, primaryButtonClass, secondaryButtonClass } from './ui'
 
 // The demo form reaches Firestore, so it is fetched only when "Get a demo" is
 // pressed. A visitor who never presses it loads no Firebase code (README 7.2).
@@ -11,8 +11,7 @@ const RequestDemo = lazy(() => import('./RequestDemo'))
 // the hero text paints first.
 const HelixScene = lazy(() => import('./home/HelixScene'))
 
-const heroButton =
-  'home-pill inline-flex h-12 items-center gap-2 rounded-full px-[26px] text-[15px] font-semibold'
+const heroButton = 'h-12 px-[26px] text-[15px]'
 
 /**
  * The first screen of the home page: a two-column grid, the text on the left
@@ -64,17 +63,14 @@ export function Hero({ helixStage }: { helixStage?: HelixStage }) {
             </p>
 
             <div ref={cta} className="flex flex-wrap gap-2 pt-2">
-              <Link
-                to="/studio"
-                className={`${heroButton} home-pill-primary group/btn bg-accent text-accent-ink`}
-              >
+              <Link to="/studio" className={cn(primaryButtonClass, heroButton)}>
                 Start building
                 <ArrowIcon />
               </Link>
               <button
                 ref={demoButton}
                 type="button"
-                className={`${heroButton} bg-surface-2 text-fg`}
+                className={cn(secondaryButtonClass, heroButton)}
                 onClick={() => setDemo('open')}
               >
                 Get a demo

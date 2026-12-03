@@ -1,3 +1,4 @@
+import { primaryButtonClass } from '@/components/ui'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { X } from 'lucide-react'
 import { useAuth } from '@/auth/AuthProvider'
@@ -103,11 +104,11 @@ export function ReportDialog({
         aria-hidden="true"
       />
 
-      <div className="relative w-full max-w-md rounded-3xl bg-surface p-6 shadow-[var(--lm-shadow)]">
+      <div className="relative w-full max-w-md rounded-3xl bg-surface p-6 shadow-lift">
         <div className="flex items-center justify-between pb-4">
           <h2
             id="report-dialog-title"
-            className="text-lg font-semibold text-fg"
+            className="text-lg text-fg text-lg font-semibold tracking-normal"
           >
             Report this {kind}
           </h2>
@@ -158,7 +159,7 @@ export function ReportDialog({
               maxLength={500}
               rows={3}
               placeholder="Provide any additional context…"
-              className="mt-1 w-full rounded-2xl border border-line bg-surface p-4 text-sm text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-accent-fg"
+              className="mt-1 w-full rounded-2xl border border-line bg-surface-2 p-4 text-sm text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-accent-fg"
             />
             <div className="mt-1 text-right text-xs text-fg-muted">
               {note.length} / 500
@@ -179,7 +180,7 @@ export function ReportDialog({
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex h-10 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-accent-ink transition hover:-translate-y-0.5 hover:shadow-[0_12px_24px_-12px_var(--lm-accent)] disabled:opacity-50"
+              className={primaryButtonClass}
             >
               {submitting ? 'Submitting…' : 'Submit report'}
             </button>

@@ -85,7 +85,7 @@ function SuggestionsContent() {
     )
   if (loadState.state === 'error')
     return (
-      <p role="alert" className="mt-6 text-sm text-fg">
+      <p role="alert" className="mt-6 text-sm text-danger-text">
         {loadState.message}
       </p>
     )

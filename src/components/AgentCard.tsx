@@ -22,12 +22,12 @@ export function AgentCard({ agent, onOpen }: AgentCardProps) {
         </span>
       </div>
 
-      <h3 className="mt-4 text-lg font-semibold tracking-tight">
+      <h3 className="mt-4 text-lg font-semibold tracking-normal">
         {/* The stretched button makes the whole card one click target. */}
         <button
           type="button"
           onClick={() => onOpen(agent)}
-          className="text-left after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[var(--lm-accent-text)]"
+          className="text-left after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent-fg"
         >
           {agent.name}
         </button>

@@ -303,7 +303,7 @@ function SchemaEditor({
             <summary className="cursor-pointer text-xs font-medium text-fg-muted">
               Show the JSON Schema this makes
             </summary>
-            <pre className="mt-2 max-h-72 overflow-auto rounded-2xl bg-surface-2 p-4 font-mono text-xs text-fg">
+            <pre className="code-block mt-2 max-h-72 overflow-auto p-4">
               {JSON.stringify(fieldsToSchema(value.fields), null, 2)}
             </pre>
           </details>

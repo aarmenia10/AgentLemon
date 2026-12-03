@@ -16,7 +16,7 @@ import { Sidebar } from '../nav/Sidebar'
 import { SidebarList } from '../nav/SidebarList'
 import { accountItems, siteItems, visitorItems } from '../nav/sidebarItems'
 import { needsWelcomeCheck } from '../profile/profileMemory'
-import { cn } from '../ui'
+import { cn, primaryButtonClass } from '../ui'
 
 // Its own chunk, and it reaches Firestore only for a user this browser has
 // not yet seen with a profile or a welcome (P2-14).
@@ -43,7 +43,7 @@ function checkAdmin(uid: string): Promise<boolean> {
 }
 
 const buttonClass =
-  'h-10 items-center justify-center rounded-full text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lm-accent-text)]'
+  'h-10 items-center justify-center rounded-full text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg'
 
 /**
  * The far-right slot of the top bar. Signed out: a "Sign in" button (and, on a
@@ -82,10 +82,7 @@ function VisitorControl() {
       <button
         type="button"
         onClick={() => openSignIn()}
-        className={cn(
-          buttonClass,
-          'hidden bg-accent px-5 font-semibold text-accent-ink hover:opacity-90 md:inline-flex',
-        )}
+        className={cn(primaryButtonClass, 'max-md:hidden')}
       >
         Sign in
       </button>
@@ -116,10 +113,7 @@ function VisitorControl() {
             setOpen(false)
             openSignIn()
           }}
-          className={cn(
-            buttonClass,
-            'mt-5 flex w-full bg-accent font-semibold text-accent-ink hover:opacity-90',
-          )}
+          className={cn(primaryButtonClass, 'mt-5 w-full')}
         >
           Sign in
         </button>
@@ -260,11 +254,11 @@ function SignedInControl() {
         aria-controls={open ? panelId : undefined}
         aria-label={`Account: ${label}${needsEmailVerification ? ', email not verified' : ''}`}
         onClick={() => setOpen(true)}
-        className="relative size-10 shrink-0 rounded-full transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lm-accent-text)]"
+        className="relative size-10 shrink-0 rounded-full transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg"
       >
         <Avatar name={label} url={user.avatarUrl} />
         {needsEmailVerification && (
-          <span className="absolute -right-0.5 -top-0.5 size-3 rounded-full bg-amber-500 ring-2 ring-[var(--lm-bg)]" />
+          <span className="absolute -right-0.5 -top-0.5 size-3 rounded-full bg-lemon ring-2 ring-page" />
         )}
       </button>
 
@@ -277,7 +271,7 @@ function SignedInControl() {
         </div>
 
         {needsEmailVerification && (
-          <div className="mb-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-sm text-amber-900 dark:text-amber-100">
+          <div className="mb-3 rounded-2xl border border-line warning-tint p-3.5 text-sm">
             <p className="flex items-center gap-1.5 font-medium">
               <MailWarning className="size-4 shrink-0" aria-hidden="true" />
               Verify your email
@@ -323,10 +317,7 @@ function SignedInControl() {
         )}
 
         {error && (
-          <p
-            role="alert"
-            className="mx-3.5 mb-2 text-xs text-rose-700 dark:text-rose-300"
-          >
+          <p role="alert" className="mx-3.5 mb-2 text-xs text-danger-text">
             {error}
           </p>
         )}
@@ -351,7 +342,7 @@ function SignedInControl() {
             type="button"
             onClick={onSignOut}
             aria-disabled={signingOut || undefined}
-            className="flex min-h-11 w-full items-center gap-3 rounded-2xl px-3.5 text-left text-sm font-medium text-fg transition hover:bg-surface-2 aria-disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lm-accent-text)]"
+            className="flex min-h-11 w-full items-center gap-3 rounded-2xl px-3.5 text-left text-sm font-medium text-fg transition hover:bg-surface-2 aria-disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg"
           >
             <LogOut className="size-4" aria-hidden="true" />
             {signingOut ? 'Signing out' : 'Sign out'}

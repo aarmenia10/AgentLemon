@@ -2,7 +2,7 @@ import { Search, SearchX, TriangleAlert, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { primaryButton } from '@/components/studio/parts'
 import { SkillCard } from '@/components/skills/SkillCard'
-import { cn } from '@/components/ui'
+import { cn, primaryButtonClass } from '@/components/ui'
 import {
   DEFAULT_SKILL_QUERY,
   querySkills,
@@ -19,7 +19,7 @@ let cachedIndex: SkillIndexResult | null = null
 let cachedQuery: SkillQuery = DEFAULT_SKILL_QUERY
 
 const fieldClass =
-  'h-10 rounded-full border border-line bg-surface px-4 text-sm text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-accent-fg'
+  'h-10 rounded-full border border-line bg-surface-2 px-4 text-sm text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-accent-fg'
 const gridClass = 'grid gap-5 sm:grid-cols-2 xl:grid-cols-3'
 
 /** Public skills from the static skills.json. No database reads. */
@@ -60,7 +60,7 @@ export default function SkillsPage() {
           <div className="min-w-0 max-w-2xl">
             <h1
               tabIndex={-1}
-              className="text-2xl font-semibold tracking-tight outline-none sm:text-3xl"
+              className="outline-none text-4xl font-semibold tracking-[-0.02em]"
             >
               Skills
             </h1>
@@ -142,7 +142,7 @@ export default function SkillsPage() {
               <button
                 type="button"
                 onClick={() => patch({ tag: null })}
-                className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-3 py-1 text-xs font-medium text-accent-fg"
+                className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-accent-fg"
               >
                 {tagLabel}
                 <X className="size-3" aria-label="Remove category filter" />
@@ -204,7 +204,7 @@ export default function SkillsPage() {
               <button
                 type="button"
                 onClick={reset}
-                className="mt-4 inline-flex h-10 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-accent-ink transition hover:-translate-y-0.5 hover:shadow-[0_12px_24px_-12px_var(--lm-accent)]"
+                className={cn(primaryButtonClass, 'mt-4')}
               >
                 Clear filters
               </button>

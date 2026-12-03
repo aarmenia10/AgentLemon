@@ -12,10 +12,7 @@ export function SettingsSection({
 }) {
   return (
     <section aria-labelledby={id}>
-      <h2
-        id={id}
-        className="mb-3 text-lg font-semibold text-slate-900 dark:text-white"
-      >
+      <h2 id={id} className="mb-3 text-lg text-fg text-2xl font-semibold">
         {title}
       </h2>
       {children}

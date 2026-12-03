@@ -7,7 +7,7 @@ import { SITE_LINKS } from './nav/siteLinks'
 import { cn } from './ui'
 
 const navButton =
-  'inline-flex h-10 items-center whitespace-nowrap rounded-full px-2.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lm-accent-text)] lg:px-3.5'
+  'inline-flex h-10 items-center whitespace-nowrap rounded-full px-2.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg lg:px-3.5'
 
 /**
  * The top bar. Left to right: the logo and the "AgentLemon" wordmark, the
@@ -26,10 +26,10 @@ export function TopNav() {
       <div className="mx-auto flex max-w-[1200px] items-center gap-3 px-4 py-2.5 sm:px-6 md:h-16 md:py-0 lg:gap-6 lg:px-10">
         <Link
           to="/"
-          className="flex shrink-0 items-center gap-2 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lm-accent-text)]"
+          className="flex shrink-0 items-center gap-2 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg"
           aria-label="AgentLemon home"
         >
-          <span className="grid size-9 place-items-center text-accent-fg">
+          <span className="grid size-9 place-items-center">
             <LemonMark className="size-6" />
           </span>
           <Wordmark className="hidden sm:block" />

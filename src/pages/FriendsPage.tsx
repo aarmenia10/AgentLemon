@@ -125,7 +125,12 @@ function Friends() {
 
   if (!user) return null
   if (load.state === 'loading') return <p aria-busy="true">Loading.</p>
-  if (load.state === 'error') return <p role="alert">{load.message}</p>
+  if (load.state === 'error')
+    return (
+      <p role="alert" className="text-danger-text">
+        {load.message}
+      </p>
+    )
 
   const split = splitRelationships(links, me)
   const blocker = sendBlocker(user.emailVerified, hasProfile)
@@ -208,7 +213,10 @@ function Friends() {
   return (
     <div className="mt-6 space-y-10 text-sm">
       <section aria-labelledby="friends-find" className="space-y-3">
-        <h2 id="friends-find" className="text-lg font-semibold text-fg">
+        <h2
+          id="friends-find"
+          className="text-lg text-fg text-2xl font-semibold"
+        >
           Find people
         </h2>
         <p>
@@ -237,7 +245,7 @@ function Friends() {
       </section>
 
       {actionError && (
-        <p role="alert" className="text-fg">
+        <p role="alert" className="text-danger-text">
           {actionError}
         </p>
       )}
@@ -362,7 +370,7 @@ function PeopleList({
 }) {
   return (
     <section aria-labelledby={id}>
-      <h2 id={id} className="text-lg font-semibold text-fg">
+      <h2 id={id} className="text-lg text-fg text-2xl font-semibold">
         {title}{' '}
         <span className="font-normal text-fg-muted">({children.length})</span>
       </h2>
@@ -456,7 +464,7 @@ function FindPeople({
         </button>
       </form>
       {error && (
-        <p id={hintId} role="alert" className="text-fg">
+        <p id={hintId} role="alert" className="text-danger-text">
           {error}
         </p>
       )}

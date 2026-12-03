@@ -5,8 +5,8 @@ import { cn } from '@/components/ui'
 
 export const builderInput = (invalid = false) =>
   cn(
-    'w-full rounded-2xl border bg-surface px-4 text-sm text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-accent-fg disabled:opacity-60',
-    invalid ? 'border-accent-fg' : 'border-line',
+    'w-full rounded-2xl border bg-surface-2 px-4 text-sm text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-accent-fg disabled:opacity-60',
+    invalid ? 'border-danger-text' : 'border-line',
   )
 
 export const pillButton =

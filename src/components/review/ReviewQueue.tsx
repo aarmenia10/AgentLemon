@@ -93,10 +93,10 @@ export function ReviewQueue() {
             tabIndex={tab === t.id ? 0 : -1}
             onClick={() => select(t.id)}
             className={cn(
-              '-mb-px shrink-0 border-b-2 px-2 py-2.5 text-sm font-medium transition sm:px-3',
+              'shrink-0 rounded-full px-2 py-2.5 text-sm font-medium transition sm:px-3',
               tab === t.id
-                ? 'border-accent-fg text-accent-fg'
-                : 'border-transparent text-fg-muted hover:text-fg',
+                ? 'bg-accent text-accent-ink'
+                : 'text-fg-muted hover:bg-surface-2 hover:text-fg',
             )}
           >
             {t.label}

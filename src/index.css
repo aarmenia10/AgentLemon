@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './theme/tokens.css';
 
 /* Class-based dark mode, toggled on <html> by ThemeProvider. */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -7,24 +8,10 @@
   --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Navy: the brand's dark surface ramp. Slate and teal come from Tailwind. */
-  --color-navy-50: #f0f4fb;
-  --color-navy-100: #dde6f5;
-  --color-navy-200: #b9c9e8;
-  --color-navy-300: #8aa3d3;
-  --color-navy-400: #5a78b8;
-  --color-navy-500: #3a5899;
-  --color-navy-600: #2a427a;
-  --color-navy-700: #1e3160;
-  --color-navy-800: #152445;
-  --color-navy-900: #0d1830;
-  --color-navy-950: #070e1f;
-
   /* Bigger, softer corners: 1.5rem cards, 2rem on large panels. */
   --radius-2xl: 1.5rem;
   --radius-3xl: 2rem;
 
-  --shadow-glow: 0 0 0 1px rgb(45 212 191 / 0.25), 0 12px 40px -12px rgb(20 184 166 / 0.35);
 }
 
 /* Semantic colors, set on <html> by src/theme/ThemeProvider.tsx. */
@@ -38,38 +25,12 @@
   --color-accent: var(--lm-accent);
   --color-accent-ink: var(--lm-accent-ink);
   --color-accent-fg: var(--lm-accent-text);
-}
-
-/*
- * Fallbacks for the instant before the pre-paint script runs: the defaults
- * (light, cream, lemon + purple), as src/theme/appearance.ts derives them.
- * tests/appearance.test.ts keeps the two in step.
- */
-:root {
-  --lm-bg: #f6f1e7;
-  --lm-surface: #ece7de;
-  --lm-surface-2: #e2ded5;
-  --lm-text: #0f0e0e;
-  --lm-muted: #5e5b58;
-  --lm-border: #dad6cd;
-  --lm-accent: #fad628;
-  --lm-accent-ink: #000000;
-  --lm-accent-text: #573be6;
-  --lm-shadow: 0 18px 40px -20px rgb(28 24 20 / 0.28);
-}
-
-/*
- * Kind dots on the home page, the same in every accent: agents purple, skills
- * lemon with a darker rim (so it shows on cream), councils both.
- */
-:root {
-  --lm-dot-agent: #6142ff;
-  --lm-dot-skill: #fad628;
-  --lm-dot-skill-rim: #d4b106;
-}
-.dark {
-  --lm-dot-agent: #7f66ff;
-  --lm-dot-skill-rim: #fad628;
+  --color-lemon: var(--lm-lemon);
+  --color-scrim: var(--lm-scrim);
+  --color-success-text: var(--lm-success-text);
+  --color-danger-text: var(--lm-danger-text);
+  --color-warning-text: var(--lm-warning-text);
+  --shadow-lift: var(--lm-shadow);
 }
 
 /* Small uppercase label above a title: JetBrains Mono 11px, 600, 0.14em. */
@@ -90,6 +51,20 @@
 @utility glass {
   background-color: var(--lm-surface);
   border: 1px solid color-mix(in oklab, var(--lm-border) 55%, transparent);
+}
+
+@utility code-block {
+  border-radius: var(--radius-xl);
+  background-color: var(--lm-surface-2);
+  color: var(--lm-text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 21px;
+}
+
+@utility warning-tint {
+  background-color: color-mix(in srgb, var(--lm-lemon) 12%, transparent);
+  color: var(--lm-warning-text);
 }
 
 /* Overlays (dialogs, popovers) get a soft shadow and a solid fill. */
@@ -132,6 +107,7 @@
     @apply min-h-screen font-sans antialiased;
     background-color: var(--lm-bg);
     color: var(--lm-text);
+    @apply text-sm;
   }
 
   h1,
@@ -139,7 +115,6 @@
   h3 {
     font-weight: 600;
     letter-spacing: -0.02em;
-    line-height: 1.2;
   }
 
   :focus-visible {
@@ -148,7 +123,8 @@
   }
 
   ::selection {
-    background-color: color-mix(in oklab, var(--lm-accent) 40%, transparent);
+    background-color: var(--lm-accent);
+    color: var(--lm-accent-ink);
   }
 }
 
@@ -165,10 +141,6 @@
 .home-pill:hover {
   transform: translateY(-2px);
   box-shadow: var(--lm-shadow);
-}
-.home-pill-primary:hover {
-  box-shadow: 0 12px 28px -12px
-    color-mix(in srgb, var(--lm-accent) 80%, transparent);
 }
 .home-card:hover {
   transform: translateY(-4px);

@@ -40,7 +40,7 @@
           var mode = localStorage.getItem('agentlemon:theme')
           if (mode !== 'light' && mode !== 'dark') mode = defaults ? defaults.mode : 'light'
           var cache = JSON.parse(localStorage.getItem('agentlemon.appearance.cache') || 'null')
-          if (cache && cache.mode === mode && cache.tokens) return apply(cache.dark, cache.tokens)
+          if (cache && cache.mode === mode && cache.tokens?.['--lm-success-text']) return apply(cache.dark, cache.tokens)
           if (defaults) return apply(defaults[mode].dark, defaults[mode].tokens)
           apply(mode === 'dark', {})
         } catch (_) {

@@ -15,7 +15,7 @@ import {
   isUserCancellation,
   type AuthAction,
 } from '@/auth/authErrors'
-import { cn } from '../ui'
+import { cn, primaryButtonClass, secondaryButtonClass } from '../ui'
 
 type View = SignInMode | 'verify-sent' | 'reset-sent'
 
@@ -201,7 +201,7 @@ export default function SignInDialog({
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-6">
       <div
-        className="absolute inset-0 bg-navy-950/60 backdrop-blur-sm"
+        className="absolute inset-0 bg-scrim/60 backdrop-blur-sm"
         onClick={dismiss}
         aria-hidden="true"
       />
@@ -216,33 +216,31 @@ export default function SignInDialog({
         className="glass-strong relative flex max-h-[92dvh] w-full max-w-md flex-col overflow-y-auto rounded-t-3xl px-5 pb-6 pt-5 focus:outline-none sm:rounded-3xl sm:px-7 sm:pb-7 sm:pt-7"
       >
         <div className="flex items-start justify-between gap-4">
-          <h2 id={titleId} className="text-2xl font-semibold tracking-tight">
+          <h2
+            id={titleId}
+            className="text-lg text-lg font-semibold tracking-normal"
+          >
             {TITLES[view]}
           </h2>
           <button
             type="button"
             onClick={dismiss}
             aria-label="Close"
-            className="-mr-2 -mt-1 grid size-10 shrink-0 place-items-center rounded-xl text-slate-500 transition hover:bg-slate-900/5 dark:text-slate-300 dark:hover:bg-white/10"
+            className="-mr-2 -mt-1 grid size-10 shrink-0 place-items-center rounded-xl text-fg-muted transition hover:bg-surface-2"
           >
             <X className="size-5" />
           </button>
         </div>
 
-        <div
-          id={descId}
-          className="mt-1.5 text-sm text-slate-600 dark:text-slate-300"
-        >
+        <div id={descId} className="mt-1.5 text-sm text-fg-muted">
           {view === 'verify-sent' ? (
             <VerifySent email={email.trim()} />
           ) : view === 'reset-sent' ? (
             <p>
               If an account exists for{' '}
-              <strong className="font-medium text-slate-900 dark:text-white">
-                {email.trim()}
-              </strong>
-              , a link to reset the password is on its way. Check your spam
-              folder if it does not arrive in a few minutes.
+              <strong className="font-medium text-fg">{email.trim()}</strong>, a
+              link to reset the password is on its way. Check your spam folder
+              if it does not arrive in a few minutes.
             </p>
           ) : view === 'reset' ? (
             <p>
@@ -266,7 +264,7 @@ export default function SignInDialog({
         {shownError && isForm && (
           <p
             role="alert"
-            className="mt-5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-800 dark:text-rose-200"
+            className="mt-5 rounded-xl border border-line bg-surface-2 p-3 text-sm text-danger-text"
           >
             {shownError}
           </p>
@@ -279,7 +277,10 @@ export default function SignInDialog({
               onClick={onGoogle}
               disabled={serviceState !== 'ready'}
               aria-disabled={isBusy || undefined}
-              className="mt-6 inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white/80 px-5 text-sm font-medium text-slate-800 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/15 dark:bg-white/5 dark:text-slate-100 dark:hover:bg-white/10 aria-disabled:cursor-wait aria-disabled:opacity-70"
+              className={cn(
+                secondaryButtonClass,
+                'mt-6 w-full aria-disabled:cursor-wait aria-disabled:opacity-70',
+              )}
             >
               {busy === 'google' ? (
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -290,12 +291,12 @@ export default function SignInDialog({
             </button>
 
             <div
-              className="my-5 flex items-center gap-3 text-xs text-slate-400"
+              className="my-5 flex items-center gap-3 text-xs text-fg-muted"
               aria-hidden="true"
             >
-              <span className="h-px flex-1 bg-slate-900/10 dark:bg-white/10" />
+              <span className="h-px flex-1 bg-line" />
               or
-              <span className="h-px flex-1 bg-slate-900/10 dark:bg-white/10" />
+              <span className="h-px flex-1 bg-line" />
             </div>
           </>
         )}
@@ -356,7 +357,7 @@ export default function SignInDialog({
                     <button
                       type="button"
                       onClick={() => go('reset')}
-                      className="text-xs font-medium text-teal-700 hover:underline dark:text-teal-300"
+                      className="text-xs font-medium text-accent-fg hover:underline"
                     >
                       Forgot password?
                     </button>
@@ -391,7 +392,7 @@ export default function SignInDialog({
                       showPassword ? 'Hide password' : 'Show password'
                     }
                     aria-pressed={showPassword}
-                    className="absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-900/5 dark:text-slate-400 dark:hover:bg-white/10"
+                    className="absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-fg-muted transition hover:bg-surface-2"
                   >
                     {showPassword ? (
                       <EyeOff className="size-4" />
@@ -406,7 +407,10 @@ export default function SignInDialog({
             <button
               type="submit"
               aria-disabled={isBusy || undefined}
-              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-teal-500 px-5 text-sm font-semibold text-accent-ink shadow-lg shadow-teal-500/25 transition hover:bg-teal-600 disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-wait aria-disabled:opacity-70"
+              className={cn(
+                primaryButtonClass,
+                'w-full aria-disabled:cursor-wait aria-disabled:opacity-70',
+              )}
             >
               {busy && busy !== 'google' && (
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -427,7 +431,7 @@ export default function SignInDialog({
         )}
 
         {!isolated && (
-          <div className="mt-5 text-center text-sm text-slate-600 dark:text-slate-300">
+          <div className="mt-5 text-center text-sm text-fg-muted">
             {view === 'sign-in' && (
               <p>
                 New to AgentLemon?{' '}
@@ -453,7 +457,7 @@ export default function SignInDialog({
               <button
                 type="button"
                 onClick={closeSignIn}
-                className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-teal-500 px-5 text-sm font-semibold text-accent-ink shadow-lg shadow-teal-500/25 transition hover:bg-teal-600"
+                className={cn(primaryButtonClass, 'w-full')}
               >
                 Done
               </button>
@@ -467,18 +471,16 @@ export default function SignInDialog({
 
 function VerifySent({ email }: { email: string }) {
   return (
-    <div className="mt-3 flex gap-3 rounded-xl border border-slate-200 p-3 dark:border-white/10">
+    <div className="mt-3 flex gap-3 rounded-xl border border-line p-3">
       <MailCheck
-        className="mt-0.5 size-5 shrink-0 text-teal-500"
+        className="mt-0.5 size-5 shrink-0 text-accent-fg"
         aria-hidden="true"
       />
       <div className="space-y-2">
         <p>
           We sent a verification link to{' '}
-          <strong className="font-medium text-slate-900 dark:text-white">
-            {email}
-          </strong>
-          . Open it to confirm your address.
+          <strong className="font-medium text-fg">{email}</strong>. Open it to
+          confirm your address.
         </p>
         <p>
           You are signed in and can keep browsing. Publishing and friend
@@ -491,10 +493,8 @@ function VerifySent({ email }: { email: string }) {
 
 function inputClass(error: string | undefined) {
   return cn(
-    'h-11 w-full rounded-xl border bg-white/70 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none disabled:opacity-60 dark:bg-white/5 dark:text-slate-100',
-    error
-      ? 'border-rose-500 dark:border-rose-400'
-      : 'border-slate-200 dark:border-white/10',
+    'h-11 w-full rounded-xl border bg-surface-2 px-3 text-sm text-fg placeholder:text-fg-muted focus:border-accent-fg focus:outline-none disabled:opacity-60',
+    error ? 'border-danger-text' : 'border-line',
   )
 }
 
@@ -516,28 +516,19 @@ function Field({
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between gap-2">
-        <label
-          htmlFor={id}
-          className="text-sm font-medium text-slate-800 dark:text-slate-100"
-        >
+        <label htmlFor={id} className="text-sm font-medium text-fg">
           {label}
         </label>
         {action}
       </div>
       {children}
       {hint && !error && (
-        <p
-          id={`${id}-hint`}
-          className="mt-1.5 text-xs text-slate-500 dark:text-slate-400"
-        >
+        <p id={`${id}-hint`} className="mt-1.5 text-xs text-fg-muted">
           {hint}
         </p>
       )}
       {error && (
-        <p
-          id={`${id}-error`}
-          className="mt-1.5 text-xs text-rose-700 dark:text-rose-300"
-        >
+        <p id={`${id}-error`} className="mt-1.5 text-xs text-danger-text">
           {error}
         </p>
       )}
@@ -556,7 +547,7 @@ function TextButton({
     <button
       type="button"
       onClick={onClick}
-      className="font-medium text-teal-700 hover:underline dark:text-teal-300"
+      className="font-medium text-accent-fg hover:underline"
     >
       {children}
     </button>
@@ -564,6 +555,7 @@ function TextButton({
 }
 
 /** Google's "G" mark, inlined in its brand colors. */
+// Google sign-in uses the official multicolor Google logo.
 function GoogleMark() {
   return (
     <svg viewBox="0 0 48 48" className="size-[18px]" aria-hidden="true">

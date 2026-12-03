@@ -23,23 +23,20 @@ export function ConnectorCard({ variant = 'settings' }: { variant?: Variant }) {
   return (
     <section
       aria-labelledby={headingId}
-      className={cn('glass rounded-2xl', compact ? 'p-4' : 'p-5 sm:p-6')}
+      className={cn(
+        'rounded-2xl border border-line/55',
+        compact ? 'bg-surface-2 p-4' : 'bg-surface p-5 sm:p-6',
+      )}
     >
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-teal-500/15 text-teal-600 dark:text-teal-300">
+        <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-surface-2 text-accent-fg">
           <Link2 className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <h3
-            id={headingId}
-            className={cn(
-              'font-semibold tracking-tight',
-              compact ? 'text-sm' : 'text-lg',
-            )}
-          >
+          <h3 id={headingId} className="text-lg font-semibold tracking-normal">
             {TITLES[variant]}
           </h3>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+          <p className="mt-1 text-sm text-fg-muted">
             Nothing to install. Works on phone, web, and desktop. It connects
             the whole registry, so your AI can search it and pick the right
             agent for each task.
@@ -64,18 +61,18 @@ export function ConnectorCard({ variant = 'settings' }: { variant?: Variant }) {
         </div>
       )}
 
-      <ol className="mt-4 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
+      <ol className="mt-4 space-y-1.5 text-sm text-fg-muted">
         <li>1. Open your AI app&apos;s settings and find Connectors.</li>
         <li>2. Choose to add a custom connector and paste the link.</li>
         <li>
           3. Then say:{' '}
-          <span className="font-mono text-[13px] text-slate-800 dark:text-slate-100">
+          <span className="font-mono text-[13px] text-fg">
             Use AgentLemon to find an agent for &lt;your task&gt;.
           </span>
         </li>
       </ol>
 
-      <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+      <p className="mt-3 text-xs text-fg-muted">
         Covers public agents. Custom connectors may need a paid plan in some AI
         apps.
         {variant === 'install' &&

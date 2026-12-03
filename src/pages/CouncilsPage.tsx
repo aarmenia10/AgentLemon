@@ -52,7 +52,7 @@ export default function CouncilsPage() {
           />
         </label>
         {error ? (
-          <p role="alert">
+          <p role="alert" className="text-danger-text">
             Could not load public councils. Reload to try again.
           </p>
         ) : !visible ? (

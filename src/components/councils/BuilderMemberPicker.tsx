@@ -199,7 +199,7 @@ export function BuilderMemberPicker({
           </p>
         )}
         {mineState === 'error' && (
-          <p role="alert" className="text-sm text-fg">
+          <p role="alert" className="text-sm text-danger-text">
             Could not load your agents and skills. You can still search the
             public ones below.
           </p>
@@ -266,7 +266,7 @@ export function BuilderMemberPicker({
           </p>
         )}
         {pubState === 'error' && (
-          <p role="alert" className="text-sm text-fg">
+          <p role="alert" className="text-sm text-danger-text">
             Could not load the public catalog. Try again in a moment.
           </p>
         )}

@@ -120,7 +120,7 @@ export default function AgentsPage() {
         <Reveal as="section">
           <h1
             tabIndex={-1}
-            className="mb-2 text-3xl font-semibold tracking-tight outline-none sm:text-4xl"
+            className="mb-2 outline-none text-4xl font-semibold tracking-[-0.02em]"
           >
             Explore agents
           </h1>

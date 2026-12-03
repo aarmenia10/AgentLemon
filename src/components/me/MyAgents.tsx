@@ -310,7 +310,7 @@ function AgentRow({
   return (
     <li className="h-full rounded-3xl bg-surface p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h3 className="min-w-0 break-words text-base font-semibold text-fg">
+        <h3 className="min-w-0 break-words text-fg text-lg font-semibold tracking-normal">
           {record.name}
         </h3>
         <span className="font-mono text-xs text-fg-muted">

@@ -96,7 +96,11 @@ export function MyCouncils({
           }
         />
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" className="text-danger-text">
+          {error}
+        </p>
+      )}
       {!items.length && !busy && !error && (
         <p>
           {owner

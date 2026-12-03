@@ -133,7 +133,7 @@ export function VoteButtons({
           }
           disabled={busy}
           className={cn(
-            '-mx-1 inline-flex items-center gap-1.5 rounded-[9999px] bg-surface-2 px-3 py-1.5 text-sm font-medium transition hover:bg-surface',
+            '-mx-1 inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition',
             'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-fg',
             userVote === 'up'
               ? 'text-accent-fg font-semibold'
@@ -165,7 +165,7 @@ export function VoteButtons({
           }
           disabled={busy}
           className={cn(
-            '-mx-1 inline-flex items-center gap-1.5 rounded-[9999px] bg-surface-2 px-3 py-1.5 text-sm font-medium transition hover:bg-surface',
+            '-mx-1 inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition',
             'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-fg',
             userVote === 'down'
               ? 'text-accent-fg font-semibold'
