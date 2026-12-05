@@ -78,116 +78,109 @@ for (const [device, engine] of [
 
     await Promise.all(
       ['site', 'consent'].flatMap((flow) =>
-        ['email', 'google', 'blocked', 'slow email', 'slow Google'].map(
-          (scenario) =>
-            deviceTest.test(`${flow}: ${scenario}`, async (scenarioTest) => {
-              const context = await browser.newContext(devices[device])
-              scenarioTest.after(() => context.close())
-              if (scenario === 'blocked')
-                await context.addInitScript(() => {
-                  window.open = () => null
-                })
-              if (scenario === 'slow email')
-                await context.route('**/accounts:signInWithPassword*', () => {})
-              if (scenario === 'slow Google')
-                await context.route('**/emulator/auth/handler*', () => {})
+        // Phones sign in to Google with a full-page redirect, so popup
+        // blocking and stalled popups do not apply here; the desktop popup
+        // cases are in google-sign-in.mjs.
+        ['email', 'google', 'slow email'].map((scenario) =>
+          deviceTest.test(`${flow}: ${scenario}`, async (scenarioTest) => {
+            const context = await browser.newContext(devices[device])
+            scenarioTest.after(() => context.close())
+            if (scenario === 'slow email')
+              await context.route('**/accounts:signInWithPassword*', () => {})
 
-              const page = await context.newPage()
-              if (flow === 'consent') {
-                await page.route('**/connect/describe', (route) =>
-                  route.fulfill({
-                    json: {
-                      host: 'practice.example.test',
-                      name: 'Practice client',
-                      loopback: false,
-                      scopes: ['items:read', 'items:write'],
-                    },
-                  }),
-                )
-              }
-
-              await page.goto(
-                preview + (flow === 'consent' ? '/connect#r=practice' : '/'),
-                {
-                  waitUntil: 'domcontentloaded',
-                },
+            const page = await context.newPage()
+            if (flow === 'consent') {
+              await page.route('**/connect/describe', (route) =>
+                route.fulfill({
+                  json: {
+                    host: 'practice.example.test',
+                    name: 'Practice client',
+                    loopback: false,
+                    scopes: ['items:read', 'items:write'],
+                  },
+                }),
               )
-              if (flow === 'site')
-                await page
-                  .getByRole('button', { name: 'Menu', exact: true })
-                  .click()
-              const entry =
-                flow === 'site'
-                  ? page.getByRole('dialog', { name: 'Menu', exact: true })
-                  : page.getByRole('main')
-              await entry
-                .getByRole('button', { name: 'Sign in', exact: true })
-                .click()
+            }
 
-              const dialog = page.getByRole('dialog', {
-                name: 'Sign in to AgentLemon',
-              })
-              const usingEmail = scenario.toLowerCase().includes('email')
-              if (usingEmail) {
-                await dialog.getByLabel('Email', { exact: true }).fill(email)
-                await dialog
-                  .getByLabel('Password', { exact: true })
-                  .fill(password)
-              }
-              const popupPromise =
-                scenario === 'google'
-                  ? page.waitForEvent('popup', { timeout: attemptLimit })
-                  : null
+            await page.goto(
+              preview + (flow === 'consent' ? '/connect#r=practice' : '/'),
+              {
+                waitUntil: 'domcontentloaded',
+              },
+            )
+            if (flow === 'site')
+              await page
+                .getByRole('button', { name: 'Menu', exact: true })
+                .click()
+            const entry =
+              flow === 'site'
+                ? page.getByRole('dialog', { name: 'Menu', exact: true })
+                : page.getByRole('main')
+            await entry
+              .getByRole('button', { name: 'Sign in', exact: true })
+              .click()
+
+            const dialog = page.getByRole('dialog', {
+              name: 'Sign in to AgentLemon',
+            })
+            const usingEmail = scenario.toLowerCase().includes('email')
+            if (usingEmail) {
+              await dialog.getByLabel('Email', { exact: true }).fill(email)
               await dialog
-                .getByRole('button', {
-                  name: usingEmail ? 'Sign in' : 'Continue with Google',
-                  exact: true,
-                })
-                .click()
-              const began = Date.now()
+                .getByLabel('Password', { exact: true })
+                .fill(password)
+            }
+            let popups = 0
+            page.on('popup', () => popups++)
+            await dialog
+              .getByRole('button', {
+                name: usingEmail ? 'Sign in' : 'Continue with Google',
+                exact: true,
+              })
+              .click()
+            const began = Date.now()
 
-              if (popupPromise) {
-                const popup = await popupPromise
-                const existing = popup.getByText(googleEmail, { exact: true })
-                const create = popup.getByText('Add new account')
-                await existing.or(create).first().waitFor({ timeout: 5_000 })
-                if (await existing.isVisible()) await existing.click()
-                else {
-                  await create.click()
-                  await popup
-                    .getByLabel('Email', { exact: true })
-                    .fill(googleEmail)
-                  await popup
-                    .getByRole('button', { name: 'Sign in with Google.com' })
-                    .click()
-                }
+            if (scenario === 'google') {
+              // The Auth emulator's account picker, in this same tab.
+              await page.waitForURL(/\/emulator\/auth\/handler/, {
+                timeout: attemptLimit,
+              })
+              const existing = page.getByText(googleEmail, { exact: true })
+              const create = page.getByText('Add new account')
+              await existing.or(create).first().waitFor({ timeout: 5_000 })
+              if (await existing.isVisible()) await existing.click()
+              else {
+                await create.click()
+                await page
+                  .getByLabel('Email', { exact: true })
+                  .fill(googleEmail)
+                await page
+                  .getByRole('button', { name: 'Sign in with Google.com' })
+                  .click()
               }
+            }
 
-              if (scenario === 'email' || scenario === 'google') {
-                const signedIn =
-                  flow === 'consent'
-                    ? page.getByRole('button', { name: 'Allow', exact: true })
-                    : page.getByRole('button', { name: /^Account:/ })
-                await signedIn.waitFor({ timeout: attemptLimit })
-                await dialog.waitFor({ state: 'hidden', timeout: attemptLimit })
-                assert.ok(await signedIn.isEnabled())
-              } else {
-                const error = dialog.getByRole('alert')
-                await error.waitFor({ timeout: attemptLimit })
-                assert.match(
-                  await error.innerText(),
-                  scenario === 'blocked'
-                    ? /blocked the Google window/
-                    : /did not finish/,
-                )
-              }
-              const elapsed = Date.now() - began
-              scenarioTest.diagnostic(`Terminal state in ${elapsed} ms`)
-              assert.ok(
-                elapsed < attemptLimit,
-                `The attempt took ${elapsed} ms`,
-              )
-            }),
+            if (scenario === 'email' || scenario === 'google') {
+              // A first Google sign-in opens the welcome step.
+              const signedIn =
+                flow === 'consent'
+                  ? page.getByRole('button', { name: 'Allow', exact: true })
+                  : page
+                      .getByRole('button', { name: /^Account:/ })
+                      .or(page.getByRole('dialog', { name: /^Welcome/ }))
+                      .first()
+              await signedIn.waitFor({ timeout: attemptLimit })
+              await dialog.waitFor({ state: 'hidden', timeout: attemptLimit })
+              assert.equal(popups, 0, 'Phones must not open a popup')
+            } else {
+              const error = dialog.getByRole('alert')
+              await error.waitFor({ timeout: attemptLimit })
+              assert.match(await error.innerText(), /did not finish/)
+            }
+            const elapsed = Date.now() - began
+            scenarioTest.diagnostic(`Terminal state in ${elapsed} ms`)
+            assert.ok(elapsed < attemptLimit, `The attempt took ${elapsed} ms`)
+          }),
         ),
       ),
     )

@@ -9,9 +9,26 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import type { AuthService, AuthUser } from '@/lib/auth'
+import type { AuthService, AuthUser, GoogleSignInOptions } from '@/lib/auth'
+import { describeAuthError } from './authErrors'
+import { withAuthDeadline } from './authDeadline'
+import { readBrowserTraits } from './googleSignIn'
 import { loadAuthService } from './loadAuthService'
+import { takeGoogleRedirect } from './redirectFlag'
 import { hasSessionHint, setSessionHint } from './session'
+
+/**
+ * Read once per page load: this tab started a Google redirect and has just come
+ * back from it. Module scope so a re-run effect cannot finish it twice.
+ */
+let returningFromGoogle = typeof window !== 'undefined' && takeGoogleRedirect()
+
+function redirectFailure(error: unknown): string {
+  const base = describeAuthError(error, 'google')
+  return readBrowserTraits().standalone
+    ? `${base} In a Home Screen app, sign in with email instead, or open agentlemon.web.app in Safari.`
+    : base
+}
 
 // The dialog is its own chunk: a visitor who never opens it downloads neither
 // the form nor Firebase.
@@ -45,7 +62,7 @@ interface AuthContextValue {
   closeSignIn: () => void
   /** Resolves the service and starts downloading Firebase, without opening anything. */
   prepare: () => Promise<AuthService>
-  signInWithGoogle: () => Promise<AuthUser>
+  signInWithGoogle: (options?: GoogleSignInOptions) => Promise<AuthUser>
   signInWithEmail: (email: string, password: string) => Promise<AuthUser>
   signUpWithEmail: (
     email: string,
@@ -64,7 +81,7 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>(() =>
-    hasSessionHint() ? 'restoring' : 'signed-out',
+    hasSessionHint() || returningFromGoogle ? 'restoring' : 'signed-out',
   )
   const [user, setUser] = useState<AuthUser | null>(null)
   const [dialog, setDialog] = useState<AuthContextValue['dialog']>(null)
@@ -75,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true
     let subscribing = true
     let unsubscribe: (() => void) | undefined
-    const restoring = hasSessionHint()
+    const restoring = hasSessionHint() || returningFromGoogle
     const timer = restoring
       ? window.setTimeout(() => {
           if (!active) return
@@ -98,6 +115,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setSessionHint(next !== null)
         })
         subscribing = false
+        if (returningFromGoogle) {
+          returningFromGoogle = false
+          withAuthDeadline(() => service.completeGoogleRedirect()).catch(
+            (error: unknown) => {
+              if (!active) return
+              setStatus((current) =>
+                current === 'restoring' ? 'signed-out' : current,
+              )
+              setDialog({ open: true, reason: redirectFailure(error) })
+            },
+          )
+        }
       })
       .catch(() => {
         if (!active) return
@@ -137,8 +166,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       openSignIn,
       closeSignIn,
       prepare,
-      signInWithGoogle: async () =>
-        (await loadAuthService()).service.signInWithGoogle(),
+      signInWithGoogle: async (options) =>
+        (await loadAuthService()).service.signInWithGoogle(options),
       signInWithEmail: async (email, password) =>
         (await loadAuthService()).service.signInWithEmail(email, password),
       signUpWithEmail: async (email, password, displayName) =>

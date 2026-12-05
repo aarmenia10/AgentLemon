@@ -2,6 +2,7 @@ import { Eye, EyeOff, Loader2, MailCheck, X } from 'lucide-react'
 import {
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type FormEvent,
@@ -12,6 +13,12 @@ import { useAuth, type SignInMode } from '@/auth/AuthProvider'
 import { lockBodyScroll } from '@/lib/scrollLock'
 import { describeAuthError, type AuthAction } from '@/auth/authErrors'
 import { AuthDeadlineError, withAuthDeadline } from '@/auth/authDeadline'
+import {
+  GOOGLE_POPUP_WAIT_MS,
+  inAppBrowser,
+  readBrowserTraits,
+} from '@/auth/googleSignIn'
+import type { GoogleSignInOptions } from '@/lib/auth'
 import { cn, primaryButtonClass, secondaryButtonClass } from '../ui'
 
 type View = SignInMode | 'verify-sent' | 'reset-sent'
@@ -38,7 +45,9 @@ export default function SignInDialog({
       email: string,
       password: string,
     ) => Promise<{ email: string | null }>
-    signInWithGoogle: () => Promise<{ email: string | null }>
+    signInWithGoogle: (
+      options?: GoogleSignInOptions,
+    ) => Promise<{ email: string | null }>
     onSignedIn: (user: { email: string | null }) => void
     onTimeout: () => void
     dismiss: () => void
@@ -61,6 +70,11 @@ export default function SignInDialog({
   const [serviceState, setServiceState] = useState<
     'loading' | 'ready' | 'failed'
   >('loading')
+  // The Google window is still open after GOOGLE_POPUP_WAIT_MS: stop spinning
+  // and offer the redirect, but let a late success still sign in.
+  const [googleSlow, setGoogleSlow] = useState(false)
+  const googleAttempt = useRef(0)
+  const inApp = useMemo(() => inAppBrowser(readBrowserTraits()), [])
   const dialogRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const descId = useId()
@@ -91,6 +105,19 @@ export default function SignInDialog({
       cancelled = true
     }
   }, [prepare])
+
+  // Back from Google's page into a page restored from the back-forward cache:
+  // the redirect never finished, so the spinner must not stay on.
+  useEffect(() => {
+    function onPageShow(event: PageTransitionEvent) {
+      if (!event.persisted) return
+      googleAttempt.current++
+      setBusy(null)
+      setGoogleSlow(false)
+    }
+    window.addEventListener('pageshow', onPageShow)
+    return () => window.removeEventListener('pageshow', onPageShow)
+  }, [])
 
   function go(next: View) {
     setView(next)
@@ -194,9 +221,45 @@ export default function SignInDialog({
     }
   }
 
-  function onGoogle() {
+  // Not bounded by withAuthDeadline: choosing an account and passing two-step
+  // verification in the Google window can take longer than any fixed limit.
+  function onGoogle(options?: GoogleSignInOptions) {
     if (busy) return
-    void run('google', auth.signInWithGoogle, signedIn)
+    const attempt = ++googleAttempt.current
+    const current = () => googleAttempt.current === attempt && dialogRef.current
+    setBusy('google')
+    setFormError(null)
+    setGoogleSlow(false)
+    const timer = window.setTimeout(() => {
+      if (!current()) return
+      setBusy(null)
+      setGoogleSlow(true)
+    }, GOOGLE_POPUP_WAIT_MS)
+    auth.signInWithGoogle(options).then(
+      (user) => {
+        window.clearTimeout(timer)
+        if (!current()) return
+        setBusy(null)
+        setGoogleSlow(false)
+        signedIn(user)
+      },
+      (error: unknown) => {
+        window.clearTimeout(timer)
+        if (!current()) return
+        setBusy(null)
+        setGoogleSlow(false)
+        setFormError(describeAuthError(error, 'google'))
+      },
+    )
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      setFormError(null)
+    } catch {
+      setFormError(`Copy this address: ${window.location.href}`)
+    }
   }
 
   // Busy controls stay focusable (aria-disabled, readOnly) so keyboard focus and
@@ -281,9 +344,29 @@ export default function SignInDialog({
 
         {isForm && view !== 'reset' && (
           <>
+            {inApp && (
+              <div
+                role="note"
+                className="mt-5 rounded-xl border border-line bg-surface-2 p-3 text-sm text-fg"
+              >
+                <p>
+                  Google does not allow sign-in inside{' '}
+                  {inApp === 'this app' ? "this app's" : `${inApp}'s`} browser.
+                  Open this page in Safari or Chrome to sign in with Google, or
+                  use your email below.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void copyLink()}
+                  className="mt-2 font-medium text-fg underline underline-offset-2"
+                >
+                  Copy link
+                </button>
+              </div>
+            )}
             <button
               type="button"
-              onClick={onGoogle}
+              onClick={() => onGoogle()}
               disabled={serviceState !== 'ready'}
               aria-disabled={isBusy || undefined}
               className={cn(
@@ -298,6 +381,22 @@ export default function SignInDialog({
               )}
               Continue with Google
             </button>
+            {googleSlow && (
+              <p
+                role="status"
+                className="mt-3 rounded-xl border border-line bg-surface-2 p-3 text-sm text-fg"
+              >
+                Still waiting for Google. Finish in the Google window, or{' '}
+                <button
+                  type="button"
+                  onClick={() => onGoogle({ redirect: true })}
+                  className="font-medium underline underline-offset-2"
+                >
+                  continue in this tab
+                </button>
+                .
+              </p>
+            )}
 
             <div
               className="my-5 flex items-center gap-3 text-xs text-fg-muted"

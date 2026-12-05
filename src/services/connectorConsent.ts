@@ -2,15 +2,23 @@ import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app'
 import {
   browserPopupRedirectResolver,
   connectAuthEmulator,
+  getRedirectResult,
   GoogleAuthProvider,
   initializeAuth,
   inMemoryPersistence,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   type User,
 } from 'firebase/auth'
 import { AUTH_DEADLINE_MS } from '@/auth/authDeadline'
+import {
+  popupUnavailable,
+  prefersRedirect,
+  readBrowserTraits,
+  REDIRECT_MAX_AGE_MS,
+} from '@/auth/googleSignIn'
 import { getFirebaseApp } from '@/lib/firebaseApp'
 import { useEmulators } from '@/lib/firebaseAuthInstance'
 import { CONNECTOR_ORIGIN } from './connectorConfig'
@@ -22,15 +30,72 @@ export interface ConsentDetails {
   scopes: string[]
 }
 
-export function freshConnectorSession() {
+/**
+ * A Google redirect leaves /connect and comes back to it without the `#r=`
+ * ticket, which the page removes from the address on arrival. The ticket, the
+ * save choice and the isolated app's name wait here, in this tab only, so the
+ * page can finish the same consent. Firebase keys its pending redirect by app
+ * name, so the name must survive the round trip too.
+ */
+export interface ConnectRedirect {
+  app: string
+  r: string
+  save: boolean
+  at: number
+}
+
+const REDIRECT_KEY = 'agentlemon.connect.redirect'
+
+export function peekConnectRedirect(now = Date.now()): ConnectRedirect | null {
+  try {
+    const raw = sessionStorage.getItem(REDIRECT_KEY)
+    if (!raw) return null
+    const value = JSON.parse(raw) as Partial<ConnectRedirect>
+    if (
+      typeof value.app !== 'string' ||
+      !value.app.startsWith('connector-') ||
+      typeof value.r !== 'string' ||
+      !value.r ||
+      typeof value.save !== 'boolean' ||
+      typeof value.at !== 'number' ||
+      now - value.at < 0 ||
+      now - value.at >= REDIRECT_MAX_AGE_MS
+    ) {
+      sessionStorage.removeItem(REDIRECT_KEY)
+      return null
+    }
+    return value as ConnectRedirect
+  } catch {
+    return null
+  }
+}
+
+export function clearConnectRedirect() {
+  try {
+    sessionStorage.removeItem(REDIRECT_KEY)
+  } catch {
+    // Nothing stored.
+  }
+}
+
+function storeConnectRedirect(value: ConnectRedirect) {
+  sessionStorage.setItem(REDIRECT_KEY, JSON.stringify(value))
+}
+
+export interface ConnectGoogleOptions {
+  redirect?: boolean
+  /** The consent ticket and save choice to restore after a redirect. */
+  r: string
+  save: boolean
+}
+
+export function freshConnectorSession(resume?: ConnectRedirect | null) {
   let app: FirebaseApp | undefined
   let auth: ReturnType<typeof initializeAuth> | undefined
+  const appName = resume?.app ?? `connector-${crypto.randomUUID()}`
   function instance() {
     if (auth) return auth
-    app = initializeApp(
-      getFirebaseApp().options,
-      `connector-${crypto.randomUUID()}`,
-    )
+    app = initializeApp(getFirebaseApp().options, appName)
     auth = initializeAuth(app, {
       persistence: inMemoryPersistence,
       popupRedirectResolver: browserPopupRedirectResolver,
@@ -49,10 +114,30 @@ export function freshConnectorSession() {
       return (await signInWithEmailAndPassword(instance(), email, password))
         .user
     },
-    async signInWithGoogle(): Promise<User> {
+    async signInWithGoogle(options: ConnectGoogleOptions): Promise<User> {
       const provider = new GoogleAuthProvider()
       provider.setCustomParameters({ prompt: 'select_account' })
-      return (await signInWithPopup(instance(), provider)).user
+      const redirect = (): Promise<never> => {
+        storeConnectRedirect({
+          app: appName,
+          r: options.r,
+          save: options.save,
+          at: Date.now(),
+        })
+        return signInWithRedirect(instance(), provider)
+      }
+      if (options.redirect || prefersRedirect(readBrowserTraits()))
+        return redirect()
+      try {
+        return (await signInWithPopup(instance(), provider)).user
+      } catch (error) {
+        if (popupUnavailable(error)) return redirect()
+        throw error
+      }
+    },
+    /** After a redirect back to /connect: the Google user, or null. */
+    async completeRedirect(): Promise<User | null> {
+      return (await getRedirectResult(instance()))?.user ?? null
     },
     refreshToken: () => auth?.currentUser?.refreshToken ?? null,
     async close() {

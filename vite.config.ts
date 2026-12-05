@@ -19,8 +19,19 @@ function appearanceDefaults(): Plugin {
   }
 }
 
+/**
+ * The bug report form shows this build's id. CI builds on GitHub Actions, which
+ * sets GITHUB_SHA; local builds keep "Not available" unless VITE_APP_BUILD_ID
+ * is set by hand.
+ */
+const buildId =
+  process.env.VITE_APP_BUILD_ID ?? process.env.GITHUB_SHA?.slice(0, 12) ?? ''
+
 export default defineConfig({
   plugins: [react(), tailwindcss(), appearanceDefaults()],
+  define: {
+    'import.meta.env.VITE_APP_BUILD_ID': JSON.stringify(buildId),
+  },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

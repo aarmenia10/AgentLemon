@@ -90,6 +90,9 @@ function createStubAuth(): LoadedAuth {
       set(user)
       return user
     },
+    async completeGoogleRedirect() {
+      return null
+    },
     async sendPasswordReset() {
       await pause()
     },
