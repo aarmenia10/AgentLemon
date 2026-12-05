@@ -551,6 +551,7 @@ What is being built right now. One row per claim. Add yours before you start and
 
 | Task | Who | AI | Branch | Files or areas it touches | Claimed |
 | --- | --- | --- | --- | --- | --- |
+| ST-1 to ST-4 (Stacks) | Aidan | Claude Code | `claude/nice-fermi-ywdv62` | `src/types/stack.ts`, `src/lib/stacks.ts`, `src/services/stackStore.ts`, `src/components/stacks/`, `src/pages/Stacks*`, routes and nav links, `firestore.rules` (`users/{uid}/private/stacks` and `stack_activity` only), firestore tests, `packages/connector/src/accountTools.ts`, AI guide copies, `docs/STACKS.md` | 2026-12-05 |
 
 ### 8.2 Ideas inbox
 
