@@ -32,7 +32,7 @@ Verified by the orchestrator on 2026-11-17 at the P2-17 merge: `npm run lint`, `
 | Static catalog | Built. `scripts/export-catalog.ts` validates version 2 records, exports only public and approved agents, strips Firestore metadata, and writes `public/catalog.json`. The site reads only that file |
 | Seed agents | 14 validated schema version 2 public manifests with the AgentForge author identity. At least two in every category, including `creative`, and all five frameworks represented |
 | Validation | Built. Strict version 2 manifest and Firestore record validation in `src/lib/validateManifest.ts` (zod plus JSON Schema compilation) |
-| MCP server | Released. `agentlemon-registry` 0.3.6 (current; 0.3.0 to 0.3.5 stay hosted) is served from the site at `/mcp/agentlemon-registry-0.3.5.tgz`. Every `agentforge-registry` release (0.1.0 to 0.2.2) stays available on both addresses and installs with `npx`. Ships the AI navigation guide, ranked search, and `compare_agents` |
+| MCP server | Released. `agentlemon-registry` 0.3.7 (current; 0.3.0 to 0.3.6 stay hosted) is served from the site at `/mcp/agentlemon-registry-0.3.7.tgz`. Every `agentforge-registry` release (0.1.0 to 0.2.2) stays available on both addresses and installs with `npx`. Ships the AI navigation guide, ranked search, and `compare_agents` |
 | Firestore rules | Profiles, unique handles, mutual friends, visibility, owner submissions, admin review/verification, and atomic per-user stars. Private/friends reads use current ownership/friendship |
 | Firebase project | `agentforge-b10db`, linked through `.firebaserc`. Web config is in `.env.production` |
 | Live site | https://agentlemon.web.app, deployed automatically from `main` by CI. The old address https://agentforge-b10db.web.app gets the same deploy: it keeps serving files for existing installs and sends page visits to the new address |
@@ -41,6 +41,7 @@ Verified by the orchestrator on 2026-11-17 at the P2-17 merge: `npm run lint`, `
 | Sign-in | Built (P2-2). A quiet "Sign in" in the nav opens a dialog with Google and email and password. Signed in, it becomes an account menu with a verify-your-email reminder. Signed-out visitors load no Firebase code |
 | Publishing | Built. Manifest Studio at `/studio`, My agents at `/me`, the review queue at `/review`. Public agents are reviewed by an admin, then enter the catalog on the next hourly pipeline run. Edits to an approved agent wait in review while the approved version stays live, and every approved version stays available at `/agents/<id>/<version>.json` |
 | Profiles and friends | Built. Public profiles at `/u/<handle>` from the catalog, Settings, a one-time welcome step, and Friends at `/friends` |
+| Stacks | Merged and deployed 2026-12-05 (ST-1 to ST-4); a live test from the real Claude and ChatGPT apps is still pending. `/stacks`, opened from the account sidebar and My items, shows which AI covers which of your own items: a live map, a board with drag and a "Move to" menu, council splits, routing rules, and per-stack settings with the exact brief the AI reads. The connector auto-places items saved from chat and answers `get_my_stack`. Design: `docs/STACKS.md` |
 | Thumbs and comments | Rework of P3-13 in review (`task/p3-13-ratings`). Thumbs up and down and comments on agents and skills; vote counts and comments reach the site through the hourly static export. New stars are refused, legacy stars become thumbs up when their holder votes |
 | Catalog pipeline | Live. Repository variable `CATALOG_SOURCE=firestore` is set; CI rebuilds from approved Firestore agents on every merge and hourly |
 | CI and deploys | `.github/workflows/ci.yml` builds and tests every push and deploys Hosting and rules from `main`. First automated deploy succeeded 2026-11-12 |
@@ -57,7 +58,7 @@ Verified by the orchestrator on 2026-11-17 at the P2-17 merge: `npm run lint`, `
 | Auth domain | `agentlemon.web.app` (changed 2026-11-18; `agentforge-b10db.firebaseapp.com` before) |
 | Plan | Spark (no cost) |
 | Firestore | Database `(default)`, location `nam5`, currently empty |
-| MCP server install | `npx -y https://agentlemon.web.app/mcp/agentlemon-registry-0.3.6.tgz`. Not on the npm registry, by decision |
+| MCP server install | `npx -y https://agentlemon.web.app/mcp/agentlemon-registry-0.3.7.tgz`. Not on the npm registry, by decision |
 | Remote connector | https://agentlemon-connector.lesslimit.workers.dev/mcp (Cloudflare Workers, free plan, account subdomain `lesslimit`). The old Worker at `agentforge-connector.lesslimit.workers.dev` keeps running, undeployed, until nobody uses it |
 | Repository | `aarmenia10/AgentLemon` (renamed from `aarmenia10/AgentForge` on 2026-11-24; GitHub redirects the old address), default branch `main` |
 
@@ -112,7 +113,7 @@ The web app generates this entry and the server must honor it. The generator is 
   "mcpServers": {
     "agentlemon-<agent-id>": {
       "command": "npx",
-      "args": ["-y", "https://agentlemon.web.app/mcp/agentlemon-registry-0.3.6.tgz", "--agent", "<agent-id>@<version>"]
+      "args": ["-y", "https://agentlemon.web.app/mcp/agentlemon-registry-0.3.7.tgz", "--agent", "<agent-id>@<version>"]
     }
   }
 }
@@ -144,6 +145,11 @@ Binding. Newest first. Add to it, do not rewrite history.
 
 | Date | Decision |
 | --- | --- |
+| 2026-12-05 | **Lead review of Stacks before merge** (Aidan asked the lead to fix and deploy). (1) Stacks moves out of the top bar into the account sidebar, next to My items, with a link on the My items page; this replaces the top-bar line in the releases row below, and the 2026-12-03 top bar order stands. (2) `routeNewItem` no longer falls back to a stack whose app matches the source: rules top to bottom, then Unsorted. New documents still get one "saved from X" rule per stack, so out of the box nothing changes, but turning that rule off now really stops auto-fill. (3) Connector: when the log append is refused (a stored log at 400 events), the stacks write is retried alone, so a save is still placed; a test covers it. (4) **Owner-agreed change to the protected `.github/workflows/connector.yml`:** the path filter now lists `src/lib/councilSchema.ts`, `src/lib/portability.ts`, `src/lib/selfContained.ts`, `src/lib/stacks.ts` and `src/services/councilSafety.ts`, which the Worker bundles, so a change to only those files redeploys it. This resolves the process note below |
+| 2026-12-05 | **Stacks approved by the owner** (brief: `prompts/stacks.md`; tasks ST-1 to ST-5 in section 6; design: `docs/STACKS.md`). The approval covers the two protected-file changes it needs: owner-only rules for `users/{uid}/private/stacks` and `users/{uid}/private/stack_activity` in `firestore.rules` (the `preferences` rule is unchanged), and guide section 14 in `docs/AI_GUIDE.md` (call `get_my_stack` once at the start of a specialized task). Nothing about stacks is public, `OriginApp` and every public file format are unchanged, and no runtime dependency was added (native drag plus a required "Move to" menu). **ST-5 (handoff notes) does not start without the owner's written OK in this log** |
+| 2026-12-05 | Stacks storage and logging. The activity log shows the newest 300 events; the rules allow 400 stored so the connector can append `save` and `load` events with a server-side transform and never read the log on a save. Any full rewrite (a site change or `get_my_stack`) trims back to 300; past 400, appends fail quietly until a trim. A failed log write never fails a tool call. Nothing is logged for a user who has not set up stacks, and public loads stay anonymous. The connector reads stacks with hand-written readers (`readStacksDoc`, `readStackActivity`) instead of zod, which cost about 2 ms of the 9 ms Worker budget at the caps; a test keeps them in step with `validateStacksDoc`. Measured worst case with stacks at every cap: 6.0 to 7.2 ms for a 200 KiB save. Settings says what is logged and has a "Clear activity" button |
+| 2026-12-05 | Stacks releases and placement: local MCP server 0.3.7 (guide section 14) and connector 0.2.0 (`get_my_stack`, auto-route on save). Top bar: Stacks sits after Councils, with the orbit icon. Only `claude.ai` and `chatgpt.com` map to an app from a connector grant; every other host is `other` until confirmed (open question 3) |
+| 2026-12-05 | Process notes from the Stacks build. The branch is `claude/nice-fermi-ywdv62`, not `task/<id>`, because the session harness assigns branch names. `.github/workflows/connector.yml`'s path filter does not list `src/lib/stacks.ts` or `src/lib/portability.ts`, which the connector bundles, so a change to only those files would not redeploy the Worker. `.github/` is protected, so this is recorded here and not changed |
 | 2026-12-03 | Site-wide style standard: every page uses the theme tokens only (no built-in palette colors, enforced by a test); text mixes toward espresso and cream to match the design; lemon is fill only, purple is text only; the lemon mark stays lemon with an ink outline on cream. |
 | 2026-12-03 | Landing page: the helix hero replaces the lemon press (supersedes the PR #90 lemon press v2 and see-through home cards). Motion off shows a still, fully formed helix. |
 | 2026-12-03 | Defaults: cream (#f6f1e7) light, espresso (#1c1814) dark, light mode first; default accent Lemon + purple; fonts Instrument Sans and JetBrains Mono. Saved Appearance choices are kept. |
@@ -413,6 +419,18 @@ Goal: build something once in one AI app and use it in all the others, with no e
 
 **Order.** P3-0 and P3-7 first, with the P3-8 contract and the P3-1 design written alongside. Then P3-9 with P3-10, then the P3-1 build, P3-11, P3-12, P3-13, P3-14, and P3-15. P3-2 can go to Tommy once P3-0 merges.
 
+### Stacks: which AI covers what
+
+Approved by the owner on 2026-12-05 (decision log). Brief: `prompts/stacks.md`. Design: `docs/STACKS.md`. Built on the Spark plan with no new runtime dependency.
+
+| ID | Task | Owner | Depends on | Done when | Status |
+| --- | --- | --- | --- | --- | --- |
+| ST-1 | Types and pure logic: `src/types/stack.ts`, `src/lib/stacks.ts` (routing, hand moves, council parts and handoffs, split warnings, the brief, the activity log), `docs/STACKS.md` | Claude Code | | Unit tests cover routing order, hand moves beating rules, delete-stack fallback to Unsorted, council parts and handoffs, split warnings, and the brief text | done, merged 2026-12-05 |
+| ST-2 | Rules and store: owner-only `users/{uid}/private/stacks` and `stack_activity` with shape and size checks; `src/services/stackStore.ts` with transactional changes and an optimistic move that rolls back | Claude Code | ST-1 | Rules tests pass and a second user cannot read or write another user's stacks | done, merged 2026-12-05. Emulator suite 87 of 87 |
+| ST-3 | Screens: `/stacks` map (core, hubs, orbiting items, council arcs, live feed, metrics and timeline from real activity), board with drag and a "Move to" menu, split editor (form and lanes), new stack, routing rules, `/stacks/:id` settings with the brief, phone list with a move sheet, "Stacks activity" in Settings | Claude Code | ST-2 | A signed-in user sets up stacks, drags an item on both views, moves one by keyboard and at phone width, splits a council by stage, and reads the brief; light and dark pass contrast | done, merged 2026-12-05. Walked in the emulators (setup, real activity on the map, board drag, keyboard copy, split by stage, brief, phone move, dark board, new stack, rules reorder, Clear activity). Not walked on the live site |
+| ST-4 | Connector: auto-place items saved from chat, log own-item loads, `get_my_stack`, guide section 14 | Claude Code | ST-1, ST-2 | Saving a skill from Claude puts it in the Claude stack and the live feed; "what's on my stack?" returns the brief and logs a read; the guide change ships in a released connector | done, merged 2026-12-05. Local server 0.3.7 released in `public/mcp/`; connector 0.2.0 deploys on merge to `main`. Not yet tried in the real Claude or ChatGPT apps |
+| ST-5 | Handoff notes: `save_handoff` and `get_handoff` at `users/{uid}/handoffs/{council_id}`, private, 20 KB cap, safety-linted | unassigned | ST-4, owner OK | One AI saves a stage's output and the next AI reads it without the user pasting | blocked on the owner's written OK in the decision log (open question 4) |
+
 ### Phase 4: Hosted execution and revenue
 
 Unscheduled. Hosted agent execution, paid agents with a platform fee, and private enterprise registries. Every item here breaks invariant 1 or 2 and needs a paid plan, so none of it starts without a written decision from the owner.
@@ -514,7 +532,7 @@ The local server needs Node and a terminal, and cannot run on a phone or in a we
 - **Sign-in.** The Worker is an OAuth 2.1 authorization server for MCP clients: PKCE S256 only, Client ID Metadata Documents first, stateless Dynamic Client Registration as a fallback, and an allowlist of redirect URIs (Claude's hosted callback, ChatGPT's `https://chatgpt.com/connector_platform_oauth_redirect` added 2026-11-19 after the owner's first ChatGPT attempt, and loopback). Both vendors' published client metadata is pinned as a fallback, because a Worker cannot always fetch it. The user signs in on our own site at `/connect`, in a fresh session the browser does not keep, and approves the app by its host name. The Worker never holds admin power: every Firestore read and write uses the user's own Firebase ID token, so the security rules decide.
 - **Stores nothing.** Access and refresh tokens are encrypted blobs only the Worker can open, held by the user's AI app. The access token lasts about 55 minutes; the refresh token rotates on every use and lapses after 30 idle days or 90 days in all. There is no database, key-value store, Durable Object, or log of user content.
 - **Revocation.** Each user owns one document, `connector_grants/{uid}`, holding a counter and their active connections. Every account call checks it. Settings lists connected apps and disconnects one or all. The same document makes authorization codes single-use and detects a replayed refresh token.
-- **Tools.** Public: `search_registry`, `compare_agents`, `get_agent` (exact version via `version` or `id@version`), `search_skills`, `get_skill`, `get_skill_file`, `search_councils`, `get_council`. Account: `account_status`, `list_my_items`, `get_item` (agents, skills, and councils), `save_agent`, `save_skill`, `save_council` (creates missing members and the council in one commit). **Anything saved from a chat is private**, needs a confirmed email, and shows "Saved from chat" on `/me`. Publishing is a separate submission and review on the site.
+- **Tools.** Public: `search_registry`, `compare_agents`, `get_agent` (exact version via `version` or `id@version`), `search_skills`, `get_skill`, `get_skill_file`, `search_councils`, `get_council`. Account: `account_status`, `list_my_items`, `get_item` (agents, skills, and councils), `get_my_stack` (the calling AI's stack brief, Stacks), `save_agent`, `save_skill`, `save_council` (creates missing members and the council in one commit). **Anything saved from a chat is private**, needs a confirmed email, and shows "Saved from chat" on `/me`. Publishing is a separate submission and review on the site.
 - **Stateless.** No `switch_agent` and no per-agent tool. The guide is served through the instructions and the `registry_guide` resource and prompt.
 - **One source of logic.** Search, comparison, validation, and the guide text are shared with `packages/mcp-server`. A test fails if the public tools differ from the local server's.
 - **Data.** Public tools read `catalog.json` and `skills.json` from Hosting, cached for a few minutes, with a bundled agent snapshot as fallback. Pins are fetched from version files and validated for exact id and version. Account tools use Firestore's REST API with the user's token.
@@ -674,6 +692,7 @@ AgentForge/
 ├── .env.example                  # Every environment variable, documented
 ├── docs/
 │   ├── AI_GUIDE.md               # Canonical guide for connected AIs (section 7.4)
+│   ├── STACKS.md                 # Stacks design: storage, routing, brief, activity
 │   └── SAFETY_LINTER.md          # Safety linter rule specification (P2-6)
 ├── scripts/
 │   └── export-catalog.ts         # Builds public/catalog.json
@@ -690,9 +709,13 @@ AgentForge/
     │   ├── routes.ts             # Pure matchRoute(pathname) and page titles
     │   └── Router.tsx            # RouterProvider, useRoute, go, Link
     ├── pages/                    # HomePage (catalog, ?agent=) and lazy pages:
-    │                             # Me, Settings, Friends, Studio, Review, Profile, NotFound
+    │                             # Me, Settings, Friends, Studio, Review, Profile, NotFound,
+    │                             # Stacks, StackSettings
     ├── index.css                 # Tailwind import, palette, surface utilities
     ├── types/agent.ts            # CANONICAL CONTRACT
+    ├── types/stack.ts            # Stacks types (private, owner-only data)
+    ├── theme/stacks.css          # Stacks map tokens and motion
+    ├── services/stackStore.ts    # Stacks load, transactional change, activity
     ├── theme/ThemeProvider.tsx   # Light and dark
     ├── data/seedAgents.ts        # Seed manifests
     ├── services/firestore.ts     # Star transactions
@@ -704,6 +727,7 @@ AgentForge/
     │   ├── firebase.ts           # Lazy Firebase initialization
     │   ├── mcpConfig.ts          # Install snippet generators
     │   ├── validateManifest.ts   # Runtime manifest validation
+    │   ├── stacks.ts             # Stacks routing, splits, brief (Worker-safe)
     │   └── format.ts             # Counts and relative dates
     └── components/
         ├── ui.tsx                # Badges, author tag, copy button, code block
@@ -717,6 +741,7 @@ AgentForge/
         ├── friends/              # Person rows, relationship sorting
         ├── welcome/              # One-time welcome step
         ├── AgentCard.tsx, AgentGrid.tsx
+        ├── stacks/               # StackMap, StackBoard, SplitEditor, dialogs, phone list
         └── detail/               # AgentDetailModal, SchemaViewer, InstallPanel
 ```
 
@@ -726,6 +751,10 @@ AgentForge/
 
 1. The name. Decided 2026-11-18: AgentLemon (P3-0).
 2. Who reviews public submissions once there are more than the owner can handle.
+3. Stacks: which other AI app hosts are confirmed? Only `claude.ai` and `chatgpt.com` are known from real connector grants. Until more are confirmed, Gemini, Cursor, Codex, and Copilot stacks fill by hand.
+4. Stacks ST-5 (handoff notes): yes or no? It stores chat-generated text in Firestore, so it waits for a written OK in the decision log.
+5. Stacks: may someone else's shared or public items go in a stack? The build covers your own items only.
+6. Stacks: is logging which items each AI loads acceptable? It is built that way, owner-only, with a notice and a "Clear activity" button in Settings. Turning it off is a small change.
 
 ## License
 

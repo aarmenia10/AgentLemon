@@ -1,0 +1,258 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { accountFixture, rpc, toolBody } from './connectorFixture'
+import { skill } from './skillFixture'
+import { SEED_AGENTS } from '../src/data/seedAgents'
+import { createStarterDoc } from '../src/lib/stacks'
+import type { StackActivityDoc, StacksDoc } from '../src/types/stack'
+
+/** Firestore REST value encoding, as the connector writes it. */
+function encode(value: unknown): object {
+  if (value === null) return { nullValue: null }
+  if (typeof value === 'string') return { stringValue: value }
+  if (typeof value === 'boolean') return { booleanValue: value }
+  if (typeof value === 'number') return { integerValue: String(value) }
+  if (Array.isArray(value)) return { arrayValue: { values: value.map(encode) } }
+  return {
+    mapValue: {
+      fields: Object.fromEntries(
+        Object.entries(value as object).map(([k, v]) => [k, encode(v)]),
+      ),
+    },
+  }
+}
+function decode(value: Record<string, unknown>): unknown {
+  if ('stringValue' in value) return value.stringValue
+  if ('integerValue' in value) return Number(value.integerValue)
+  if ('booleanValue' in value) return value.booleanValue
+  if ('nullValue' in value) return null
+  if ('arrayValue' in value)
+    return (
+      ((value.arrayValue as { values?: Record<string, unknown>[] }).values ??
+        []) as Record<string, unknown>[]
+    ).map(decode)
+  const fields =
+    (value.mapValue as { fields?: Record<string, Record<string, unknown>> })
+      .fields ?? {}
+  return Object.fromEntries(
+    Object.entries(fields).map(([k, v]) => [k, decode(v)]),
+  )
+}
+
+function setup() {
+  const client = accountFixture()
+  const stacksName = client.projectRoot + 'users/alice/private/stacks'
+  const activityName = client.projectRoot + 'users/alice/private/stack_activity'
+  const seed = (doc: StacksDoc) =>
+    client.documents.set(stacksName, {
+      fields: (encode(doc) as { mapValue: { fields: object } }).mapValue.fields,
+      updateTime: 'seed',
+    })
+  const read = <T>(name: string) => {
+    const doc = client.documents.get(name)
+    return doc ? (decode({ mapValue: { fields: doc.fields } }) as T) : undefined
+  }
+  return {
+    client,
+    seed,
+    stacks: () => read<StacksDoc>(stacksName),
+    activity: () => read<StackActivityDoc>(activityName),
+    stacksVersion: () => client.documents.get(stacksName)?.updateTime,
+  }
+}
+
+test('saves from Claude land in the Claude stack and show in the activity log', async () => {
+  const { client, seed, stacks, activity } = setup()
+  const { access_token } = await client.connect()
+  const call = async (name: string, args: object = {}) =>
+    toolBody(await client.send(rpc(name, args), '/account/mcp', access_token))
+
+  // No stacks yet: nothing is placed and get_my_stack says how to start.
+  assert.match((await call('get_my_stack')).message, /No stacks are set up/)
+  assert.equal(activity(), undefined)
+
+  seed(createStarterDoc([], new Date(client.now()).toISOString()))
+  const saved = await call('save_skill', { skill: skill() })
+  assert.equal(saved.saved, true)
+  assert.equal(saved.stack_note, "Saved privately. It's in your Claude stack.")
+  assert.deepEqual(stacks()!.placements['skill:pdf-forms'], {
+    stacks: ['claude'],
+    placed_by: 'rule',
+    updated_at: new Date(client.now()).toISOString(),
+  })
+  assert.deepEqual(
+    activity()!.events.map(({ type, stack, item }) => [type, stack, item]),
+    [['save', 'claude', 'skill:pdf-forms']],
+  )
+
+  // Loading the user's own item logs a load on the calling AI's stack.
+  client.calls.length = 0
+  await call('get_item', { kind: 'skill', id: 'pdf-forms' })
+  assert.deepEqual(client.calls, [
+    'connector_grants/alice',
+    'skills/pdf-forms',
+    // A masked read of the stacks doc; the log is appended without a read.
+    'users/alice/private/stacks',
+    'commit',
+  ])
+  assert.equal(activity()!.events.at(-1)!.type, 'load')
+  assert.equal(activity()!.events.at(-1)!.stack, 'claude')
+
+  // Public seed agents are not the user's: no log, no extra reads.
+  client.calls.length = 0
+  await call('get_item', { kind: 'agent', id: SEED_AGENTS[0].id })
+  assert.deepEqual(client.calls, ['connector_grants/alice'])
+
+  // "What's on my stack?"
+  const mine = await call('get_my_stack')
+  assert.deepEqual(mine.stack, { id: 'claude', name: 'Claude', app: 'Claude' })
+  assert.deepEqual(mine.items, [
+    {
+      kind: 'skill',
+      id: 'pdf-forms',
+      version: skill().version,
+      name: skill().name,
+    },
+  ])
+  assert.equal(
+    mine.brief,
+    [
+      '# Your AgentLemon stack: Claude',
+      'You cover the item below. When the user asks for one, load it with get_item and run it here.',
+      '',
+      'Skills',
+      `- pdf-forms@${skill().version}`,
+      '',
+      'Not on this list? Tell the user which stack covers it, and ask before running it.',
+    ].join('\n'),
+  )
+  assert.equal(activity()!.events.at(-1)!.type, 'read')
+  const readAt = stacks()!.stacks[0].last_read_at
+  assert.equal(readAt, new Date(client.now()).toISOString())
+
+  // A second read within 10 minutes logs a read but leaves last_read_at.
+  client.advance(60)
+  await call('get_my_stack')
+  assert.equal(stacks()!.stacks[0].last_read_at, readAt)
+  assert.equal(
+    activity()!.events.filter(({ type }) => type === 'read').length,
+    2,
+  )
+
+  // Naming a stack works from any app; an unknown name returns the list.
+  assert.equal(
+    (await call('get_my_stack', { stack: 'ChatGPT' })).stack.id,
+    'chatgpt',
+  )
+  const unknown = await call('get_my_stack', { stack: 'gemini' })
+  assert.equal(unknown.stack, null)
+  assert.equal(unknown.stacks.length, 2)
+})
+
+test('several stacks ask, a failed placement never fails the save, and council members are placed', async () => {
+  const { client, seed, stacks } = setup()
+  const { access_token } = await client.connect()
+  const call = async (name: string, args: object = {}) =>
+    toolBody(await client.send(rpc(name, args), '/account/mcp', access_token))
+  const at = new Date(client.now()).toISOString()
+  const base = createStarterDoc([], at)
+
+  // Two Claude stacks: get_my_stack lists them and asks.
+  seed({
+    ...base,
+    stacks: [
+      ...base.stacks,
+      { ...base.stacks[0], id: 'claude-work', name: 'Claude work' },
+    ],
+  })
+  const ask = await call('get_my_stack')
+  assert.equal(ask.stack, null)
+  assert.match(ask.message, /Several stacks are for Claude/)
+
+  // A full stacks doc: the agent still saves, with a note.
+  const full = Object.fromEntries(
+    Array.from({ length: 600 }, (_, i) => [
+      `skill:s${i}`,
+      { stacks: [], placed_by: 'rule', updated_at: at },
+    ]),
+  )
+  seed({ ...base, placements: full } as StacksDoc)
+  const manifest = { ...SEED_AGENTS[0], id: 'stack-agent' }
+  const saved = await call('save_agent', { manifest, save_anyway: true })
+  assert.equal(saved.saved, true)
+  assert.equal(saved.stack_note, 'Saved, but not placed in a stack.')
+
+  // A council and its new members are all placed.
+  seed(base)
+  const member = { ...SEED_AGENTS[1], id: 'council-member-one' }
+  const council = await call('save_council', {
+    save_anyway: true,
+    manifest: {
+      council_schema_version: 1,
+      id: 'stack-council',
+      version: '1.0.0',
+      name: 'Stack council',
+      description: 'Two members that check each other.',
+      tags: ['test'],
+      instructions:
+        'Run the first member, then hand its output to the second member.',
+      members: [
+        {
+          ref: { kind: 'agent', id: member.id, version: member.version },
+          role: 'first',
+          order: 1,
+        },
+        {
+          ref: {
+            kind: 'agent',
+            id: SEED_AGENTS[2].id,
+            version: SEED_AGENTS[2].version,
+          },
+          role: 'second',
+          order: 2,
+        },
+      ],
+    },
+    member_items: [{ kind: 'agent', manifest: member }],
+  })
+  assert.equal(council.saved, true)
+  assert.match(council.stack_note, /Claude stack/)
+  assert.deepEqual(stacks()!.placements['agent:council-member-one'].stacks, [
+    'claude',
+  ])
+  assert.deepEqual(stacks()!.placements['council:stack-council'].stacks, [
+    'claude',
+  ])
+})
+
+test('a full activity log never stops a save from being placed', async () => {
+  const { client, seed, stacks, activity } = setup()
+  const { access_token } = await client.connect()
+  const call = async (name: string, args: object = {}) =>
+    toolBody(await client.send(rpc(name, args), '/account/mcp', access_token))
+  const at = new Date(client.now()).toISOString()
+  seed(createStarterDoc([], at))
+  // The rules refuse a stored log over 400 events, so the append is refused.
+  const activityName = client.projectRoot + 'users/alice/private/stack_activity'
+  const full: StackActivityDoc = {
+    stacks_schema_version: 1,
+    events: Array.from({ length: 400 }, (_, i) => ({
+      at: new Date(Date.parse(at) - (400 - i) * 1000).toISOString(),
+      type: 'load' as const,
+      stack: 'claude',
+      item: `skill:old-${i}` as const,
+    })),
+    updated_at: at,
+  }
+  client.documents.set(activityName, {
+    fields: (encode(full) as { mapValue: { fields: object } }).mapValue.fields,
+    updateTime: 'seed-log',
+  })
+
+  const saved = await call('save_skill', { skill: skill() })
+  assert.equal(saved.saved, true)
+  assert.equal(saved.stack_note, "Saved privately. It's in your Claude stack.")
+  assert.deepEqual(stacks()!.placements['skill:pdf-forms'].stacks, ['claude'])
+  // The log is untouched; get_my_stack's full rewrite trims it later.
+  assert.equal(activity()!.events.length, 400)
+})

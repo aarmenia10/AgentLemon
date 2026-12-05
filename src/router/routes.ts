@@ -25,6 +25,8 @@ export type RouteName =
   | 'councils'
   | 'council'
   | 'council-member'
+  | 'stacks'
+  | 'stack-settings'
   | 'skills'
   | 'skill-upload'
   | 'skill'
@@ -52,6 +54,8 @@ export const SIGNED_IN_ROUTES: readonly RouteName[] = [
   'review',
   'skill-upload',
   'suggestions',
+  'stacks',
+  'stack-settings',
 ]
 
 const STATIC: Record<string, RouteName> = {
@@ -68,6 +72,7 @@ const STATIC: Record<string, RouteName> = {
   '/review': 'review',
   '/skills': 'skills',
   '/councils': 'councils',
+  '/stacks': 'stacks',
   // Matched before /skills/<id>, so "new" can never be a skill's page.
   '/skills/new': 'skill-upload',
   '/suggestions': 'suggestions',
@@ -102,6 +107,14 @@ export function matchRoute(pathname: string): Route {
   if (council) {
     const id = agentIdSchema.safeParse(decodeSegment(council[1]))
     if (id.success) return { name: 'council', params: { id: id.data } }
+    return notFound()
+  }
+
+  const stack = /^\/stacks\/([^/]+)$/.exec(path)
+  if (stack) {
+    const id = decodeSegment(stack[1])
+    if (id !== null && id.length <= 40 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))
+      return { name: 'stack-settings', params: { id } }
     return notFound()
   }
 
@@ -188,6 +201,10 @@ export function routeTitle(route: Route): string {
     case 'council':
     case 'council-member':
       return route.params.id + ' · Councils · ' + SITE
+    case 'stacks':
+      return `Stacks · ${SITE}`
+    case 'stack-settings':
+      return `${route.params.id} · Stacks · ${SITE}`
     case 'skills':
       return `Skills · ${SITE}`
     case 'skill-upload':

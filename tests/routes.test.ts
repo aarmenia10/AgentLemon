@@ -119,6 +119,8 @@ test('every route has a title and the gated set is exact', () => {
     'me',
     'review',
     'skill-upload',
+    'stack-settings',
+    'stacks',
     'studio',
     'suggestions',
   ])
@@ -158,4 +160,26 @@ test('skill pages: the list, the upload page, and one page per valid id', () => 
     'pdf-forms · Skills · AgentLemon',
   )
   assert.equal(routeTitle(matchRoute('/me')), 'My items · AgentLemon')
+})
+
+test('stacks routes are signed in and validate the stack id', () => {
+  assert.deepEqual(matchRoute('/stacks'), { name: 'stacks', params: {} })
+  assert.deepEqual(matchRoute('/stacks/claude-work'), {
+    name: 'stack-settings',
+    params: { id: 'claude-work' },
+  })
+  for (const bad of [
+    '/stacks/Claude',
+    '/stacks/a_b',
+    '/stacks/a/b',
+    '/stacks/-a',
+  ])
+    assert.equal(matchRoute(bad).name, 'not-found', bad)
+  assert.ok(SIGNED_IN_ROUTES.includes('stacks'))
+  assert.ok(SIGNED_IN_ROUTES.includes('stack-settings'))
+  assert.equal(routeTitle(matchRoute('/stacks')), 'Stacks · AgentLemon')
+  assert.equal(
+    routeTitle(matchRoute('/stacks/claude')),
+    'claude · Stacks · AgentLemon',
+  )
 })

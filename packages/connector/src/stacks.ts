@@ -1,0 +1,407 @@
+/**
+ * Stacks on the connector (ST-4, docs/STACKS.md section 7): auto-route new
+ * saves, log activity, and answer get_my_stack. Every read and write uses the
+ * user's own Firebase token, so the security rules decide. Nothing here may
+ * fail a tool call: a stacks problem only adds a note.
+ *
+ * Users who have not set up stacks pay one extra read per save or own-item
+ * load, and nothing is logged for them.
+ */
+import { z } from 'zod'
+import {
+  APP_LABELS,
+  appendActivity,
+  buildStackBrief,
+  councilParts,
+  itemsOn,
+  markStackRead,
+  placeNewItem,
+  stackAppFromHost,
+  readStackActivity,
+  readStacksDoc,
+  type StackCouncilMember,
+  type StackItem,
+} from '../../../src/lib/stacks'
+import { SITE_ORIGIN } from '../../../src/services/connectorConfig'
+import { STACKS_SCHEMA_VERSION } from '../../../src/types/stack'
+import type {
+  ActivityEvent,
+  ItemKey,
+  Stack,
+  StackActivityDoc,
+  StackApp,
+  StacksDoc,
+} from '../../../src/types/stack'
+import type { Firestore } from './firebase'
+import { FirestoreError, fieldPath } from './firebase'
+
+export interface StacksContext {
+  db: Firestore
+  access: { uid: string }
+  now: () => number
+  grant?: { app: string }
+}
+
+interface Loaded {
+  doc: StacksDoc
+  updateTime: string
+  activity: StackActivityDoc | null
+  activityTime: string | null
+}
+
+const stacksPath = (uid: string) => `users/${uid}/private/stacks`
+const activityPath = (uid: string) => `users/${uid}/private/stack_activity`
+
+export function clientApp(context: Pick<StacksContext, 'grant'>): StackApp {
+  return stackAppFromHost(context.grant?.app)
+}
+
+/**
+ * The stacks doc and its activity log, or null when stacks are not set up.
+ * With `keys`, only the stacks, the rules, and those placements are read (a
+ * field mask), so a save never moves 600 placements through the Worker.
+ */
+async function load(
+  context: StacksContext,
+  keys?: readonly ItemKey[],
+  withActivity = true,
+): Promise<Loaded | null> {
+  const { db, access } = context
+  const stacks = keys
+    ? await db.getFields(stacksPath(access.uid), [
+        'stacks_schema_version',
+        'stacks',
+        'rules',
+        'updated_at',
+        ...keys.map((key) => fieldPath('placements', key)),
+      ])
+    : await db.get(stacksPath(access.uid))
+  if (!stacks) return null
+  const doc = readStacksDoc({
+    ...stacks.fields,
+    placements: stacks.fields.placements ?? {},
+  })
+  if (!doc) return null
+  const log = withActivity ? await db.get(activityPath(access.uid)) : null
+  return {
+    doc,
+    updateTime: stacks.updateTime,
+    // A damaged log is replaced rather than blocking the write.
+    activity: log ? readStackActivity(log.fields) : null,
+    activityTime: log?.updateTime ?? null,
+  }
+}
+
+/** Which parts of the stacks doc a change writes. */
+interface StacksWrite {
+  doc: StacksDoc
+  placements?: readonly ItemKey[]
+  stacks?: boolean
+}
+
+/**
+ * Read, change, and write the stacks doc and the log in one commit, retrying
+ * once on a conflict. `change` returns the parts of the doc to write (or null
+ * to leave it) and the events to log. Only those fields are sent.
+ */
+async function update(
+  context: StacksContext,
+  change: (loaded: Loaded) => {
+    write: StacksWrite | null
+    events: Omit<ActivityEvent, 'at'>[]
+  },
+  options: {
+    loaded?: Loaded | null
+    keys?: readonly ItemKey[]
+    /**
+     * Append events on the server without reading the log (saves and
+     * loads). A full rewrite (get_my_stack, the site) trims it to 300.
+     */
+    appendOnly?: boolean
+  } = {},
+): Promise<{ written: boolean; loaded: Loaded | null }> {
+  const { db, access } = context
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const current =
+      attempt === 0 && options.loaded
+        ? options.loaded
+        : await load(context, options.keys, !options.appendOnly)
+    if (!current) return { written: false, loaded: null }
+    const { write, events } = change(current)
+    const at = new Date(context.now()).toISOString()
+    const stamped = events.map((event) => ({ ...event, at }))
+    let activity = current.activity
+    if (!options.appendOnly)
+      for (const event of stamped) activity = appendActivity(activity, event)
+    const writes = []
+    if (write) {
+      const keys = write.placements ?? []
+      writes.push({
+        path: stacksPath(access.uid),
+        fields: {
+          ...(keys.length && {
+            placements: Object.fromEntries(
+              keys.map((key) => [key, write.doc.placements[key]]),
+            ),
+          }),
+          ...(write.stacks && { stacks: write.doc.stacks }),
+          updated_at: write.doc.updated_at,
+        },
+        updateTime: current.updateTime,
+        mask: [
+          ...keys.map((key) => fieldPath('placements', key)),
+          ...(write.stacks ? ['stacks'] : []),
+          'updated_at',
+        ],
+      })
+    }
+    if (stamped.length && options.appendOnly)
+      writes.push({
+        path: activityPath(access.uid),
+        fields: {
+          stacks_schema_version: STACKS_SCHEMA_VERSION,
+          updated_at: at,
+        },
+        updateTime: undefined,
+        mask: ['stacks_schema_version', 'updated_at'],
+        append: {
+          field: 'events',
+          values: stamped.map((event) => appendActivity(null, event).events[0]),
+        },
+      })
+    else if (stamped.length && activity)
+      writes.push({
+        path: activityPath(access.uid),
+        fields: activity,
+        updateTime: current.activityTime,
+      })
+    if (!writes.length) return { written: true, loaded: current }
+    try {
+      await db.commit(writes)
+      return { written: true, loaded: current }
+    } catch (error) {
+      const conflict = error instanceof FirestoreError && error.conflict
+      // The log append can be refused on its own (the rules cap the stored
+      // log at 400 events until a full rewrite trims it). The log is best
+      // effort, so retry the stacks write alone rather than lose the
+      // placement.
+      if (!conflict && write && writes.length > 1) {
+        try {
+          await db.commit([writes[0]])
+          return { written: true, loaded: current }
+        } catch (retry) {
+          if (!(retry instanceof FirestoreError && retry.conflict))
+            return { written: false, loaded: current }
+          if (attempt === 1) return { written: false, loaded: current }
+          continue
+        }
+      }
+      if (!conflict || attempt === 1) return { written: false, loaded: current }
+    }
+  }
+  return { written: false, loaded: null }
+}
+
+const swallow = async <T>(work: () => Promise<T>): Promise<T | null> => {
+  try {
+    return await work()
+  } catch {
+    return null
+  }
+}
+
+export type SavedItem = Pick<StackItem, 'kind' | 'id' | 'tags' | 'text'>
+
+/**
+ * Place freshly saved items and log the saves. Returns the sentence for the
+ * save result, or null when stacks are not set up.
+ */
+export async function placeSavedItems(
+  context: StacksContext,
+  items: readonly SavedItem[],
+): Promise<{ note: string; stacks: string[] } | null> {
+  const app = clientApp(context)
+  let chosen: string[] = []
+  let names: string[] = []
+  const keys = items.map((item) => `${item.kind}:${item.id}` as ItemKey)
+  const result = await swallow(() =>
+    update(
+      context,
+      ({ doc }) => {
+        let next = doc
+        const events: Omit<ActivityEvent, 'at'>[] = []
+        chosen = []
+        for (const item of items) {
+          const placed = placeNewItem(next, item, app, context.now())
+          next = placed.doc
+          if (item === items.at(-1)) chosen = placed.stacks
+          const key = `${item.kind}:${item.id}` as ItemKey
+          if (placed.stacks.length)
+            for (const stack of placed.stacks)
+              events.push({ type: 'save', stack, item: key })
+          else events.push({ type: 'save', item: key, detail: APP_LABELS[app] })
+        }
+        names = chosen.map(
+          (id) => next.stacks.find((stack) => stack.id === id)?.name ?? id,
+        )
+        return { write: { doc: next, placements: keys }, events }
+      },
+      { keys, appendOnly: true },
+    ),
+  )
+  if (!result) return { note: 'Saved, but not placed in a stack.', stacks: [] }
+  if (!result.loaded && !result.written) return null
+  if (!result.written)
+    return { note: 'Saved, but not placed in a stack.', stacks: [] }
+  return {
+    stacks: chosen,
+    note: names.length
+      ? `Saved privately. It's in your ${names.join(' and ')} stack${names.length > 1 ? 's' : ''}.`
+      : `Saved privately. It's in Unsorted: no stack covers it yet. The user can move it at ${SITE_ORIGIN}/stacks.`,
+  }
+}
+
+/** Log that an AI loaded one of the user's own items. Never throws. */
+export async function logLoad(context: StacksContext, key: ItemKey) {
+  const app = clientApp(context)
+  await swallow(() =>
+    update(
+      context,
+      ({ doc }) => {
+        const stack =
+          doc.stacks.find(
+            (item) =>
+              item.app === app &&
+              (doc.placements[key]?.stacks.includes(item.id) ?? false),
+          ) ?? doc.stacks.find((item) => item.app === app && app !== 'other')
+        return {
+          write: null,
+          events: [
+            stack
+              ? { type: 'load', stack: stack.id, item: key }
+              : { type: 'load', item: key, detail: APP_LABELS[app] },
+          ],
+        }
+      },
+      { keys: [key], appendOnly: true },
+    ),
+  )
+}
+
+/* ---------- get_my_stack ---------- */
+
+export const getMyStackArgs = z.strictObject({
+  stack: z
+    .string()
+    .min(1)
+    .max(60)
+    .optional()
+    .describe('A stack id or name. Leave out to use the stack for this app.'),
+})
+
+export interface OwnItem extends StackItem {
+  name?: string
+}
+
+const listed = (stack: Stack) => ({
+  id: stack.id,
+  name: stack.name,
+  app: APP_LABELS[stack.app],
+})
+
+/**
+ * The calling AI's stack and brief. `listItems` returns the user's own items
+ * (called only once a stack is chosen, to keep the read budget small).
+ */
+export async function getMyStack(
+  input: unknown,
+  context: StacksContext,
+  listItems: () => Promise<OwnItem[]>,
+) {
+  const { stack: wanted } = getMyStackArgs.parse(input)
+  const loaded = await load(context)
+  if (!loaded)
+    return {
+      stack: null,
+      message: `No stacks are set up yet. If the user wants them, they can set them up at ${SITE_ORIGIN}/stacks. Until then, use any of their items as usual.`,
+    }
+  const { doc } = loaded
+  const app = clientApp(context)
+  let stack: Stack | undefined
+  if (wanted) {
+    const value = wanted.trim().toLowerCase()
+    stack =
+      doc.stacks.find(({ id }) => id === value) ??
+      doc.stacks.find(({ name }) => name.toLowerCase() === value)
+    if (!stack)
+      return {
+        stack: null,
+        stacks: doc.stacks.map(listed),
+        message: `There is no stack called "${wanted}". Ask the user which of these is yours, then call get_my_stack again with its id.`,
+      }
+  } else {
+    const mine = doc.stacks.filter((item) => item.app === app)
+    if (mine.length !== 1 || app === 'other')
+      return {
+        stack: null,
+        stacks: doc.stacks.map(listed),
+        message:
+          mine.length > 1 && app !== 'other'
+            ? `Several stacks are for ${APP_LABELS[app]}. Ask the user which one is this chat's, then call get_my_stack again with its id.`
+            : `No stack is set for this app. Ask the user which stack is yours, then call get_my_stack again with its id.`,
+      }
+    stack = mine[0]
+  }
+  const items = await listItems()
+  const chosen = stack
+  const councils = items.filter(
+    (item): item is OwnItem & { members: readonly StackCouncilMember[] } =>
+      item.kind === 'council' && Array.isArray(item.members),
+  )
+  const brief = buildStackBrief(doc, chosen.id, items, councils)
+  const on = itemsOn(doc, chosen.id, items)
+  const name = (id: string) =>
+    doc.stacks.find((item) => item.id === id)?.name ?? id
+  const council_parts = councils
+    .filter((council) => on.includes(council))
+    .map((council) => {
+      const parts = councilParts(doc, council)
+      const mine = parts.by_stack.find(({ stack }) => stack === chosen.id)
+      return {
+        council: council.id,
+        version: council.version,
+        split: parts.split,
+        your_stages: mine?.stages ?? [],
+        your_members: mine?.members ?? [],
+        handoffs: parts.handoffs.map((handoff) => ({
+          ...handoff,
+          from_stack: name(handoff.from_stack),
+          to_stack: name(handoff.to_stack),
+        })),
+      }
+    })
+  await swallow(() =>
+    update(
+      context,
+      (current) => {
+        const marked = markStackRead(current.doc, chosen.id, context.now())
+        return {
+          write: marked && { doc: marked, stacks: true },
+          events: [{ type: 'read', stack: chosen.id }],
+        }
+      },
+      { loaded },
+    ),
+  )
+  return {
+    stack: listed(chosen),
+    brief,
+    items: on.map(({ kind, id, version, name }) => ({
+      kind,
+      id,
+      version,
+      ...(name && { name }),
+    })),
+    council_parts,
+  }
+}

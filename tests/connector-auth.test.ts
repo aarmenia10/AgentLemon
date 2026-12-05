@@ -425,6 +425,7 @@ test('MCP gates every account tool and whole batches before dispatch, and decora
     'account_status',
     'list_my_items',
     'get_item',
+    'get_my_stack',
     'save_agent',
     'save_skill',
     'save_council',
@@ -528,6 +529,7 @@ test('account calls stay within the Firestore budget, overwrite nothing, and pre
       'account_status',
       'list_my_items',
       'get_item',
+      'get_my_stack',
       'save_agent',
       'save_skill',
       'save_council',
@@ -552,7 +554,13 @@ test('account calls stay within the Firestore budget, overwrite nothing, and pre
     false,
   )
   const saveArgs = { manifest, save_anyway: true }
-  const saved = await invoke('save_agent', saveArgs, ['users/alice', 'commit'])
+  // With no stacks set up, a save costs one extra read and logs nothing.
+  const saved = await invoke('save_agent', saveArgs, [
+    'users/alice',
+    'commit',
+    'users/alice/private/stacks',
+  ])
+  assert.equal('stack_note' in saved, false)
   assert.equal(saved.saved, true)
   assert.equal(saved.ready_for_other_ais, false)
   assert.equal(saved.visibility, 'private')
@@ -575,6 +583,7 @@ test('account calls stay within the Firestore budget, overwrite nothing, and pre
   )
   const full = await invoke('get_item', { kind: 'agent', id: manifest.id }, [
     'agents/new-agent',
+    'users/alice/private/stacks',
   ])
   assert.equal(full.agent.author.handle, 'alice')
   assert.equal('saved_from_chat' in full.agent, false)
@@ -600,6 +609,7 @@ test('account calls stay within the Firestore budget, overwrite nothing, and pre
   const storedSkill = await invoke('save_skill', { skill: scripted }, [
     'users/alice',
     'commit',
+    'users/alice/private/stacks',
   ])
   assert.equal(storedSkill.visibility, 'private')
   assert.ok(
@@ -609,6 +619,7 @@ test('account calls stay within the Firestore budget, overwrite nothing, and pre
     (
       await invoke('get_item', { kind: 'skill', id: scripted.id }, [
         'skills/pdf-forms',
+        'users/alice/private/stacks',
       ])
     ).notice,
     /third-party text/,

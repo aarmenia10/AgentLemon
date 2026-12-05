@@ -198,6 +198,45 @@ export async function toolBody(response: Response) {
   return JSON.parse(payload.result.content[0].text)
 }
 
+/** Split a Firestore field path, honoring `backtick` quoting. */
+export function splitFieldPath(path: string): string[] {
+  const parts: string[] = []
+  for (const match of path.matchAll(/`((?:[^`\\]|\\.)*)`|([^.]+)/g))
+    parts.push(
+      match[1] !== undefined ? match[1].replace(/\\(.)/g, '$1') : match[2],
+    )
+  return parts
+}
+
+type Encoded = Record<
+  string,
+  { mapValue?: { fields?: Record<string, unknown> } }
+>
+
+/** Firestore's update-mask merge: set (or delete) each masked path. */
+function applyMask(current: object, update: object, paths: string[]) {
+  const result = structuredClone(current) as Encoded
+  for (const path of paths) {
+    const parts = splitFieldPath(path)
+    let source: Encoded | undefined = update as Encoded
+    let target: Encoded = result
+    for (const [index, part] of parts.entries()) {
+      const last = index === parts.length - 1
+      if (last) {
+        if (source && part in source) target[part] = source[part]
+        else delete target[part]
+        break
+      }
+      source = source?.[part]?.mapValue?.fields as Encoded | undefined
+      target[part] ??= { mapValue: { fields: {} } }
+      target[part].mapValue ??= { fields: {} }
+      target[part].mapValue!.fields ??= {}
+      target = target[part].mapValue!.fields as Encoded
+    }
+  }
+  return result
+}
+
 /**
  * A connector signed in as "alice" against an in-memory Firestore REST fake.
  * Moved from connector-auth.test.ts so other tests can save and read back
@@ -253,12 +292,18 @@ export function accountFixture(verified = true) {
         calls.push('commit')
         const { writes } = JSON.parse(init!.body as string) as {
           writes: {
-            currentDocument: { exists?: boolean; updateTime?: string }
+            currentDocument?: { exists?: boolean; updateTime?: string }
             update: { name: string; fields: object }
+            updateMask?: { fieldPaths: string[] }
+            updateTransforms?: {
+              fieldPath: string
+              appendMissingElements: { values: unknown[] }
+            }[]
           }[]
         }
         for (const { currentDocument, update } of writes) {
           const existing = documents.get(update.name)
+          if (!currentDocument) continue
           if (
             existing
               ? existing.updateTime !== currentDocument.updateTime
@@ -276,11 +321,59 @@ export function accountFixture(verified = true) {
               { status: 409 },
             )
         }
-        for (const { update } of writes)
-          documents.set(update.name, {
-            fields: update.fields,
-            updateTime: String(++version),
-          })
+        const results = writes.map(
+          ({ update, updateMask, updateTransforms }) => {
+            const fields = (
+              updateMask
+                ? applyMask(
+                    documents.get(update.name)?.fields ?? {},
+                    update.fields,
+                    updateMask.fieldPaths,
+                  )
+                : structuredClone(update.fields)
+            ) as Encoded &
+              Record<string, { arrayValue?: { values?: unknown[] } }>
+            for (const {
+              fieldPath,
+              appendMissingElements,
+            } of updateTransforms ?? []) {
+              const values = fields[fieldPath]?.arrayValue?.values ?? []
+              for (const value of appendMissingElements.values)
+                if (
+                  !values.some(
+                    (item) => JSON.stringify(item) === JSON.stringify(value),
+                  )
+                )
+                  values.push(value)
+              fields[fieldPath] = { arrayValue: { values } }
+            }
+            return { name: update.name, fields }
+          },
+        )
+        // The stacks rules the fake models: the size caps.
+        for (const { name, fields } of results) {
+          const size = (field: string) => {
+            const value = (
+              fields as Record<
+                string,
+                Record<string, { fields?: object; values?: unknown[] }>
+              >
+            )[field]
+            return value?.mapValue?.fields
+              ? Object.keys(value.mapValue.fields).length
+              : (value?.arrayValue?.values?.length ?? 0)
+          }
+          if (
+            (name.endsWith('/private/stacks') && size('placements') > 600) ||
+            (name.endsWith('/private/stack_activity') && size('events') > 400)
+          )
+            return Response.json(
+              { error: { status: 'PERMISSION_DENIED' } },
+              { status: 403 },
+            )
+        }
+        for (const { name, fields } of results)
+          documents.set(name, { fields, updateTime: String(++version) })
         return Response.json({})
       }
       if (path.endsWith(':runQuery')) {
@@ -293,13 +386,39 @@ export function accountFixture(verified = true) {
           ),
         )
         assert.equal(query.where.fieldFilter.value.stringValue, 'alice')
-        return Response.json([])
+        // Owner's documents in the collection, in id order, after the cursor.
+        const prefix = projectRoot + query.from[0].collectionId + '/'
+        const after = query.startAt?.values?.[0]?.referenceValue as
+          string | undefined
+        return Response.json(
+          [...documents.entries()]
+            .filter(
+              ([name, doc]) =>
+                name.startsWith(prefix) &&
+                !name.slice(prefix.length).includes('/') &&
+                (doc.fields as { owner_uid?: { stringValue?: string } })
+                  .owner_uid?.stringValue === 'alice' &&
+                (!after || name > after),
+            )
+            .sort(([a], [b]) => (a < b ? -1 : 1))
+            .slice(0, query.limit)
+            .map(([name, doc]) => ({ document: { name, ...doc } })),
+        )
       }
-      calls.push(path.slice(projectRoot.length))
-      if (path === projectRoot + 'users/alice')
+      const [docPath, query] = path.split('?')
+      calls.push(docPath.slice(projectRoot.length))
+      if (docPath === projectRoot + 'users/alice')
         return Response.json({ fields: profileFields })
-      const doc = documents.get(path)
-      return doc ? Response.json(doc) : Response.json({}, { status: 404 })
+      const doc = documents.get(docPath)
+      if (!doc) return Response.json({}, { status: 404 })
+      if (!query) return Response.json(doc)
+      // A field mask returns only the named fields.
+      const masked = applyMask(
+        {},
+        doc.fields,
+        new URLSearchParams(query).getAll('mask.fieldPaths'),
+      )
+      return Response.json({ ...doc, fields: masked })
     },
   })
   return {

@@ -35,6 +35,7 @@ import './deletion.emulator'
 import './ratings.emulator'
 import './ratings-export.emulator'
 import './featured.emulator'
+import './stacks.emulator'
 
 async function snapshotPublicFiles() {
   const files = new Map<string, string>()

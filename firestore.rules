@@ -29,6 +29,29 @@ service cloud.firestore {
         && (!data.keys().hasAny(['ai_apps']) || (data.ai_apps is list && data.ai_apps.size() <= 7))
         && (!data.keys().hasAny(['help_topics']) || (data.help_topics is list && data.help_topics.size() <= 7));
     }
+    // Stacks (ST-2, docs/STACKS.md). Shape and size only; validateStacksDoc in
+    // src/lib/stacks.ts checks references before every write.
+    function validStacks(data) {
+      return data.keys().hasOnly(['stacks_schema_version', 'stacks', 'rules', 'placements', 'updated_at'])
+        && data.keys().hasAll(['stacks_schema_version', 'stacks', 'rules', 'placements', 'updated_at'])
+        && data.stacks_schema_version == 1
+        && data.stacks is list && data.stacks.size() <= 12
+        && data.rules is list && data.rules.size() <= 40
+        && data.placements is map && data.placements.size() <= 600
+        && data.updated_at is string && data.updated_at.size() <= 40;
+    }
+    function validStackActivity(data) {
+      return data.keys().hasOnly(['stacks_schema_version', 'events', 'updated_at'])
+        && data.keys().hasAll(['stacks_schema_version', 'events', 'updated_at'])
+        && data.stacks_schema_version == 1
+        && data.events is list && data.events.size() <= 400
+        && data.updated_at is string && data.updated_at.size() <= 40;
+    }
+    function validPrivateDoc(doc, data) {
+      return (doc == 'preferences' && validPreferences(data))
+        || (doc == 'stacks' && validStacks(data))
+        || (doc == 'stack_activity' && validStackActivity(data));
+    }
     match /users/{uid} {
       allow get: if signedIn();
       allow list: if signedIn() && bounded();
@@ -58,10 +81,12 @@ service cloud.firestore {
         allow delete: if participant() && !existsAfter(relationshipPath(other, uid));
       }
       match /private/{doc} {
-        allow read: if signedIn() && request.auth.uid == uid && doc == 'preferences';
-        allow create, update: if signedIn() && request.auth.uid == uid && doc == 'preferences'
-          && validPreferences(request.resource.data);
-        allow delete: if signedIn() && request.auth.uid == uid && doc == 'preferences';
+        allow read: if signedIn() && request.auth.uid == uid
+          && doc in ['preferences', 'stacks', 'stack_activity'];
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && validPrivateDoc(doc, request.resource.data);
+        allow delete: if signedIn() && request.auth.uid == uid
+          && doc in ['preferences', 'stacks', 'stack_activity'];
       }
     }
     match /handles/{handle} {
