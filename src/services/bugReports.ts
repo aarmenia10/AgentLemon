@@ -36,6 +36,16 @@ export interface BugReport extends BugReportInput {
 const RATE_WINDOW_MS = 60 * 60 * 1000
 const RATE_LIMIT = 3
 
+export class BugReportRateLimitError extends Error {
+  constructor(signedIn: boolean) {
+    super(
+      signedIn
+        ? 'Too many bug reports were submitted recently. Please try again in about an hour.'
+        : 'Too many reports came in from signed-out visitors in the last hour. Sign in to send yours now, or try again later.',
+    )
+  }
+}
+
 export async function submitBugReport(input: BugReportInput) {
   const { db } = getFirebaseServices()
   const ref = doc(db, 'bug_reports', crypto.randomUUID())
@@ -52,12 +62,7 @@ export async function submitBugReport(input: BugReportInput) {
     const count = !previous || expired ? 1 : Number(previous.count) + 1
     // Signed-out visitors share one pool (rules have no IP to key by), so
     // point them at the way around it.
-    if (count > RATE_LIMIT)
-      throw new Error(
-        input.uid
-          ? 'Too many bug reports were submitted recently. Please try again in about an hour.'
-          : 'Too many reports came in from signed-out visitors in the last hour. Sign in to send yours now, or try again later.',
-      )
+    if (count > RATE_LIMIT) throw new BugReportRateLimitError(!!input.uid)
 
     transaction.set(ref, {
       ...input,
