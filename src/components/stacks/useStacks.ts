@@ -29,6 +29,7 @@ import {
 } from '@/services/stackStore'
 import {
   createStackWriteQueue,
+  describeStackLoadError,
   isStale,
   liveStatus,
   retryDelay,
@@ -222,7 +223,8 @@ export function useStacks() {
       setItems(loaded)
       setItemsReady(true)
     } catch (failure) {
-      if (loadRequest.current === request) setItemsError(message(failure))
+      if (loadRequest.current === request)
+        setItemsError(describeStackLoadError(failure))
     }
   }, [])
   useEffect(() => {
@@ -268,7 +270,7 @@ export function useStacks() {
       if (cancelled) return
       window.clearTimeout(firstSnapshotTimer)
       setConnection('offline')
-      setListenError(message(failure))
+      setListenError(describeStackLoadError(failure))
       retryTimer = window.setTimeout(
         () => setRetry((count) => count + 1),
         retryDelay(failures.current++),

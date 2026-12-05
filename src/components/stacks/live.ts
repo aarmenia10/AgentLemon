@@ -3,6 +3,17 @@
  * Firebase, so tests import it.
  */
 
+import { describeServiceError } from '@/lib/studioErrors'
+
+/** Keep SDK diagnostics out of the page while preserving stack-specific messages. */
+export function describeStackLoadError(error: unknown): string {
+  if (error && typeof error === 'object' && 'code' in error)
+    return describeServiceError(error, 'list')
+  return error instanceof Error
+    ? error.message
+    : 'Your stacks could not be read.'
+}
+
 /** What the listener is doing right now. */
 export type Connection = 'connecting' | 'live' | 'offline'
 

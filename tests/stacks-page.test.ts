@@ -309,6 +309,23 @@ test('the pre-paint script paints /stacks dark only from the map cache', () => {
   assert.doesNotMatch(html, /setItem/)
 })
 
+test('a failed stack load replaces SDK diagnostics with useful feedback', async () => {
+  const { describeStackLoadError } =
+    await import('../src/components/stacks/live')
+  const offline = Object.assign(
+    new Error('Failed to get documents from server.'),
+    { code: 'unavailable' },
+  )
+  assert.equal(
+    describeStackLoadError(offline),
+    'Could not reach the server. Check your connection and try again.',
+  )
+  assert.equal(
+    describeStackLoadError(new Error('Your stacks could not be read.')),
+    'Your stacks could not be read.',
+  )
+})
+
 test('optimistic stack writes wait for a failed earlier write to roll back', async () => {
   const { createStackWriteQueue } =
     await import('../src/components/stacks/live')
