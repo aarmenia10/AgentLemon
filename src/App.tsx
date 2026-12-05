@@ -2,6 +2,7 @@ import { lazy, Suspense, useLayoutEffect, type ComponentType } from 'react'
 import { PageHold } from './components/PageShell'
 import { TopNav } from './components/TopNav'
 import { cn, GitHubIcon } from './components/ui'
+import { BugReportFooterLink } from './components/bugReports/BugReportFooterLink'
 import { HomePage } from './pages/HomePage'
 import { Link, useRoute } from './router/Router'
 import { legacyRedirect, type RouteName } from './router/routes'
@@ -28,6 +29,8 @@ const PAGES: Record<Exclude<RouteName, 'home'>, ComponentType> = {
   'skill-upload': lazy(() => import('./pages/SkillUploadPage')),
   skill: lazy(() => import('./pages/SkillPage')),
   'demo-requests': lazy(() => import('./pages/DemoRequestsPage')),
+  'bug-report': lazy(() => import('./pages/BugReportPage')),
+  'bug-reports': lazy(() => import('./pages/BugReportsPage')),
   enterprise: lazy(() => import('./pages/EnterprisePage')),
   suggestions: lazy(() => import('./pages/SuggestionsPage')),
   academy: lazy(() => import('./pages/AcademyPage')),
@@ -74,6 +77,7 @@ export default function App() {
           <Link to="/about" className="rounded-full hover:text-fg">
             About AgentLemon
           </Link>
+          <BugReportFooterLink />
           <a
             href="https://github.com/aarmenia10/AgentLemon"
             target="_blank"
