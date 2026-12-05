@@ -9,10 +9,20 @@ import {
   type NotPackagedEntry,
 } from './notPackaged'
 
+// Only places that belong to one person count: home folders, a user's drive
+// letter path, network shares, file URLs, and named personal folders or
+// projects. System paths such as /etc, /tmp or C:\Program Files are ordinary
+// instructions, not personal data.
 const localPath =
-  /(?:\bfile:\/\/\/?|\\\\(?=[\w.-]+[\\/][\w.-]+)|\b[A-Z]:[\\/]|(?<![\w:/.])\/(?:Users|home|mnt\/[a-z]|Volumes|private|tmp|var|opt|etc|dev|workspaces|workspace|root|data)\/|~[\\/]|%USERPROFILE%[\\/]|\$(?:HOME|USERPROFILE)[\\/])[^\r\n\x60"'<>|()[\],;]*/gi
+  /(?:\bfile:\/\/\/?|\\\\(?=[\w.-]+[\\/][\w.-]+)|\b[A-Z]:[\\/](?!(?:Program Files(?: \(x86\))?|Windows|ProgramData)(?:[\\/]|\b))|(?<![\w:/.])\/(?:Users|home|mnt\/[a-z]\/Users)\/|~[\\/]|%USERPROFILE%[\\/]|\$(?:HOME|USERPROFILE)[\\/])[^\r\n\x60"'<>|()[\],;]*/gi
 const privateLocation =
   /\bhttps?:\/\/(?:drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/|claude\.ai\/(?:project|projects)\/|chatgpt\.com\/g\/g-p-)[^\s<>\x60"')\]|]+|\b(?:Claude|ChatGPT) Projects?(?:[ \t]+(?:"[^"\r\n]+"|'[^'\r\n]+'|‘[^’\r\n]+’|“[^”\r\n]+”))?|\b(?:OneDrive(?:[ \t]+folder)?|Google Drive[ \t]+folder|my computer|(?:my|your|the)[ \t]+(?:Downloads|Desktop)(?:[ \t]+folder)?|Downloads|Desktop)\b/gi
+// Product and UI words that make "Desktop" or "Downloads" not a folder:
+// "Claude Desktop", "the desktop app", "the Downloads tab".
+const brandBefore =
+  /(?:Claude|ChatGPT|Codex|Copilot|Gemini|Cursor|GitHub|Docker|Slack|Zoom|Teams|Windows|Ubuntu|Remote)[ \t]+$/i
+const notAFolderAfter =
+  /^[ \t]+(?:apps?|tab|tabs|versions?|clients?|applications?|mode|notifications?|editions?|environments?|computers?|screens?|wallpapers?|icons?|shortcuts?|users?|browsers?|layout|view|page|button|menu|settings)\b/i
 const unquotedProject =
   /^([ \t]+(?:[A-Z][\w-]*|\d+)(?:[ \t]+(?:[A-Z][\w-]*|\d+)){0,5})/
 
@@ -56,6 +66,18 @@ export function* personalLocations(text: string): Generator<PersonalLocation> {
   ) {
     for (const found of text.matchAll(privateLocation)) {
       const end = found.index + found[0].length
+      const bare = found[0].replace(/^(?:my|your|the)[ \t]+/i, '')
+      if (/^(?:Downloads|Desktop)$/i.test(bare)) {
+        // A folder name is capitalized; "on desktop and mobile" is not a place.
+        if (bare[0] === bare[0].toLowerCase()) continue
+        if (
+          brandBefore.test(
+            text.slice(Math.max(0, found.index - 20), found.index),
+          )
+        )
+          continue
+        if (notAFolderAfter.test(text.slice(end, end + 40))) continue
+      }
       const suffix = /^(?:Claude|ChatGPT) Projects?$/i.test(found[0])
         ? (unquotedProject.exec(text.slice(end, end + 150))?.[0] ?? '')
         : ''

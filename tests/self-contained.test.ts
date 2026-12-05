@@ -1249,3 +1249,29 @@ test('the checks run in linear time on 200 KiB adversarial text, so a large save
       assert.ok(elapsed < 1000, `${name} took ${elapsed.toFixed(0)} ms`)
     }
 })
+
+test('generic public text is not treated as a personal location', () => {
+  for (const text of [
+    'Works in Claude Desktop and the ChatGPT desktop app.',
+    'Edit /etc/nginx/nginx.conf, then write logs to /var/log/app.',
+    'Write scratch output to /tmp/report.md.',
+    'Install into C:\\Program Files\\Tool or C:\\Windows\\Temp.',
+    'Open the Desktop tab, then the Downloads page.',
+    'Works on desktop and mobile.',
+  ]) {
+    const item = { visibility: 'public', instructions: text }
+    assert.deepEqual(redactLocations(item).removals, [], text)
+    assert.doesNotThrow(() => requireShareable(item), text)
+  }
+  for (const text of [
+    'Save it to your Downloads folder.',
+    'Read /home/riley/notes.md first.',
+    'Read C:\\Users\\Riley\\notes.md first.',
+    'Read D:\\School\\notes.md first.',
+  ])
+    assert.throws(
+      () => requireShareable({ visibility: 'public', instructions: text }),
+      /before sharing/,
+      text,
+    )
+})
