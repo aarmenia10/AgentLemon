@@ -42,7 +42,7 @@ export function liveStatus(
 }
 
 /** JSON with object keys sorted, so two equal documents give one string. */
-export function stableJson(value: unknown): string {
+function stableJson(value: unknown): string {
   return JSON.stringify(value, (_key, inner: unknown) => {
     if (!inner || typeof inner !== 'object' || Array.isArray(inner))
       return inner

@@ -43,7 +43,7 @@ const FALLBACK: Record<AuthAction, string> = {
   load: 'Could not load sign-in. Check your connection and try again.',
 }
 
-export function authErrorCode(error: unknown): string | null {
+function authErrorCode(error: unknown): string | null {
   if (typeof error === 'object' && error !== null && 'code' in error) {
     const { code } = error as { code: unknown }
     if (typeof code === 'string') return code

@@ -66,7 +66,7 @@ export interface RecentMove {
 }
 
 /** Every item the user owns, at most MAX_PLACEMENTS of them. */
-export async function loadOwnItems(): Promise<LoadedItem[]> {
+async function loadOwnItems(): Promise<LoadedItem[]> {
   const [{ listMyAgents }, { listMySkills }, { councilStore }] =
     await Promise.all([
       import('@/services/agents'),
