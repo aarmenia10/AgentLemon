@@ -81,6 +81,8 @@ export async function connectorConsent<T>(
       signal,
     })
     const result = await response.json()
+    if (response.ok && step === 'describe' && !isConsentDetails(result))
+      throw new Error('Could not load the connection request.')
     if (!response.ok)
       throw new Error(
         typeof result?.error === 'string'
@@ -89,10 +91,22 @@ export async function connectorConsent<T>(
       )
     return result as T
   } catch (error) {
-    if (signal.aborted)
+    if (signal.aborted || error instanceof SyntaxError)
       throw new Error('Could not connect to AgentLemon.', { cause: error })
     throw error
   }
+}
+
+function isConsentDetails(value: unknown): value is ConsentDetails {
+  if (!value || typeof value !== 'object') return false
+  const details = value as Partial<ConsentDetails>
+  return (
+    typeof details.host === 'string' &&
+    typeof details.name === 'string' &&
+    typeof details.loopback === 'boolean' &&
+    Array.isArray(details.scopes) &&
+    details.scopes.every((scope) => typeof scope === 'string')
+  )
 }
 
 export function finishConnectorConsent(finish: string) {

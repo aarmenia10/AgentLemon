@@ -40,7 +40,12 @@ for (const [device, engine] of [
         await page.route('**/connect/describe', (route) => {
           assert.equal(route.request().postDataJSON().r, 'next')
           return route.fulfill({
-            json: { host: 'practice.example.test', scopes: [] },
+            json: {
+              host: 'practice.example.test',
+              name: 'Practice client',
+              loopback: false,
+              scopes: [],
+            },
           })
         })
         await page.goto(preview + '/connect')
@@ -49,6 +54,25 @@ for (const [device, engine] of [
           window.location.hash = 'r=next'
         })
         await page.getByText('practice.example.test', { exact: true }).waitFor()
+      },
+    )
+
+    await deviceTest.test(
+      'a malformed consent response shows an error',
+      async (t) => {
+        const context = await browser.newContext(devices[device])
+        t.after(() => context.close())
+        const page = await context.newPage()
+        await page.route('**/connect/describe', (route) =>
+          route.fulfill({ json: { host: 'practice.example.test' } }),
+        )
+        await page.goto(preview + '/connect#r=malformed')
+        const error = page.getByRole('alert')
+        await error.waitFor({ timeout: attemptLimit })
+        assert.match(
+          await error.innerText(),
+          /Could not load the connection request/,
+        )
       },
     )
 
