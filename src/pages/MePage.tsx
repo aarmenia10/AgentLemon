@@ -80,7 +80,14 @@ export default function MePage() {
           My items
         </h1>
         <p className="mt-2 max-w-2xl text-fg-muted">
-          Manage your agents, skills, and councils in one place.
+          Manage your agents, skills, and councils in one place.{' '}
+          <Link
+            to="/stacks"
+            className="font-medium text-accent-fg underline-offset-4 hover:underline"
+          >
+            See which AI covers each one in Stacks
+          </Link>
+          .
         </p>
 
         <nav aria-label="Filter my items" className="mt-6 flex flex-wrap gap-2">

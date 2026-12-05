@@ -785,8 +785,9 @@ function ruleMatches(
 
 /**
  * Where a new item goes. A hand placement always wins. Otherwise rules top to
- * bottom, first match wins; with no matching rule, a stack whose app equals
- * savedFrom (only when savedFrom is not "other"); otherwise [] (Unsorted).
+ * bottom, first match wins; with no matching rule, [] (Unsorted). There is no
+ * hidden "same app" fallback: new documents get an explicit "saved from X"
+ * rule per stack, so turning that rule off really stops auto-fill.
  */
 export function routeNewItem(
   doc: StacksDoc,
@@ -798,10 +799,6 @@ export function routeNewItem(
   for (const rule of doc.rules)
     if (stackById(doc, rule.to) && ruleMatches(rule.when, item, savedFrom))
       return [rule.to]
-  if (savedFrom !== 'other') {
-    const match = doc.stacks.find((stack) => stack.app === savedFrom)
-    if (match) return [match.id]
-  }
   return []
 }
 

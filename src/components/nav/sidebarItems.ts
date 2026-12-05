@@ -2,6 +2,7 @@ import {
   ClipboardCheck,
   FilePlus2,
   LayoutGrid,
+  Orbit,
   Palette,
   Plus,
   Settings,
@@ -54,6 +55,13 @@ export function accountItems(options: {
 }): SidebarItem[] {
   const items: SidebarItem[] = [
     { id: 'me', to: '/me', label: 'My items', icon: LayoutGrid },
+    {
+      id: 'stacks',
+      to: '/stacks',
+      label: 'Stacks',
+      icon: Orbit,
+      routes: ['stacks', 'stack-settings'],
+    },
     {
       id: 'suggestions',
       to: '/suggestions',

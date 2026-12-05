@@ -3,7 +3,6 @@ import {
   Bot,
   GraduationCap,
   Layers,
-  Orbit,
   UsersRound,
   type LucideIcon,
 } from 'lucide-react'
@@ -38,12 +37,6 @@ export const SITE_LINKS: readonly SiteLink[] = [
     label: 'Councils',
     icon: UsersRound,
     routes: ['councils', 'council', 'council-member'],
-  },
-  {
-    to: '/stacks',
-    label: 'Stacks',
-    icon: Orbit,
-    routes: ['stacks', 'stack-settings'],
   },
   {
     to: '/enterprise',

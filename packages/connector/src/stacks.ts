@@ -180,8 +180,23 @@ async function update(
       await db.commit(writes)
       return { written: true, loaded: current }
     } catch (error) {
-      if (!(error instanceof FirestoreError && error.conflict) || attempt === 1)
-        return { written: false, loaded: current }
+      const conflict = error instanceof FirestoreError && error.conflict
+      // The log append can be refused on its own (the rules cap the stored
+      // log at 400 events until a full rewrite trims it). The log is best
+      // effort, so retry the stacks write alone rather than lose the
+      // placement.
+      if (!conflict && write && writes.length > 1) {
+        try {
+          await db.commit([writes[0]])
+          return { written: true, loaded: current }
+        } catch (retry) {
+          if (!(retry instanceof FirestoreError && retry.conflict))
+            return { written: false, loaded: current }
+          if (attempt === 1) return { written: false, loaded: current }
+          continue
+        }
+      }
+      if (!conflict || attempt === 1) return { written: false, loaded: current }
     }
   }
   return { written: false, loaded: null }

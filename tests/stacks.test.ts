@@ -125,7 +125,7 @@ test('stackAppFromHost maps only confirmed hosts', () => {
   assert.equal(stackAppFromHost('evilclaude.ai'), 'other')
 })
 
-test('routing: rules top to bottom, first match wins, then app match, then Unsorted', () => {
+test('routing: rules top to bottom, first match wins, then Unsorted', () => {
   let doc = starter()
   const planning = { kind: 'skill' as const, id: 'p', tags: ['planning'] }
   // Default rule: saved from Claude goes to Claude.
@@ -136,10 +136,10 @@ test('routing: rules top to bottom, first match wins, then app match, then Unsor
   // ...until it is moved to the top.
   doc = moveRule(doc, doc.rules.at(-1)!.id, 0, T, false)
   assert.deepEqual(routeNewItem(doc, planning, 'claude'), ['chatgpt'])
-  // No rule at all: a stack whose app matches.
+  // No rule at all: Unsorted, even when a stack's app matches. Turning off
+  // the "saved from" rule must actually stop auto-fill.
   const bare = { ...doc, rules: [] }
-  assert.deepEqual(routeNewItem(bare, planning, 'chatgpt'), ['chatgpt'])
-  // "other" never matches by app, so it waits in Unsorted.
+  assert.deepEqual(routeNewItem(bare, planning, 'chatgpt'), [])
   assert.deepEqual(routeNewItem(bare, planning, 'other'), [])
   // Kind and capability rules.
   doc = addRule(bare, { kind: 'council' }, 'chatgpt', T)

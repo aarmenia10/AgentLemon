@@ -224,3 +224,35 @@ test('several stacks ask, a failed placement never fails the save, and council m
     'claude',
   ])
 })
+
+test('a full activity log never stops a save from being placed', async () => {
+  const { client, seed, stacks, activity } = setup()
+  const { access_token } = await client.connect()
+  const call = async (name: string, args: object = {}) =>
+    toolBody(await client.send(rpc(name, args), '/account/mcp', access_token))
+  const at = new Date(client.now()).toISOString()
+  seed(createStarterDoc([], at))
+  // The rules refuse a stored log over 400 events, so the append is refused.
+  const activityName = client.projectRoot + 'users/alice/private/stack_activity'
+  const full: StackActivityDoc = {
+    stacks_schema_version: 1,
+    events: Array.from({ length: 400 }, (_, i) => ({
+      at: new Date(Date.parse(at) - (400 - i) * 1000).toISOString(),
+      type: 'load' as const,
+      stack: 'claude',
+      item: `skill:old-${i}` as const,
+    })),
+    updated_at: at,
+  }
+  client.documents.set(activityName, {
+    fields: (encode(full) as { mapValue: { fields: object } }).mapValue.fields,
+    updateTime: 'seed-log',
+  })
+
+  const saved = await call('save_skill', { skill: skill() })
+  assert.equal(saved.saved, true)
+  assert.equal(saved.stack_note, "Saved privately. It's in your Claude stack.")
+  assert.deepEqual(stacks()!.placements['skill:pdf-forms'].stacks, ['claude'])
+  // The log is untouched; get_my_stack's full rewrite trims it later.
+  assert.equal(activity()!.events.length, 400)
+})

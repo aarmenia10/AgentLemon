@@ -43,8 +43,7 @@ The rules check shape and size. The deep check (unknown stack ids, member keys, 
 
 1. A placement with `placed_by: 'user'` already exists: keep it (a hand move beats every rule).
 2. Rules top to bottom; the first match wins. A rule matches on `saved_from`, `tag`, `kind`, or `needs` (a capability the item's app-specific tools require, from `detectAppTools()` in `portability.ts`).
-3. No rule matched: a stack whose `app` equals `savedFrom`, unless `savedFrom` is `other`.
-4. Otherwise `[]`, which is Unsorted.
+3. No rule matched: `[]`, which is Unsorted. There is no hidden "same app" fallback, so turning off a stack's "saved from" rule really stops auto-fill.
 
 A new document starts with one "saved from X -> X stack" rule per stack.
 
