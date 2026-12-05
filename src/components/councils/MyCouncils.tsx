@@ -10,6 +10,8 @@ import {
 } from '@/components/studio/parts'
 import type { CouncilRecord } from '@/types/council'
 
+import { NeedsFilesBadge } from '@/components/me/PublishingReview'
+
 async function page(owner?: string, after?: string) {
   const store = await councilStore()
   return owner ? store.listShared(owner, after) : store.listMine(after)
@@ -133,6 +135,7 @@ export function MyCouncils({
                 Council
               </span>
               <VisibilityLabel visibility={item.visibility} />
+              {!owner && <NeedsFilesBadge item={item} />}
               {item.visibility === 'public' && (
                 <span className="text-sm text-fg-muted">
                   {item.review_status}

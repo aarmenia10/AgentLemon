@@ -22,6 +22,13 @@ import {
   textLink,
 } from '@/components/studio/parts'
 import { checkSelfContained } from '@/lib/selfContained'
+import { usePublishingReview } from '@/components/me/PublishingReview'
+import {
+  formatNotPackaged,
+  NOT_PACKAGED_FILE,
+  parseNotPackaged,
+  skillTable,
+} from '@/lib/notPackaged'
 import { Link, useRoute } from '@/router/Router'
 import { formatBytes, skillRepository } from '@/lib/skillRepository'
 import { SKILL_INSTRUCTIONS_PATH, utf8ByteLength } from '@/lib/skillSchema'
@@ -35,7 +42,7 @@ import {
 } from '@/lib/studioManifest'
 import { getProfile, type UserProfile } from '@/services/profiles'
 import * as skillsApi from '@/services/skills'
-import type { SkillFile, SkillRecord } from '@/types/skill'
+import type { SkillFile, SkillManifest, SkillRecord } from '@/types/skill'
 import { entriesFromDrop, entriesFromFileList } from './filePickers'
 import {
   KindLabel,
@@ -79,6 +86,8 @@ interface UploadNote {
 }
 
 export function SkillUpload({ editId }: { editId: string | null }) {
+  const { reviewBeforeSharing, publishingReview } =
+    usePublishingReview<SkillManifest>()
   const { user, needsEmailVerification } = useAuth()
   const { go } = useRoute()
   const editing = editId !== null
@@ -246,9 +255,69 @@ export function SkillUpload({ editId }: { editId: string | null }) {
     update({ files: draft.files.filter((f) => f.path !== path) })
   }
 
+  async function addMissingFiles(files: FileList) {
+    setReading(true)
+    try {
+      const result = await readUpload(entriesFromFileList(files))
+      setUploadNote({
+        rejected: result.rejected,
+        skipped: result.skipped,
+        refused: result.refused,
+      })
+      if (result.refused || !result.files.length) return
+      const current = draftFiles(draft)
+      const byPath = new Map(
+        current.map((file) => [file.path.toLowerCase(), file]),
+      )
+      const addedNames = new Set<string>()
+      for (const file of result.files) {
+        if (file.kind !== 'reference' || byPath.has(file.path.toLowerCase()))
+          continue
+        byPath.set(file.path.toLowerCase(), file)
+        addedNames.add(
+          file.path.slice(file.path.lastIndexOf('/') + 1).toLowerCase(),
+        )
+      }
+      const table = byPath.get(NOT_PACKAGED_FILE.toLowerCase())
+      if (table) {
+        const parsed = parseNotPackaged({ files: [table] })
+        const remaining = parsed.entries.filter(
+          ({ file_or_context }) =>
+            !addedNames.has(
+              file_or_context
+                .replace(/[\x60"']/g, '')
+                .split(/[\\/]/)
+                .at(-1)!
+                .toLowerCase(),
+            ),
+        )
+        if (
+          !parsed.warnings.length &&
+          remaining.length !== parsed.entries.length
+        ) {
+          const setup = skillTable(table.content).setup
+          if (!remaining.length && !setup)
+            byPath.delete(NOT_PACKAGED_FILE.toLowerCase())
+          else
+            byPath.set(NOT_PACKAGED_FILE.toLowerCase(), {
+              ...table,
+              content:
+                formatNotPackaged(remaining) +
+                (setup ? '\n\n## Setup\n\n' + setup : '') +
+                '\n',
+            })
+        }
+      }
+      setGuided(false)
+      update({ source: 'files', files: [...byPath.values()] })
+    } finally {
+      setReading(false)
+    }
+  }
+
   /* ----- saving ----- */
 
-  async function save() {
+  function save() {
     setShowAll(true)
     setSaveError('')
     setSaved(null)
@@ -261,9 +330,19 @@ export function SkillUpload({ editId }: { editId: string | null }) {
       return
     }
     if (!canSave(check) || needsEmailVerification || !profile) return
+    reviewBeforeSharing(
+      check.manifest,
+      (manifest) => void savePrepared(manifest),
+      {
+        upload: (files) => void addMissingFiles(files),
+      },
+    )
+  }
+
+  async function savePrepared(manifest: SkillManifest) {
     setSaving(true)
     try {
-      const result = await saveSkill(skillsApi, check.manifest, live)
+      const result = await saveSkill(skillsApi, manifest, live)
       if (result.kind === 'created') {
         flash = result.message
         go(`/skills/new?edit=${encodeURIComponent(result.id)}`, {
@@ -276,12 +355,12 @@ export function SkillUpload({ editId }: { editId: string | null }) {
       setSaved(result.message)
       if (
         live?.visibility === 'private' &&
-        check.manifest.visibility === 'private' &&
-        check.manifest.version !== live.version
+        manifest.visibility === 'private' &&
+        manifest.version !== live.version
       ) {
         const oldRef: ItemRef = {
           kind: 'skill',
-          id: check.manifest.id,
+          id: manifest.id,
           version: live.version,
         }
         try {
@@ -292,7 +371,7 @@ export function SkillUpload({ editId }: { editId: string | null }) {
             setCouncilVersionReplacement({
               kind: 'skill',
               id: check.manifest.id,
-              version: check.manifest.version,
+              version: manifest.version,
             })
           }
         } catch (error) {
@@ -760,6 +839,7 @@ export function SkillUpload({ editId }: { editId: string | null }) {
           {saveLabel(draft.visibility, live)}
         </button>
       </Section>
+      {publishingReview}
       {councilVersionUses &&
         councilVersionTarget &&
         councilVersionReplacement && (

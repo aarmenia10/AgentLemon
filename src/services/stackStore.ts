@@ -11,7 +11,9 @@ import {
   deleteDoc,
   doc,
   getDocFromServer,
+  onSnapshot,
   runTransaction,
+  type DocumentSnapshot,
 } from 'firebase/firestore'
 import {
   appendActivity,
@@ -43,6 +45,29 @@ function readActivity(value: unknown): StackActivityDoc | null {
   return { ...result.value, events: result.value.events.slice(-MAX_ACTIVITY) }
 }
 
+function readStacks(snapshot: DocumentSnapshot): StacksDoc | null {
+  if (!snapshot.exists()) return null
+  const result = validateStacksDoc(snapshot.data())
+  if (!result.ok)
+    throw new Error(
+      'Your stacks could not be read. Reload the page, or delete them in Settings to start again.',
+    )
+  return result.value
+}
+
+/** What a stacks listener reports, each time either document changes. */
+export interface StacksSnapshot {
+  /** Null when the document does not exist yet. */
+  doc: StacksDoc | null
+  activity: StackActivityDoc | null
+  /**
+   * True once both documents have come from the server and the client is
+   * still connected. False while Firestore is serving its own cache, which
+   * is what happens when the network drops.
+   */
+  fromServer: boolean
+}
+
 export function createStackStore(db: Firestore, uid: string) {
   const stacksRef = () => doc(db, 'users', uid, 'private', 'stacks')
   const activityRef = () => doc(db, 'users', uid, 'private', 'stack_activity')
@@ -57,19 +82,72 @@ export function createStackStore(db: Firestore, uid: string) {
         getDocFromServer(stacksRef()),
         getDocFromServer(activityRef()),
       ])
-      let parsed: StacksDoc | null = null
-      if (stacks.exists()) {
-        const result = validateStacksDoc(stacks.data())
-        if (!result.ok)
-          throw new Error(
-            'Your stacks could not be read. Reload the page, or delete them in Settings to start again.',
-          )
-        parsed = result.value
-      }
       return {
-        doc: parsed,
+        doc: readStacks(stacks),
         activity: activity.exists() ? readActivity(activity.data()) : null,
       }
+    },
+
+    /**
+     * Listen to both documents. `onChange` runs once both have answered and
+     * again on every change (including the connection dropping or coming
+     * back, through `fromServer`). `onError` runs at most once; the listeners
+     * are gone by then. Returns the function that stops listening.
+     */
+    subscribe(
+      onChange: (snapshot: StacksSnapshot) => void,
+      onError: (error: Error) => void,
+    ): () => void {
+      let stacks: DocumentSnapshot | undefined
+      let activity: DocumentSnapshot | undefined
+      let stopped = false
+      const stops: (() => void)[] = []
+      const stop = () => {
+        stopped = true
+        for (const unsubscribe of stops.splice(0)) unsubscribe()
+      }
+      const fail = (error: unknown) => {
+        if (stopped) return
+        stop()
+        onError(error instanceof Error ? error : new Error(String(error)))
+      }
+      const emit = () => {
+        if (stopped || !stacks || !activity) return
+        let parsed: StacksDoc | null
+        try {
+          parsed = readStacks(stacks)
+        } catch (error) {
+          return fail(error)
+        }
+        onChange({
+          doc: parsed,
+          activity: activity.exists() ? readActivity(activity.data()) : null,
+          fromServer:
+            !stacks.metadata.fromCache && !activity.metadata.fromCache,
+        })
+      }
+      const options = { includeMetadataChanges: true }
+      stops.push(
+        onSnapshot(
+          stacksRef(),
+          options,
+          (snapshot) => {
+            stacks = snapshot
+            emit()
+          },
+          fail,
+        ),
+        onSnapshot(
+          activityRef(),
+          options,
+          (snapshot) => {
+            activity = snapshot
+            emit()
+          },
+          fail,
+        ),
+      )
+      return stop
     },
 
     /** Create the document (first run). Fails if one already exists. */

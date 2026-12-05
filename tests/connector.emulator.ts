@@ -306,15 +306,14 @@ test('real Auth and Firestore REST enforce account isolation, private create-onl
     assert.deepEqual(existing.shared_with, [])
     assert.equal(existing.author.uid, uid)
     assert.ok(!('saved_from_chat' in manifestSchema.strip().parse(existing)))
-    await assert.rejects(
-      toolBody(
-        await call(aliceTokens.access_token, 'save_agent', {
-          manifest: { ...manifest, description: 'Replacement' },
-          save_anyway: true,
-        }),
-      ),
-      /already taken/,
+    const duplicate = await toolBody(
+      await call(aliceTokens.access_token, 'save_agent', {
+        manifest: { ...manifest, description: 'Replacement' },
+        save_anyway: true,
+      }),
     )
+    assert.equal(duplicate.saved, false)
+    assert.equal(duplicate.existing.id, manifest.id)
     assert.deepEqual(
       (await getDoc(doc(aliceDb, 'agents/saved-agent'))).data(),
       existing,
@@ -451,18 +450,15 @@ test('real Auth and Firestore REST enforce account isolation, private create-onl
         council.members[1],
       ],
     }
-    await assert.rejects(
-      toolBody(
-        await call(aliceTokens.access_token, 'save_council', {
-          manifest: overwrite,
-          member_items: [
-            { kind: 'agent', manifest: { ...missing, id: newId } },
-          ],
-          save_anyway: true,
-        }),
-      ),
-      /already in use/,
+    const councilDuplicate = await toolBody(
+      await call(aliceTokens.access_token, 'save_council', {
+        manifest: overwrite,
+        member_items: [{ kind: 'agent', manifest: { ...missing, id: newId } }],
+        save_anyway: true,
+      }),
     )
+    assert.equal(councilDuplicate.saved, false)
+    assert.equal(councilDuplicate.existing.id, overwrite.id)
     assert.equal((await getDoc(doc(aliceDb, 'agents', newId))).exists(), false)
 
     const newMembers = Array.from({ length: 20 }, (_, i) => ({

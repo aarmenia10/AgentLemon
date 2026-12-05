@@ -11,9 +11,12 @@ import {
 import {
   collection,
   doc,
+  type Firestore,
   getDoc,
   getDocs,
   increment,
+  runTransaction,
+  serverTimestamp,
   setDoc,
   updateDoc,
   writeBatch,
@@ -175,3 +178,122 @@ test('real Firestore transactions and rules enforce atomic up votes and per-user
     await env.cleanup()
   }
 })
+
+test('bug report rules allow bounded submissions and keep the inbox admin-only', async () => {
+  const env = await initializeTestEnvironment({
+    projectId: 'demo-agentlemon',
+    firestore: { rules: await readFile('firestore.rules', 'utf8') },
+  })
+  try {
+    await env.clearFirestore()
+    const anonymous = env.unauthenticatedContext().firestore()
+    await assertSucceeds(
+      writeBugReport(anonymous, '00000000-0000-4000-8000-000000000001'),
+    )
+    await assertFails(
+      writeBugReport(anonymous, '00000000-0000-4000-8000-000000000002', {
+        whatHappened: 'x'.repeat(2001),
+      }),
+    )
+    await assertFails(
+      writeBugReport(anonymous, '00000000-0000-4000-8000-000000000003', {
+        unexpected: 'extra field',
+      }),
+    )
+    await assertFails(
+      getDoc(
+        doc(anonymous, 'bug_reports/00000000-0000-4000-8000-000000000001'),
+      ),
+    )
+    const reporter = env.authenticatedContext('reporter').firestore()
+    await assertSucceeds(
+      writeBugReport(
+        reporter,
+        '00000000-0000-4000-8000-000000000005',
+        {},
+        'reporter',
+      ),
+    )
+    await assertFails(
+      writeBugReport(
+        reporter,
+        '00000000-0000-4000-8000-000000000006',
+        { uid: 'another-user' },
+        'reporter',
+      ),
+    )
+
+    await env.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'admins/admin'), {})
+    })
+    const admin = env.authenticatedContext('admin').firestore()
+    const reportPath = 'bug_reports/00000000-0000-4000-8000-000000000001'
+    await assertSucceeds(getDoc(doc(admin, reportPath)))
+    await assertSucceeds(getDocs(collection(admin, 'bug_reports')))
+    await assertSucceeds(
+      updateDoc(doc(admin, reportPath), {
+        status: 'seen',
+        updatedAt: serverTimestamp(),
+      }),
+    )
+    const nonAdmin = env.authenticatedContext('member').firestore()
+    await assertFails(
+      updateDoc(doc(nonAdmin, reportPath), {
+        status: 'fixed',
+        updatedAt: serverTimestamp(),
+      }),
+    )
+
+    await env.clearFirestore()
+    for (let index = 1; index <= 3; index++)
+      await assertSucceeds(
+        writeBugReport(
+          anonymous,
+          `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+        ),
+      )
+    await assertFails(
+      writeBugReport(anonymous, '00000000-0000-4000-8000-000000000004'),
+    )
+  } finally {
+    await env.cleanup()
+  }
+})
+
+async function writeBugReport(
+  db: Firestore,
+  id: string,
+  override: Record<string, unknown> = {},
+  key = 'anonymous',
+) {
+  const rateRef = doc(db, 'bug_report_rate_limits', key)
+  const reportRef = doc(db, 'bug_reports', id)
+  await runTransaction(db, async (transaction) => {
+    const snapshot = await transaction.get(rateRef)
+    const previous = snapshot.data()
+    const expired =
+      typeof previous?.windowStartedAt?.toMillis === 'function' &&
+      previous.windowStartedAt.toMillis() <= Date.now() - 60 * 60 * 1000
+    transaction.set(reportRef, {
+      whatHappened: 'The page did not load correctly.',
+      whatExpected: '',
+      contactEmail: '',
+      pagePath: '/agents',
+      userAgent: 'Emulator browser',
+      screenSize: '1280 x 800',
+      theme: 'light',
+      buildId: '',
+      createdAt: serverTimestamp(),
+      status: 'new',
+      ...(key === 'anonymous' ? {} : { uid: key }),
+      ...override,
+    })
+    transaction.set(rateRef, {
+      userKey: key,
+      windowStartedAt:
+        !previous || expired ? serverTimestamp() : previous.windowStartedAt,
+      count: !previous || expired ? 1 : previous.count + 1,
+      lastReportId: id,
+    })
+  })
+}

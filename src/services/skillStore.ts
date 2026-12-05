@@ -24,6 +24,7 @@ import { validateSkillRecord } from '../lib/skillSchema'
 import { lintSkill } from '../lib/safetyLinter'
 import type { Page } from './profiles'
 import { compareVersions } from '../lib/semver'
+import { requireShareable, reviewedVisibility } from '../lib/publishingPrivacy'
 import { markExportChange } from './firestore'
 
 type ReviewStatus = SkillRecord['review_status']
@@ -34,6 +35,7 @@ export interface SkillStore {
   setSkillVisibility(
     id: string,
     visibility: SkillManifest['visibility'],
+    reviewed?: SkillRecord,
   ): Promise<void>
   deleteSkill(id: string): Promise<void>
   getSkillRecord(id: string): Promise<SkillRecord | null>
@@ -74,6 +76,7 @@ function checked(value: unknown, id: string): SkillRecord {
   return result.value
 }
 function checkSharing(record: SkillRecord) {
+  requireShareable(record)
   if (
     record.visibility !== 'private' &&
     lintSkill(record).findings.some((f) => f.severity === 'block')
@@ -189,7 +192,9 @@ export function createSkillStore(db: Firestore, uid: string): SkillStore {
           content
             ? next
             : {
-                ...current,
+                ...changed,
+                author: current.author,
+                stats: current.stats,
                 visibility: changed.visibility,
                 review_status: 'pending',
               },
@@ -248,8 +253,11 @@ export function createSkillStore(db: Firestore, uid: string): SkillStore {
     async setSkillVisibility(
       id: string,
       visibility: SkillManifest['visibility'],
+      reviewed?: SkillRecord,
     ): Promise<void> {
-      await write(id, (current) => ({ ...current, visibility }))
+      await write(id, (current) =>
+        reviewedVisibility(current, visibility, reviewed),
+      )
     },
     async deleteSkill(id: string): Promise<void> {
       await runTransaction(db, async (tx) => {
@@ -312,12 +320,14 @@ export function createSkillStore(db: Firestore, uid: string): SkillStore {
       await approval(async (tx, create) => {
         const live = await tx.get(ref(id))
         if (!live.exists()) throw new Error('Skill does not exist')
-        if (status === 'approved')
+        if (status === 'approved') {
+          requireShareable(checked(live.data(), id))
           snapshot(
             tx,
             checked({ ...live.data(), review_status: status }, id),
             create,
           )
+        }
         tx.update(ref(id), { review_status: status })
         if (
           live.get('visibility') === 'public' &&
@@ -404,6 +414,7 @@ export function createSkillStore(db: Firestore, uid: string): SkillStore {
             }),
           },
         }
+        requireShareable(next)
         snapshot(tx, next, create)
         tx.set(ref(id), next)
         markExportChange(tx, db, 'skills', id)

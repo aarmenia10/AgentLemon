@@ -1,4 +1,8 @@
 import {
+  requireShareable as requirePublicSafeText,
+  reviewedVisibility,
+} from '../lib/publishingPrivacy'
+import {
   collection,
   deleteDoc,
   doc,
@@ -155,6 +159,7 @@ function checked(value: unknown, id: string) {
 }
 function requireShareable(council: CouncilRecord) {
   if (council.visibility === 'private') return
+  requirePublicSafeText(council)
   const blocks = lintCouncil(council).findings.filter(
     ({ severity }) => severity === 'block',
   )
@@ -268,6 +273,7 @@ export function createCouncilStore(db: Firestore, uid: string) {
   async function write(
     id: string,
     input: CouncilInput | CouncilRecord['visibility'],
+    reviewed?: CouncilRecord,
   ) {
     const current = await read(liveSource, id)
     if (!current || current.owner_uid !== uid)
@@ -277,7 +283,9 @@ export function createCouncilStore(db: Firestore, uid: string) {
     const pending = checked(
       {
         ...current,
-        ...(content ? input : { visibility }),
+        ...(content
+          ? input
+          : reviewedVisibility(current, visibility, reviewed)),
         id,
         owner_uid: uid,
         author: current.author,
@@ -447,8 +455,11 @@ export function createCouncilStore(db: Firestore, uid: string) {
       return value.id
     },
     update: (input: CouncilInput) => write(input.id, input),
-    setVisibility: (id: string, visibility: CouncilRecord['visibility']) =>
-      write(id, visibility),
+    setVisibility: (
+      id: string,
+      visibility: CouncilRecord['visibility'],
+      reviewed?: CouncilRecord,
+    ) => write(id, visibility, reviewed),
     async delete(id: string) {
       await runTransaction(db, async (tx) => {
         const target = ref(liveSource, id)

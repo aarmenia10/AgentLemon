@@ -45,7 +45,7 @@ import {
   type OwnItem,
 } from './stacks'
 import {
-  checkSelfContained,
+  assessReadiness,
   type SelfContainedWarning,
 } from '../../../src/lib/selfContained'
 
@@ -74,12 +74,14 @@ const skillInput = skillManifestSchema.partial({
   stats: true,
 })
 const save_anyway = z.boolean().optional()
+const as_new_version = z.boolean().optional()
 const memberAgentArgs = z.strictObject({ manifest: agentInput })
 const memberSkillArgs = z.strictObject({ skill: skillInput })
-const saveAgentArgs = memberAgentArgs.extend({ save_anyway })
-const saveSkillArgs = memberSkillArgs.extend({ save_anyway })
+const saveAgentArgs = memberAgentArgs.extend({ save_anyway, as_new_version })
+const saveSkillArgs = memberSkillArgs.extend({ save_anyway, as_new_version })
 const saveCouncilArgs = z.strictObject({
   save_anyway,
+  as_new_version,
   manifest: councilManifestSchema
     .omit({ origin_app: true })
     .partial({ author: true, visibility: true, stats: true }),
@@ -141,7 +143,7 @@ function tool(
 }
 
 const saveDescription =
-  'Call only when the user asks to save or export. That request is confirmation. Include the full item and every file it uses as text. AgentLemon checks before saving. If it returns saved: false, fix the warnings yourself and call again. Use save_anyway: true only for gaps you cannot fix. After saving, say in a sentence or two what was saved and whether it is ready for other AIs. Saving creates a new private item and cannot replace an existing one.'
+  'The user’s save request is confirmation. First call list_my_items and compare names and descriptions as well as IDs. Ask whether to update or keep both when an item already exists. Copy files exactly and declare anything you cannot reach in NOT-PACKAGED.md or the Not packaged instructions section. Save privately and tell the user how to supply declared needs later. The site handles edits and publishing.'
 export const accountTools = [
   tool(
     'account_status',
@@ -271,6 +273,7 @@ async function listItems(input: unknown, { db, access }: Context) {
       kind: typeof itemKind
       visibility?: unknown
     }
+    base.origin_app ??= null
     if (base.visibility === 'private') {
       const rest = { ...base }
       delete (rest as Record<string, unknown>).review_status
@@ -330,6 +333,7 @@ async function getItem(input: unknown, context: Context) {
       kind,
       council,
       review_status,
+      ...readinessForRead(council, parsed.value.owner_uid === access.uid),
       portability: createPortabilityBlock(
         council.instructions,
         council.origin_app as OriginApp | undefined,
@@ -395,6 +399,7 @@ async function getItem(input: unknown, context: Context) {
         agent: item,
         blueprint: renderBlueprint(item),
         ...reviewField,
+        ...readinessForRead(item, owned),
         portability,
       })
     : jsonResult({
@@ -402,8 +407,23 @@ async function getItem(input: unknown, context: Context) {
         kind,
         skill: item,
         ...reviewField,
+        ...readinessForRead(item, owned),
         portability,
       })
+}
+
+function readinessForRead(item: unknown, owned: boolean) {
+  const readiness = assessReadiness(item, undefined, { phase: 'read' })
+  return {
+    ready_for_other_ais: readiness.ready_for_other_ais,
+    ready_to_publish: readiness.ready_to_publish,
+    needs_from_user: owned
+      ? readiness.needs_from_user
+      : readiness.needs_from_user.map((entry) => ({
+          ...entry,
+          where_it_lives: '',
+        })),
+  }
 }
 
 export function prepareChatSave(
@@ -451,7 +471,7 @@ export function prepareChatSave(
       findings: skipLint ? null : lintManifest(manifest).findings,
       saveAnyway: args.save_anyway,
       // Unlike the linter, always run, whatever the size (R4).
-      warnings: checkSelfContained(manifest, 'agent'),
+      ...assessReadiness(manifest, 'agent'),
     }
   }
   const validated = validateSkillManifest(normalized)
@@ -465,33 +485,85 @@ export function prepareChatSave(
     record: { ...validated.value, ...metadata },
     findings: skipLint ? null : lintSkill(validated.value).findings,
     saveAnyway: args.save_anyway,
-    warnings: checkSelfContained(validated.value, 'skill'),
+    ...assessReadiness(validated.value, 'skill'),
   }
 }
 
 const WARNINGS_NEXT_STEP =
-  'Fix these warnings yourself using the files and context in this chat. Read every file the item mentions and include it as a text reference file for skills, or put the needed text in agent or council instructions. For a .docx or PDF, write a Markdown description of its layout and include a short example excerpt. Replace phrases like "this project" with the actual content. Describe what each tool does and give a fallback. Ask the user only for facts you cannot find, such as a web address. Call the same tool again with the corrected item and the same ID. If a gap truly cannot be fixed, call again with save_anyway: true and tell the user in one sentence what is still missing.'
+  'Fix these warnings yourself using the available files and context. Re-copy damaged text exactly. Add unreachable files and context to the Not packaged table, with their exact locations, and keep the source text as written. Retry with the same ID. Use save_anyway: true to save privately with any remaining warnings and tell the user what is still missing.'
 
 type ExportWarning = SelfContainedWarning & { item?: string }
 
-function needsRevision(warnings: ExportWarning[]) {
+type Readiness = Omit<ReturnType<typeof assessReadiness>, 'warnings'>
+
+function needsRevision(warnings: ExportWarning[], readiness: Readiness) {
   return jsonResult({
     saved: false,
+    ...readiness,
     self_contained_warnings: warnings,
     next_step: WARNINGS_NEXT_STEP,
   })
 }
 
-function savedStatus(warnings: ExportWarning[], nextStep: string) {
+function savedStatus(
+  warnings: ExportWarning[],
+  readiness: Readiness,
+  nextStep: string,
+) {
   return {
     saved: true,
-    ready_for_other_ais: warnings.length === 0,
+    ...readiness,
     self_contained_warnings: warnings,
     next_step: warnings.length
       ? `Tell the user in one sentence what is still missing. ${nextStep}`
-      : nextStep,
+      : readiness.needs_from_user.length
+        ? 'Tell the user in one sentence what they can supply in a later edit from My items. ' +
+          nextStep
+        : nextStep,
   }
 }
+
+async function existingItem(
+  { db, access }: Context,
+  path: string,
+  asNewVersion?: boolean,
+) {
+  const doc = await db
+    .getFields(path, [
+      'owner_uid',
+      'id',
+      'version',
+      'origin_app',
+      'stats.updated_at',
+      'name',
+    ])
+    .catch((error: unknown) => {
+      if (error instanceof FirestoreError && error.status === 403) return null
+      throw error
+    })
+  const fields = doc?.fields
+  if (!fields || fields.owner_uid !== access.uid) return null
+  return jsonResult({
+    saved: false,
+    existing: {
+      id: fields.id,
+      version: fields.version,
+      origin_app: fields.origin_app ?? null,
+      updated_at:
+        (fields.stats as { updated_at?: string } | undefined)?.updated_at ??
+        null,
+      name: fields.name,
+    },
+    next_step: asNewVersion
+      ? 'Open this item in My items to edit it. Private version history is unavailable, and public edits require review on the site.'
+      : 'Update your existing ' +
+        fields.name +
+        ' as a new version, or keep both?',
+  })
+}
+
+const unavailableSave = () =>
+  new Error('This ID cannot be saved. Check your own IDs with list_my_items.')
 
 async function saveItem(
   kind: 'agent' | 'skill',
@@ -509,22 +581,26 @@ async function saveItem(
       `Choose your username at ${SITE_ORIGIN}/settings before saving items.`,
     )
   const originApp = clientOriginApp(context.grant?.app)
-  const { record, findings, warnings, saveAnyway } = prepareChatSave(
-    kind,
-    input,
-    access.uid,
-    person,
-    context.now(),
-    originApp,
-  )
-  if (warnings.length && saveAnyway !== true) return needsRevision(warnings)
+  const { record, findings, warnings, saveAnyway, ...readiness } =
+    prepareChatSave(kind, input, access.uid, person, context.now(), originApp)
+  const path = itemCollection(kind) + '/' + record.id
+  const { as_new_version: asNewVersion } = z
+    .object({ as_new_version })
+    .parse(input)
+  if (asNewVersion || (warnings.length && saveAnyway !== true)) {
+    const duplicate = await existingItem(context, path, asNewVersion)
+    if (duplicate) return duplicate
+    if (asNewVersion) throw unavailableSave()
+    return needsRevision(warnings, readiness)
+  }
   try {
-    await db.put(`${itemCollection(kind)}/${record.id}`, record)
+    await db.put(path, record)
   } catch (error) {
-    if (error instanceof FirestoreError && error.conflict)
-      throw new Error('This ID is already taken. Choose a new item ID.', {
-        cause: error,
-      })
+    if (error instanceof FirestoreError && error.conflict) {
+      const duplicate = await existingItem(context, path)
+      if (duplicate) return duplicate
+      throw unavailableSave()
+    }
     throw error
   }
   const placed = await placeSavedItems(context, [
@@ -548,6 +624,7 @@ async function saveItem(
     }),
     ...savedStatus(
       warnings,
+      readiness,
       'To make this item public, open My items and submit it for review.',
     ),
   })
@@ -573,6 +650,7 @@ async function saveCouncil(input: unknown, context: Context) {
     manifest,
     member_items = [],
     save_anyway,
+    as_new_version: asNewVersion,
   } = saveCouncilArgs.parse(input)
   const time = context.now()
   const origin = clientOriginApp(context.grant?.app)
@@ -598,6 +676,10 @@ async function saveCouncil(input: unknown, context: Context) {
         .join(', '),
     )
   const council = result.value
+  const path = 'councils/' + council.id
+  const duplicate = await existingItem(context, path, asNewVersion)
+  if (duplicate) return duplicate
+  if (asNewVersion) throw unavailableSave()
   const pins = new Set(council.members.map(({ ref }) => formatItemRef(ref)))
   const supplied = new Map<string, (typeof member_items)[number]>()
   for (const { kind, ...input } of member_items) {
@@ -608,20 +690,29 @@ async function saveCouncil(input: unknown, context: Context) {
     supplied.set(ref, { kind, ...input } as (typeof member_items)[number])
   }
   // Always check the council and every supplied member, even for existing pins.
-  const warnings = checkSelfContained(council, 'council').map((warning) => ({
+  const { warnings: councilWarnings, ...readiness } = assessReadiness(
+    council,
+    'council',
+  )
+  const warnings = councilWarnings.map((warning) => ({
     item: formatCouncilItem(council.id, council.version),
     ...warning,
   }))
   for (const [ref, payload] of supplied) {
     const item = 'manifest' in payload ? payload.manifest : payload.skill
+    const member = assessReadiness(item, payload.kind)
+    readiness.needs_from_user.push(...member.needs_from_user)
+    readiness.ready_to_publish &&= member.ready_to_publish
     warnings.push(
-      ...checkSelfContained(item, payload.kind).map((warning) => ({
+      ...member.warnings.map((warning) => ({
         item: ref,
         ...warning,
       })),
     )
   }
-  if (warnings.length && save_anyway !== true) return needsRevision(warnings)
+  readiness.ready_for_other_ais = warnings.length === 0
+  if (warnings.length && save_anyway !== true)
+    return needsRevision(warnings, readiness)
 
   const prepare = async ({ kind, id, version }: ItemRef) => {
     const path = itemCollection(kind) + '/' + id
@@ -641,7 +732,7 @@ async function saveCouncil(input: unknown, context: Context) {
     )
       return
     const pin = formatItemRef({ kind, id, version })
-    if (existing)
+    if (existing?.fields.owner_uid === access.uid)
       throw new Error(
         'The exact version is unavailable and the ID is already in use: ' + pin,
       )
@@ -707,11 +798,11 @@ async function saveCouncil(input: unknown, context: Context) {
       { path: 'councils/' + council.id, fields: council },
     ])
   } catch (error) {
-    if (error instanceof FirestoreError && error.conflict)
-      throw new Error(
-        'A council or missing member ID is already in use. Refresh the exact pins and retry.',
-        { cause: error },
-      )
+    if (error instanceof FirestoreError && error.conflict) {
+      const raced = await existingItem(context, path)
+      if (raced) return raced
+      throw unavailableSave()
+    }
     throw error
   }
   const placed = await placeSavedItems(context, [
@@ -746,6 +837,7 @@ async function saveCouncil(input: unknown, context: Context) {
     }),
     ...savedStatus(
       warnings,
+      readiness,
       'Editing or deleting a private member later can break this council, because private items keep only their current version. To share the council, open My items and choose its visibility.',
     ),
   })

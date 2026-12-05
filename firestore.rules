@@ -952,6 +952,118 @@ service cloud.firestore {
         && (!d.keys().hasAny(['status']) || d.status in ['New', 'Contacted', 'Demo Scheduled', 'Completed', 'Archived'])
         && (!d.keys().hasAny(['notes']) || (d.notes is string && d.notes.size() <= 10000));
     }
+    function bugReportRateLimitPath(key) {
+      return /databases/$(database)/documents/bug_report_rate_limits/$(key);
+    }
+    function bugReportPath(id) {
+      return /databases/$(database)/documents/bug_reports/$(id);
+    }
+    function validBugReportFields(d) {
+      return d.keys().hasAll([
+          'whatHappened', 'whatExpected', 'contactEmail', 'pagePath',
+          'userAgent', 'screenSize', 'theme', 'buildId', 'createdAt', 'status'
+        ])
+        && d.keys().hasOnly([
+          'whatHappened', 'whatExpected', 'contactEmail', 'pagePath',
+          'userAgent', 'screenSize', 'theme', 'buildId', 'createdAt', 'status', 'uid'
+        ])
+        && d.whatHappened is string && d.whatHappened.size() >= 10
+        && d.whatHappened.size() <= 2000
+        && d.whatHappened.matches('[\\s\\S]*[^\\s][\\s\\S]*')
+        && d.whatExpected is string && d.whatExpected.size() <= 1000
+        && d.contactEmail is string && d.contactEmail.size() <= 254
+        && (d.contactEmail == '' || d.contactEmail.matches('^[^\\s@,;<>]+@[^\\s@,;<>]+[.][a-zA-Z]{2,}$'))
+        && d.pagePath is string && d.pagePath.size() > 0 && d.pagePath.size() <= 2048
+        && d.pagePath.matches('^/[^\\r\\n]*$')
+        && d.userAgent is string && d.userAgent.size() <= 1000
+        && d.screenSize is string && d.screenSize.size() > 0 && d.screenSize.size() <= 50
+        && d.theme is string && d.theme in ['light', 'dark']
+        && d.buildId is string && d.buildId.size() <= 100
+        && d.status is string && d.status == 'new'
+        && d.createdAt is timestamp && d.createdAt == request.time;
+    }
+    function bugReportHasPrincipal(report, key) {
+      return signedIn()
+        ? report.keys().hasAny(['uid']) && report.uid is string
+          && report.uid == request.auth.uid && key == request.auth.uid
+        : !report.keys().hasAny(['uid']) && key == 'anonymous';
+    }
+    function validBugReportRate(id, key) {
+      let path = bugReportRateLimitPath(key);
+      let d = getAfter(path).data;
+      return d.keys().hasAll(['userKey', 'windowStartedAt', 'count', 'lastReportId'])
+        && d.keys().hasOnly(['userKey', 'windowStartedAt', 'count', 'lastReportId'])
+        && d.userKey is string && d.userKey == key
+        && d.windowStartedAt is timestamp
+        && d.count is int && d.count > 0 && d.count <= 3
+        && d.lastReportId is string && d.lastReportId == id
+        && (exists(path)
+          ? (get(path).data.windowStartedAt > request.time - duration.value(1, 'h')
+            ? d.windowStartedAt == get(path).data.windowStartedAt
+              && d.count == get(path).data.count + 1
+            : d.windowStartedAt == request.time && d.count == 1)
+          : d.windowStartedAt == request.time && d.count == 1);
+    }
+    function validBugReportCreate(id) {
+      let d = request.resource.data;
+      let key = signedIn() ? request.auth.uid : 'anonymous';
+      return id.matches('^[a-f0-9-]{36}$')
+        && validBugReportFields(d)
+        && bugReportHasPrincipal(d, key)
+        && validBugReportRate(id, key);
+    }
+    function validBugRateLimitCreate(id) {
+      let key = signedIn() ? request.auth.uid : 'anonymous';
+      let d = request.resource.data;
+      let reportPath = bugReportPath(d.lastReportId);
+      return id == key
+        && d.keys().hasAll(['userKey', 'windowStartedAt', 'count', 'lastReportId'])
+        && d.keys().hasOnly(['userKey', 'windowStartedAt', 'count', 'lastReportId'])
+        && d.userKey is string && d.userKey == key
+        && d.windowStartedAt is timestamp && d.windowStartedAt == request.time
+        && d.count == 1 && d.lastReportId is string
+        && existsAfter(reportPath)
+        && getAfter(reportPath).data.createdAt == request.time
+        && bugReportHasPrincipal(getAfter(reportPath).data, key);
+    }
+    function validBugRateLimitUpdate(id) {
+      let key = signedIn() ? request.auth.uid : 'anonymous';
+      let d = request.resource.data;
+      let reportPath = bugReportPath(d.lastReportId);
+      return id == key
+        && d.keys().hasAll(['userKey', 'windowStartedAt', 'count', 'lastReportId'])
+        && d.keys().hasOnly(['userKey', 'windowStartedAt', 'count', 'lastReportId'])
+        && d.userKey is string && d.userKey == key
+        && d.windowStartedAt is timestamp
+        && d.count is int && d.count > 0 && d.count <= 3
+        && d.lastReportId is string
+        && existsAfter(reportPath)
+        && getAfter(reportPath).data.createdAt == request.time
+        && bugReportHasPrincipal(getAfter(reportPath).data, key)
+        && (resource.data.windowStartedAt > request.time - duration.value(1, 'h')
+          ? d.windowStartedAt == resource.data.windowStartedAt
+            && d.count == resource.data.count + 1
+          : d.windowStartedAt == request.time && d.count == 1);
+    }
+    function validBugReportUpdate() {
+      let d = request.resource.data;
+      return d.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && d.diff(resource.data).affectedKeys().hasAny(['status'])
+        && d.status is string && d.status in ['new', 'seen', 'fixed', 'wontfix']
+        && d.updatedAt is timestamp && d.updatedAt == request.time;
+    }
+    match /bug_reports/{id} {
+      allow create: if validBugReportCreate(id);
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin() && validBugReportUpdate();
+    }
+    match /bug_report_rate_limits/{id} {
+      allow get: if (signedIn() && request.auth.uid == id)
+        || (!signedIn() && id == 'anonymous');
+      allow list, delete: if false;
+      allow create: if validBugRateLimitCreate(id);
+      allow update: if validBugRateLimitUpdate(id);
+    }
     match /enterprise_demo_inbox/{id} {
       allow create: if validInquiryCreate(id);
       allow read, delete: if demoFounder();

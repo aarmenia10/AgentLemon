@@ -2,9 +2,11 @@ import { lazy, Suspense, useLayoutEffect, type ComponentType } from 'react'
 import { PageHold } from './components/PageShell'
 import { TopNav } from './components/TopNav'
 import { cn, GitHubIcon } from './components/ui'
+import { BugReportFooterLink } from './components/bugReports/BugReportFooterLink'
 import { HomePage } from './pages/HomePage'
 import { Link, useRoute } from './router/Router'
 import { legacyRedirect, type RouteName } from './router/routes'
+import { useTheme } from './theme/ThemeProvider'
 
 // Every page but the home page is its own chunk. None of them, and nothing
 // that reaches Firebase, is in the startup bundle (tests/auth-ui.test.ts).
@@ -28,6 +30,8 @@ const PAGES: Record<Exclude<RouteName, 'home'>, ComponentType> = {
   'skill-upload': lazy(() => import('./pages/SkillUploadPage')),
   skill: lazy(() => import('./pages/SkillPage')),
   'demo-requests': lazy(() => import('./pages/DemoRequestsPage')),
+  'bug-report': lazy(() => import('./pages/BugReportPage')),
+  'bug-reports': lazy(() => import('./pages/BugReportsPage')),
   enterprise: lazy(() => import('./pages/EnterprisePage')),
   suggestions: lazy(() => import('./pages/SuggestionsPage')),
   academy: lazy(() => import('./pages/AcademyPage')),
@@ -47,6 +51,13 @@ export default function App() {
   useLayoutEffect(() => {
     if (redirect) go(redirect, { replace: true })
   }, [redirect, go])
+
+  // The pre-paint script paints /stacks dark when the map was last shown
+  // there. Anywhere else, hand the colors straight back to the saved choice.
+  const { releasePrePaint } = useTheme()
+  useLayoutEffect(() => {
+    if (route.name !== 'stacks') releasePrePaint()
+  }, [route.name, releasePrePaint])
 
   const Page = route.name === 'home' ? null : PAGES[route.name]
 
@@ -74,6 +85,7 @@ export default function App() {
           <Link to="/about" className="rounded-full hover:text-fg">
             About AgentLemon
           </Link>
+          <BugReportFooterLink />
           <a
             href="https://github.com/aarmenia10/AgentLemon"
             target="_blank"

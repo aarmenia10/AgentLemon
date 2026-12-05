@@ -24,6 +24,7 @@ import { agentIdSchema, validateAgentRecord } from '../lib/validateManifest'
 import type { Page } from './profiles'
 import type { ReviewStatus } from './agents'
 import { compareVersions } from '../lib/semver'
+import { requireShareable, reviewedVisibility } from '../lib/publishingPrivacy'
 import { markExportChange } from './firestore'
 
 export function createAgentStore(db: Firestore, uid: string) {
@@ -62,7 +63,7 @@ export function createAgentStore(db: Firestore, uid: string) {
     identity: { handle: string; display_name: string },
     previous?: AgentRecord,
   ): AgentRecord {
-    return validateAgentRecord({
+    const next = validateAgentRecord({
       ...manifest,
       author: {
         uid,
@@ -81,6 +82,8 @@ export function createAgentStore(db: Firestore, uid: string) {
         updated_at: new Date().toISOString(),
       },
     })
+    requireShareable(next)
+    return next
   }
   async function write(
     id: string,
@@ -125,7 +128,9 @@ export function createAgentStore(db: Firestore, uid: string) {
           content
             ? next
             : {
-                ...current,
+                ...changed,
+                author: current.author,
+                stats: current.stats,
                 visibility: changed.visibility,
                 review_status: 'pending',
               },
@@ -184,8 +189,11 @@ export function createAgentStore(db: Firestore, uid: string) {
     async setAgentVisibility(
       id: string,
       visibility: AgentManifest['visibility'],
+      reviewed?: AgentRecord,
     ): Promise<void> {
-      await write(id, (current) => ({ ...current, visibility }))
+      await write(id, (current) =>
+        reviewedVisibility(current, visibility, reviewed),
+      )
     },
     async deleteAgent(id: string): Promise<void> {
       await runTransaction(db, async (tx) => {
@@ -251,12 +259,14 @@ export function createAgentStore(db: Firestore, uid: string) {
       await approval(async (tx, create) => {
         const live = await tx.get(ref(id))
         if (!live.exists()) throw new Error('Agent does not exist')
-        if (status === 'approved')
+        if (status === 'approved') {
+          requireShareable(live.data() as AgentRecord)
           snapshot(
             tx,
             { ...live.data(), review_status: status } as AgentRecord,
             create,
           )
+        }
         tx.update(ref(id), { review_status: status })
         if (
           live.get('visibility') === 'public' &&
@@ -328,6 +338,7 @@ export function createAgentStore(db: Firestore, uid: string) {
             views: current.stats.views,
           },
         }
+        requireShareable(next)
         snapshot(tx, next, create)
         tx.set(ref(id), next)
         markExportChange(tx, db, 'agents', id)

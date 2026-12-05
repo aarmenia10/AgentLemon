@@ -210,8 +210,15 @@ export function stackById(doc: StacksDoc, id: string): Stack | undefined {
   return doc.stacks.find((stack) => stack.id === id)
 }
 
+/**
+ * What the page calls items no stack covers. Stored data keeps calling them
+ * "unsorted" (an empty `stacks` array, and the id 'unsorted' in the page);
+ * only this label changed.
+ */
+export const BENCH_LABEL = 'On the bench'
+
 export function stackName(doc: StacksDoc, id: string | null | undefined) {
-  return (id && stackById(doc, id)?.name) || 'Unsorted'
+  return (id && stackById(doc, id)?.name) || BENCH_LABEL
 }
 
 /** Stack ids in display order, dropping ids that no longer exist. */
@@ -1735,6 +1742,9 @@ export function feedRows(
   const what = (event: ActivityEvent) =>
     event.item ? memberName(event.item) : 'an item'
   const rows: FeedRow[] = []
+  // Keys come from the event itself, not its place in the log, so a row
+  // keeps its key when older events are trimmed or new ones arrive.
+  const used = new Map<string, number>()
   for (
     let index = events.length - 1;
     index >= 0 && rows.length < limit;
@@ -1752,10 +1762,12 @@ export function feedRows(
       case 'save':
         text = event.stack
           ? `Saved ${what(event)} into the ${who(event)} stack`
-          : `Saved ${what(event)}${event.detail ? ` from ${event.detail}` : ''} to Unsorted`
+          : `Saved ${what(event)}${event.detail ? ` from ${event.detail}` : ''} to the bench`
         break
       case 'move':
-        text = `${event.detail === 'copy' ? 'Also kept' : 'Moved'} ${what(event)} ${event.detail === 'copy' ? 'on' : 'to'} ${event.stack ? who({ ...event, detail: undefined }) : 'Unsorted'}`
+        text = event.stack
+          ? `${event.detail === 'copy' ? 'Also kept' : 'Moved'} ${what(event)} ${event.detail === 'copy' ? 'on' : 'to'} ${who({ ...event, detail: undefined })}`
+          : `Moved ${what(event)} to the bench`
         break
       case 'split':
         text = `Split ${what(event)}${event.detail ? ` across ${event.detail}` : ''}`
@@ -1767,8 +1779,11 @@ export function feedRows(
         text = event.detail ?? `Check ${what(event)}`
         break
     }
+    const base = `${event.at}|${event.type}|${event.stack ?? ''}|${event.item ?? ''}`
+    const repeat = used.get(base) ?? 0
+    used.set(base, repeat + 1)
     rows.push({
-      key: `${event.at}-${index}`,
+      key: repeat ? `${base}|${repeat}` : base,
       at: event.at,
       type: event.type,
       tag: FEED_TAGS[event.type],

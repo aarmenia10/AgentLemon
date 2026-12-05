@@ -24,8 +24,16 @@ import {
   optimisticChange,
   stackStore,
   type StackChange,
+  type StacksSnapshot,
   type StackStore,
 } from '@/services/stackStore'
+import {
+  isStale,
+  liveStatus,
+  retryDelay,
+  sameValue,
+  type Connection,
+} from './live'
 import type {
   ActivityEvent,
   ItemKey,
@@ -170,41 +178,128 @@ export function usePageVisible() {
 }
 
 export function useStacks() {
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
-  const [error, setError] = useState<string | null>(null)
+  const visible = usePageVisible()
   const [items, setItems] = useState<LoadedItem[]>([])
+  const [itemsReady, setItemsReady] = useState(false)
   const [doc, setDoc] = useState<StacksDoc | null>(null)
   const [activity, setActivity] = useState<StackActivityDoc | null>(null)
+  /** True once the listener has delivered the stacks document at least once. */
+  const [docReady, setDocReady] = useState(false)
+  const [itemsError, setItemsError] = useState<string | null>(null)
+  const [listenError, setListenError] = useState<string | null>(null)
+  const [connection, setConnection] = useState<Connection>('connecting')
+  /** Bumped to open the listeners again after an error. */
+  const [retry, setRetry] = useState(0)
+  const failures = useRef(0)
   const [announcement, setAnnouncement] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
   const [recentMoves, setRecentMoves] = useState<RecentMove[]>([])
   const [lastMove, setLastMove] = useState<RecentMove | null>(null)
   const store = useRef<StackStore | null>(null)
   const docRef = useRef<StacksDoc | null>(null)
+  const activityRef = useRef<StackActivityDoc | null>(null)
+  const docReadyRef = useRef(false)
+  /** The page's own writes in flight, and the snapshot held back meanwhile. */
+  const pending = useRef(0)
+  const held = useRef<StacksSnapshot | null>(null)
   docRef.current = doc
+  activityRef.current = activity
 
-  const load = useCallback(async () => {
-    setStatus('loading')
-    setError(null)
+  // The user's items: one load. They change only when the user saves or
+  // deletes an item, which happens on other pages.
+  const loadItems = useCallback(async () => {
+    setItemsReady(false)
+    setItemsError(null)
     try {
-      store.current ??= await stackStore()
-      const [own, saved] = await Promise.all([
-        loadOwnItems(),
-        store.current.load(),
-      ])
-      setItems(own)
-      setDoc(saved.doc)
-      setActivity(saved.activity)
-      setStatus('ready')
+      setItems(await loadOwnItems())
+      setItemsReady(true)
     } catch (failure) {
-      setError(message(failure))
-      setStatus('error')
+      setItemsError(message(failure))
+    }
+  }, [])
+  useEffect(() => {
+    void loadItems()
+  }, [loadItems])
+
+  /** Show a snapshot, skipping whatever it only echoes. */
+  const receive = useCallback((snapshot: StacksSnapshot) => {
+    if (!sameValue(snapshot.doc, docRef.current)) {
+      docRef.current = snapshot.doc
+      setDoc(snapshot.doc)
+    }
+    if (!sameValue(snapshot.activity, activityRef.current)) {
+      activityRef.current = snapshot.activity
+      setActivity(snapshot.activity)
+    }
+    if (!docReadyRef.current) {
+      docReadyRef.current = true
+      setDocReady(true)
     }
   }, [])
 
+  // Listen to both documents while the tab is visible. Hidden, the listeners
+  // close (no reads, and the chip says Paused); back, they open again.
   useEffect(() => {
-    void load()
-  }, [load])
+    if (!visible) return
+    let cancelled = false
+    let stop: (() => void) | undefined
+    let timer: number | undefined
+    setConnection('connecting')
+    void (async () => {
+      try {
+        store.current ??= await stackStore()
+      } catch (failure) {
+        if (!cancelled) {
+          setListenError(message(failure))
+          setConnection('offline')
+        }
+        return
+      }
+      if (cancelled) return
+      stop = store.current.subscribe(
+        (snapshot) => {
+          setConnection(snapshot.fromServer ? 'live' : 'offline')
+          if (snapshot.fromServer) failures.current = 0
+          // Before the first answer from the server, a cached "no document"
+          // would wrongly show the setup screen. Wait for the real one.
+          if (!docReadyRef.current && !snapshot.fromServer && !snapshot.doc)
+            return
+          setListenError(null)
+          if (pending.current > 0) {
+            held.current = snapshot
+            return
+          }
+          receive(snapshot)
+        },
+        (failure) => {
+          setConnection('offline')
+          setListenError(message(failure))
+          timer = window.setTimeout(
+            () => setRetry((count) => count + 1),
+            retryDelay(failures.current++),
+          )
+        },
+      )
+    })()
+    return () => {
+      cancelled = true
+      stop?.()
+      window.clearTimeout(timer)
+    }
+  }, [visible, retry, receive])
+
+  const reload = useCallback(async () => {
+    setListenError(null)
+    failures.current = 0
+    setRetry((count) => count + 1)
+    await loadItems()
+  }, [loadItems])
+
+  // After the first answer, a dropped listener is shown by the chip, not as
+  // an error page: the last data stays on screen.
+  const error = itemsError ?? (docReady ? null : listenError)
+  const status: 'loading' | 'ready' | 'error' =
+    docReady && itemsReady ? 'ready' : error ? 'error' : 'loading'
 
   const say = useCallback((text: string) => {
     // A new string each time, so a repeated move is announced again.
@@ -222,6 +317,7 @@ export function useStacks() {
       const current = docRef.current
       if (!current || !store.current) return false
       setProblem(null)
+      pending.current++
       try {
         // Check the change locally first so a cap error never flashes.
         change(current)
@@ -232,7 +328,10 @@ export function useStacks() {
           (next, log) => {
             docRef.current = next
             setDoc(next)
-            if (log) setActivity(log)
+            if (log) {
+              activityRef.current = log
+              setActivity(log)
+            }
           },
           events,
         )
@@ -243,9 +342,18 @@ export function useStacks() {
         setProblem(text)
         say(text)
         return false
+      } finally {
+        pending.current--
+        const snapshot = held.current
+        if (pending.current === 0 && snapshot) {
+          held.current = null
+          // Drop a snapshot older than what the write just showed; the
+          // listener sends the saved state again right after the commit.
+          if (!isStale(snapshot.doc, docRef.current)) receive(snapshot)
+        }
       }
     },
-    [say],
+    [say, receive],
   )
 
   const setup = useCallback(async () => {
@@ -255,6 +363,7 @@ export function useStacks() {
       const created = await store.current.create(
         createStarterDoc(items, new Date()),
       )
+      docRef.current = created
       setDoc(created)
       say('Stacks are set up. Claude and ChatGPT stacks were created.')
     } catch (failure) {
@@ -377,7 +486,7 @@ export function useStacks() {
       return apply(
         (base) => deleteStackFrom(base, id, new Date()),
         [],
-        `Deleted the ${stackName(current, id)} stack. Its items are in Unsorted or their other stacks.`,
+        `Deleted the ${stackName(current, id)} stack. Its items are on the bench or on their other stacks.`,
       )
     },
     [apply],
@@ -393,7 +502,8 @@ export function useStacks() {
     announcement,
     recentMoves,
     lastMove,
-    reload: load,
+    live: liveStatus(visible, connection),
+    reload,
     setup,
     apply,
     move,

@@ -37,6 +37,20 @@
           for (var name in tokens) root.style.setProperty(name, tokens[name])
         }
         try {
+          // The Stacks map is always dark. When it was the last thing shown
+          // at /stacks, paint its colors now (agentlemon.appearance.mapCache,
+          // separate from the saved choice) so the nav never flashes cream.
+          // The page puts the saved choice back the moment the map is gone.
+          var map = JSON.parse(localStorage.getItem('agentlemon.appearance.mapCache') || 'null')
+          if (
+            map && map.tokens &&
+            location.pathname.replace(/\/+$/, '') === '/stacks' &&
+            !/[?&]view=board(&|$)/.test(location.search) &&
+            window.matchMedia('(min-width: 768px)').matches
+          ) {
+            root.dataset.paint = 'map'
+            return apply(true, map.tokens)
+          }
           var mode = localStorage.getItem('agentlemon:theme')
           if (mode !== 'light' && mode !== 'dark') mode = defaults ? defaults.mode : 'light'
           var cache = JSON.parse(localStorage.getItem('agentlemon.appearance.cache') || 'null')

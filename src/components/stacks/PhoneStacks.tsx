@@ -49,7 +49,7 @@ function MoveSheet({
   return (
     <Dialog
       title={`Move ${item.id}`}
-      caption={current ? `Now on ${current.name}` : 'Now in Unsorted'}
+      caption={current ? `Now on ${current.name}` : 'Now on the bench'}
       onClose={onClose}
       placement="sheet"
       footer={
@@ -141,7 +141,10 @@ export function PhoneStacks({
   remove: (key: ItemKey, from: string) => Promise<boolean>
   openSplit: (councilId: string) => void
 }) {
-  const [active, setActive] = useState<string>(doc.stacks[0]?.id ?? 'unsorted')
+  const [chosen, setActive] = useState<string>(doc.stacks[0]?.id ?? 'unsorted')
+  // A stack deleted meanwhile (another tab, or an AI) falls back to the bench.
+  const active =
+    chosen === 'unsorted' || stackById(doc, chosen) ? chosen : 'unsorted'
   const [moving, setMoving] = useState<LoadedItem | null>(null)
   const stack = active === 'unsorted' ? null : (stackById(doc, active) ?? null)
   const list = itemsOn(doc, stack?.id ?? null, items)
@@ -155,14 +158,33 @@ export function PhoneStacks({
     })),
     {
       id: 'unsorted',
-      label: 'Unsorted',
+      label: 'On the bench',
       count: itemsOn(doc, null, items).length,
       stack: null,
     },
   ]
 
+  const bench = pills[pills.length - 1]
+  const covered = items.length - bench.count
+
   return (
     <div>
+      {bench.count > 0 && (
+        <p className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-muted">
+          <span>
+            {covered} of {items.length} covered.
+          </span>
+          {active !== 'unsorted' && (
+            <button
+              type="button"
+              onClick={() => setActive('unsorted')}
+              className="inline-flex min-h-8 items-center font-semibold text-fg underline underline-offset-4"
+            >
+              {bench.count} on the bench
+            </button>
+          )}
+        </p>
+      )}
       <div
         role="tablist"
         aria-label="Stacks"
@@ -173,9 +195,29 @@ export function PhoneStacks({
             key={pill.id}
             type="button"
             role="tab"
+            id={`phone-tab-${pill.id}`}
             aria-selected={active === pill.id}
             aria-controls="phone-stack-panel"
+            // One tab stop for the row; arrow keys move between tabs.
+            tabIndex={active === pill.id ? 0 : -1}
             onClick={() => setActive(pill.id)}
+            onKeyDown={(event) => {
+              const index = pills.findIndex(({ id }) => id === pill.id)
+              const next =
+                event.key === 'ArrowRight'
+                  ? (index + 1) % pills.length
+                  : event.key === 'ArrowLeft'
+                    ? (index - 1 + pills.length) % pills.length
+                    : event.key === 'Home'
+                      ? 0
+                      : event.key === 'End'
+                        ? pills.length - 1
+                        : -1
+              if (next < 0) return
+              event.preventDefault()
+              setActive(pills[next].id)
+              document.getElementById(`phone-tab-${pills[next].id}`)?.focus()
+            }}
             className={cn(
               'inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold',
               active === pill.id ? 'bg-fg text-page' : 'bg-surface text-fg',
@@ -198,7 +240,7 @@ export function PhoneStacks({
       <section
         id="phone-stack-panel"
         role="tabpanel"
-        aria-label={stack ? `${stack.name} stack` : 'Unsorted'}
+        aria-labelledby={`phone-tab-${active}`}
         className="mt-3 rounded-3xl bg-surface p-4"
       >
         {stack ? (
@@ -219,12 +261,16 @@ export function PhoneStacks({
           </>
         ) : (
           <>
-            <h2 className="text-base font-semibold text-fg">Unsorted</h2>
+            <h2 className="text-base font-semibold text-fg">On the bench</h2>
             <p className="text-xs text-fg-muted">No AI covers these yet.</p>
           </>
         )}
         {list.length === 0 ? (
-          <p className="mt-4 text-sm text-fg-muted">Nothing here yet.</p>
+          <p className="mt-4 text-sm text-fg-muted">
+            {stack
+              ? `Nothing on ${stack.name} yet. Open another stack or the bench and move items here.`
+              : 'Nothing on the bench. Every item has an AI.'}
+          </p>
         ) : (
           <ul className="mt-3 divide-y divide-line">
             {list.map((item) => {
@@ -235,7 +281,8 @@ export function PhoneStacks({
                   key={`${item.kind}:${item.id}`}
                   className="flex items-center gap-3 py-3"
                 >
-                  <KindMark kind={item.kind} />
+                  {/* On the first line's center, however tall the row. */}
+                  <KindMark kind={item.kind} className="mt-1.5 self-start" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-mono text-sm text-fg">
                       {item.id}
@@ -260,7 +307,7 @@ export function PhoneStacks({
                       <button
                         type="button"
                         onClick={() => openSplit(item.id)}
-                        className="mt-1 text-xs font-semibold text-fg underline underline-offset-4"
+                        className="-my-1 inline-flex min-h-8 items-center text-xs font-semibold text-fg underline underline-offset-4"
                       >
                         {split ? 'Edit split' : 'Split'}
                       </button>

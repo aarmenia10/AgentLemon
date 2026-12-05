@@ -2,7 +2,7 @@
  * Small pieces shared by the Stacks screens: stack tiles, kind marks, the
  * "Move to" menu, the dialog frame, and the split bar.
  */
-import { X } from 'lucide-react'
+import { Info, X } from 'lucide-react'
 import {
   useEffect,
   useId,
@@ -25,6 +25,7 @@ import {
   stackName,
   type StackCouncilMember,
 } from '@/lib/stacks'
+import { LIVE_INFO, LIVE_LABEL, LIVE_STATE_NOTE, type LiveStatus } from './live'
 import type {
   ItemKey,
   ItemKind,
@@ -131,7 +132,7 @@ export function autoFillText(doc: StacksDoc, stack: Stack): string {
 export function undetectableNote(stack: Pick<Stack, 'app'>): string | null {
   return isDetectable(stack.app)
     ? null
-    : `AgentLemon can't tell yet when you save from ${APP_LABELS[stack.app]}, so those saves land in Unsorted. Move them here by hand.`
+    : `AgentLemon can't tell yet when you save from ${APP_LABELS[stack.app]}, so those saves land on the bench. Move them here by hand.`
 }
 
 /** Focusable elements inside a container, in order. */
@@ -294,7 +295,7 @@ export function Dialog({
 
 export interface MoveTarget {
   key: ItemKey
-  /** The stack the item was picked from, or null for Unsorted. */
+  /** The stack the item was picked from, or null for the bench. */
   from: string | null
   name: string
   /** Where the menu opens. */
@@ -572,6 +573,105 @@ export function Sparkline({
         strokeLinejoin="round"
       />
     </svg>
+  )
+}
+
+const LIVE_DOT: Record<LiveStatus, string> = {
+  live: 'var(--st-council)',
+  connecting: 'var(--st-muted)',
+  paused: 'var(--st-muted)',
+  offline: 'var(--st-warn)',
+}
+
+/**
+ * The Live chip: "Live" only while the listener is connected, "Paused"
+ * while the tab is hidden, "Offline" after an error. Hover, focus or tap it
+ * for what it can and cannot see.
+ */
+export function LiveChip({
+  status,
+  tone,
+}: {
+  status: LiveStatus
+  tone: 'map' | 'site'
+}) {
+  const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
+  const [pinned, setPinned] = useState(false)
+  const tipId = useId()
+  const open = hovered || focused || pinned
+  return (
+    <span
+      className="st-motion relative inline-flex"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      <button
+        type="button"
+        aria-describedby={tipId}
+        aria-expanded={open}
+        onClick={() => setPinned((value) => !value)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => {
+          setFocused(false)
+          setPinned(false)
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape' || !open) return
+          event.stopPropagation()
+          setPinned(false)
+          setHovered(false)
+          setFocused(false)
+        }}
+        className={cn(
+          'inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 font-mono text-[11px] tracking-[0.08em] uppercase transition',
+          tone === 'map'
+            ? 'border text-[var(--st-text)] hover:bg-[var(--st-line)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--st-lemon)]'
+            : 'bg-surface-2 text-fg hover:bg-page focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg',
+        )}
+        style={
+          tone === 'map'
+            ? {
+                borderColor:
+                  status === 'live' ? 'var(--st-council)' : 'var(--st-line)',
+              }
+            : undefined
+        }
+      >
+        <span
+          aria-hidden="true"
+          className={cn(
+            'size-2 rounded-full',
+            status === 'live' && 'st-live-dot',
+          )}
+          style={{ backgroundColor: LIVE_DOT[status] }}
+        />
+        {LIVE_LABEL[status]}
+        <Info className="size-3 opacity-70" aria-hidden="true" />
+      </button>
+      <span
+        id={tipId}
+        role="tooltip"
+        hidden={!open}
+        className={cn(
+          'absolute top-full left-0 z-40 mt-2 w-72 rounded-2xl p-3 text-left text-xs leading-5 font-normal tracking-normal normal-case',
+          // Solid, not glass: a blur inside the glass header does not blur.
+          tone === 'map'
+            ? 'border border-[var(--st-line)] bg-[var(--st-espresso)] text-[var(--st-text)] shadow-lift'
+            : 'border border-line bg-surface text-fg shadow-lift',
+        )}
+      >
+        <span className="block">{LIVE_INFO}</span>
+        <span
+          className={cn(
+            'mt-2 block',
+            tone === 'map' ? 'st-muted' : 'text-fg-muted',
+          )}
+        >
+          {LIVE_STATE_NOTE[status]}
+        </span>
+      </span>
+    </span>
   )
 }
 

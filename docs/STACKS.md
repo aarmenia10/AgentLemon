@@ -9,7 +9,7 @@ A **stack** is one AI app the user has (Claude, ChatGPT, Gemini, Cursor, Codex, 
 1. **Auto-fill.** An item saved from a chat through the connector lands in the stack for the AI it came from, with no clicks.
 2. **Move by hand.** Drag an item to another stack, or use the "Move to" menu. A hand move always beats a rule. An item can sit on several stacks ("Also keep in Claude").
 3. **Split councils.** Different stacks can run different members of one council. Splitting never edits the council record; it only writes `placements["council:<id>"].members`.
-4. **Unsorted.** Anything no rule places (site uploads, saves from an app we cannot name) waits in Unsorted. No AI covers it.
+4. **On the bench.** Anything no rule places (site uploads, saves from an app we cannot name) waits on the bench: it exists, but no AI covers it yet. Stored data still calls this state unsorted (an empty `stacks` array; the page's id is `unsorted`); only the label changed (README decision log, 2026-12-05).
 5. **The AI knows its list.** The connector's `get_my_stack` returns a short brief. The AI guide tells every signed-in AI to call it once at the start of a specialized task.
 
 ## 2. Storage
@@ -43,7 +43,7 @@ The rules check shape and size. The deep check (unknown stack ids, member keys, 
 
 1. A placement with `placed_by: 'user'` already exists: keep it (a hand move beats every rule).
 2. Rules top to bottom; the first match wins. A rule matches on `saved_from`, `tag`, `kind`, or `needs` (a capability the item's app-specific tools require, from `detectAppTools()` in `portability.ts`).
-3. No rule matched: `[]`, which is Unsorted. There is no hidden "same app" fallback, so turning off a stack's "saved from" rule really stops auto-fill.
+3. No rule matched: `[]`, which puts it on the bench. There is no hidden "same app" fallback, so turning off a stack's "saved from" rule really stops auto-fill.
 
 A new document starts with one "saved from X -> X stack" rule per stack.
 
