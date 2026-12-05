@@ -257,7 +257,7 @@ export async function placeSavedItems(
     stacks: chosen,
     note: names.length
       ? `Saved privately. It's in your ${names.join(' and ')} stack${names.length > 1 ? 's' : ''}.`
-      : `Saved privately. It's in Unsorted: no stack covers it yet. The user can move it at ${SITE_ORIGIN}/stacks.`,
+      : `Saved privately. It's on the bench: no stack covers it yet. The user can move it at ${SITE_ORIGIN}/stacks.`,
   }
 }
 

@@ -7,6 +7,7 @@
  */
 import { Maximize2, Minus, Plus } from 'lucide-react'
 import {
+  Fragment,
   useCallback,
   useEffect,
   useMemo,
@@ -67,6 +68,9 @@ import {
   type MoveTarget,
 } from './parts'
 import { hasDragPayload, readDragPayload, setDragPayload } from './StackBoard'
+import { LIVE_LABEL, type LiveStatus } from './live'
+import { itemCountLabel, NUCLEUS_CAPTION_TOP } from './nucleusLayout'
+import { Nucleus } from './Nucleus'
 import { isCouncil, type LoadedItem, type RecentMove } from './useStacks'
 
 export interface MapActions {
@@ -503,7 +507,7 @@ function ItemDot({
       onMouseLeave={() => onHover(false)}
       onFocus={() => onHover(true)}
       onBlur={() => onHover(false)}
-      aria-label={`${node.name}, ${KIND_LABEL[node.kind]}, ${unsorted ? 'Unsorted' : 'on this stack'}. Press Enter to move it.`}
+      aria-label={`${node.name}, ${KIND_LABEL[node.kind]}, ${unsorted ? 'on the bench' : 'on this stack'}. Press Enter to move it.`}
       className={cn(
         'st-node grid size-[30px] cursor-grab place-items-center active:cursor-grabbing',
         dim && 'st-dim',
@@ -788,12 +792,12 @@ function Lines({
       {doc.stacks.length === 0 && (
         <text
           x={CORE.x}
-          y={CORE.y + 120}
+          y={CORE.y + 190}
           textAnchor="middle"
           fill="var(--st-muted)"
           fontSize="13"
         >
-          Add a stack to see it here.
+          No stacks yet. Use New stack to add the AIs you use.
         </text>
       )}
     </svg>
@@ -841,21 +845,25 @@ function MetricTile({
   children?: ReactNode
 }) {
   return (
-    <div className="st-glass min-w-36 flex-1 px-3 py-2.5">
-      <p className="st-muted font-mono text-[10px] tracking-[0.12em]">
+    <div className="st-glass st-tile min-w-0 px-3 py-2.5">
+      <dt className="st-muted font-mono text-[10px] leading-4 tracking-[0.12em]">
         {label}
-      </p>
-      <div className="mt-1 flex items-end justify-between gap-3">
-        <p className="text-xl font-semibold tabular-nums">{value}</p>
-        {spark && (
-          <Sparkline
-            values={spark}
-            color="var(--st-lemon)"
-            className="h-7 w-20"
-          />
-        )}
-      </div>
-      {children}
+      </dt>
+      <dd className="mt-1">
+        <div className="flex items-end justify-between gap-2">
+          <span className="shrink-0 text-xl leading-7 font-semibold tabular-nums">
+            {value}
+          </span>
+          {spark && (
+            <Sparkline
+              values={spark}
+              color="var(--st-lemon)"
+              className="h-7 w-16 min-w-0 shrink"
+            />
+          )}
+        </div>
+        {children}
+      </dd>
     </div>
   )
 }
@@ -969,17 +977,40 @@ function Timeline({
   )
 }
 
+/**
+ * Keys of rows that arrived after the feed first showed, so only those
+ * settle in. Rows already there on load, or back after a filter change, hold
+ * still.
+ */
+function useNewRows(rows: readonly FeedRow[]) {
+  const seen = useRef<Set<string> | null>(null)
+  const fresh = useRef<Set<string>>(new Set())
+  if (seen.current === null) {
+    seen.current = new Set(rows.map((row) => row.key))
+  } else {
+    for (const row of rows)
+      if (!seen.current.has(row.key)) {
+        seen.current.add(row.key)
+        fresh.current.add(row.key)
+      }
+  }
+  return fresh.current
+}
+
 function Feed({
   rows,
   filter,
   setFilter,
   onPick,
+  live,
 }: {
   rows: FeedRow[]
   filter: FeedFilter
   setFilter: (filter: FeedFilter) => void
   onPick: (row: FeedRow) => void
+  live: LiveStatus
 }) {
+  const fresh = useNewRows(rows)
   const filters: [FeedFilter, string][] = [
     ['all', 'All'],
     ['load', 'Loads'],
@@ -1004,9 +1035,26 @@ function Feed({
           id="st-feed-heading"
           className="font-mono text-[11px] tracking-[0.12em]"
         >
-          LIVE FEED
+          ACTIVITY
         </h2>
-        <span className="st-live-dot" aria-hidden="true" />
+        <span className="st-muted inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.12em] uppercase">
+          <span
+            aria-hidden="true"
+            className={cn(
+              'size-2 rounded-full',
+              live === 'live' && 'st-live-dot',
+            )}
+            style={{
+              backgroundColor:
+                live === 'live'
+                  ? 'var(--st-council)'
+                  : live === 'offline'
+                    ? 'var(--st-warn)'
+                    : 'var(--st-muted)',
+            }}
+          />
+          {LIVE_LABEL[live]}
+        </span>
       </div>
       <div className="mt-2 flex flex-wrap gap-1.5">
         {filters.map(([value, label]) => (
@@ -1031,7 +1079,10 @@ function Feed({
       ) : (
         <ol className="st-fade-bottom mt-2 min-h-0 flex-1 space-y-1 overflow-y-auto pr-1 pb-6">
           {shown.map((row) => (
-            <li key={row.key}>
+            <li
+              key={row.key}
+              className={fresh.has(row.key) ? 'st-row-in' : undefined}
+            >
               <button
                 type="button"
                 onClick={() => onPick(row)}
@@ -1080,7 +1131,7 @@ const LEGEND: { id: Filter; label: string; mark: ReactNode }[] = [
   },
   {
     id: 'unsorted',
-    label: 'Unsorted',
+    label: 'On the bench',
     mark: (
       <span
         className="block size-3 rounded-full border border-dashed"
@@ -1241,10 +1292,11 @@ function Inspector({
         <p className="st-muted font-mono text-[10px] tracking-[0.12em]">
           YOUR LIBRARY
         </p>
-        <p className="mt-1 text-lg font-semibold">{total} items</p>
-        <p className="st-muted mt-1 text-xs">
-          {covered} on a stack, {total - covered} unsorted. Select a hub, an
-          item or a council to see it here.
+        <p className="mt-1 text-lg font-semibold">{itemCountLabel(total)}</p>
+        <p className="st-muted mt-1 text-xs leading-5">
+          {total === 0
+            ? 'Save a skill, agent or council from a chat, or upload one, and it shows up here.'
+            : `${covered} on a stack, ${total - covered} on the bench. Select a hub, an item or a council to see it here.`}
         </p>
         <button
           type="button"
@@ -1376,7 +1428,7 @@ function Inspector({
           <p className="mt-2 text-xs">
             {on.length
               ? `On ${on.map((id) => stackName(doc, id)).join(' and ')}`
-              : 'Unsorted: no AI covers it yet.'}
+              : 'On the bench: no AI covers it yet.'}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
@@ -1440,6 +1492,7 @@ export function StackMap({
   events,
   now,
   paused,
+  live,
   lastMove,
   header,
   actions,
@@ -1449,6 +1502,8 @@ export function StackMap({
   events: readonly ActivityEvent[]
   now: number
   paused: boolean
+  /** The Live chip's state, repeated on the activity feed. */
+  live: LiveStatus
   lastMove: RecentMove | null
   /** The glass header panel (title, toggle, actions). */
   header: ReactNode
@@ -1469,6 +1524,18 @@ export function StackMap({
   )
   const layoutRef = useRef(layout)
   layoutRef.current = layout
+  // The top overlays' height, so the lower layer's rows line up with them.
+  const topGroup = useRef<HTMLDivElement>(null)
+  const [topHeight, setTopHeight] = useState(160)
+  useEffect(() => {
+    const element = topGroup.current
+    if (!element || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() =>
+      setTopHeight(Math.round(element.getBoundingClientRect().height)),
+    )
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
 
   const fit = useCallback(() => {
     const box = container.current?.getBoundingClientRect()
@@ -1497,6 +1564,11 @@ export function StackMap({
     observer.observe(element)
     return () => observer.disconnect()
   }, [fit])
+
+  // The map area moves when the header grows or shrinks: fit again.
+  useEffect(() => {
+    fit()
+  }, [topHeight, fit])
 
   // A move made on the map plays its particle trail once.
   const lastSeen = useRef<RecentMove | null>(lastMove)
@@ -1659,7 +1731,7 @@ export function StackMap({
       )
       .map((event) => event.item!),
   )
-  const live = !hidden.has('live') && !paused
+  const animating = !hidden.has('live') && !paused
 
   const particles: {
     key: string
@@ -1667,7 +1739,7 @@ export function StackMap({
     color: string
     delay: number
   }[] = []
-  if (live) {
+  if (animating) {
     const seen = new Set<string>()
     for (const event of recent) {
       const hub = layout.hubs.find((item) => item.id === event.stack)
@@ -1753,6 +1825,104 @@ export function StackMap({
     >
       <Ground />
 
+      {/* Overlays, in two layers on one grid. The top layer (header,
+          tiles, filters) comes before the world in the page and the rest
+          after it, so Tab goes header, filters, map, then the side panels. */}
+      <div className="pointer-events-none absolute inset-0 z-10 grid grid-cols-1 content-start gap-3 p-4 md:grid-cols-[minmax(0,1fr)_16rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div
+          ref={topGroup}
+          className="flex min-w-0 flex-col gap-3 md:col-start-1"
+        >
+          <div
+            data-overlay
+            className="pointer-events-auto flex flex-wrap items-start gap-3"
+          >
+            {header}
+            {/* Four even tiles in one row from 1280px; two by two below. */}
+            <dl className="grid min-w-0 flex-[999_1_26rem] grid-cols-2 gap-3 xl:grid-cols-4">
+              <MetricTile
+                label="LOADS · 24 H"
+                value={metrics.loads_24h}
+                spark={metrics.loads_spark}
+              />
+              <MetricTile
+                label="SAVES · 7 D"
+                value={metrics.saves_7d}
+                spark={metrics.saves_spark}
+              />
+              <MetricTile
+                label="HANDOFFS · 7 D"
+                value={
+                  <span className="st-muted" aria-hidden="true">
+                    —
+                  </span>
+                }
+              >
+                <p className="st-muted text-[11px] leading-4">
+                  <span className="sr-only">Not counted yet. </span>
+                  Needs handoff notes
+                </p>
+              </MetricTile>
+              <MetricTile label="COVERAGE" value={`${covered}/${total}`}>
+                <div
+                  className="mt-1.5 h-1 overflow-hidden rounded-full"
+                  style={{
+                    backgroundColor:
+                      'color-mix(in srgb, var(--st-text) 12%, transparent)',
+                  }}
+                >
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${total ? (covered / total) * 100 : 0}%`,
+                      backgroundColor: 'var(--st-lemon)',
+                    }}
+                  />
+                </div>
+                {total - covered > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => actions.showBoard('unsorted')}
+                    className="mt-1 rounded text-[11px] leading-4 underline underline-offset-2 hover:text-[var(--st-lemon)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--st-lemon)]"
+                  >
+                    {total - covered} on the bench
+                  </button>
+                )}
+              </MetricTile>
+            </dl>
+          </div>
+
+          <div
+            data-overlay
+            className="pointer-events-auto flex flex-wrap items-center gap-2"
+          >
+            {LEGEND.map((entry) => (
+              <button
+                key={entry.id}
+                type="button"
+                aria-pressed={!hidden.has(entry.id)}
+                onClick={() =>
+                  setHidden((current) => {
+                    const next = new Set(current)
+                    if (next.has(entry.id)) next.delete(entry.id)
+                    else next.add(entry.id)
+                    return next
+                  })
+                }
+                className="st-chip"
+                style={{ backgroundColor: 'var(--st-glass)' }}
+              >
+                {entry.mark}
+                {entry.label}
+              </button>
+            ))}
+            <span className="st-muted ml-auto hidden font-mono text-[10px] tracking-[0.12em] lg:inline">
+              DRAG A NODE ONTO ANOTHER AI TO HAND IT OVER
+            </span>
+          </div>
+        </div>
+      </div>
+
       {/* The world: lines, nodes, particles. Panned and zoomed together. */}
       <div
         className="absolute top-0 left-0"
@@ -1791,68 +1961,27 @@ export function StackMap({
           />
         ))}
 
-        {/* Core */}
-        <div
-          className="st-node grid size-[150px] place-items-center"
-          style={{ left: CORE.x, top: CORE.y }}
-        >
-          <svg
-            aria-hidden="true"
-            width="150"
-            height="150"
-            className="st-spin-rev absolute inset-0"
-          >
-            <circle
-              cx="75"
-              cy="75"
-              r="72"
-              fill="none"
-              stroke="var(--st-lemon)"
-              strokeOpacity="0.7"
-              strokeWidth="1.5"
-              strokeDasharray="6 8"
-            />
-          </svg>
-          <button
-            type="button"
-            data-node
-            onClick={() => actions.showBoard()}
+        {/* Core: the nucleus, blending every stack's color. */}
+        <div className="absolute" style={{ left: CORE.x, top: CORE.y }}>
+          <Nucleus
+            colors={doc.stacks.map((stack) => stack.color)}
+            total={layout.total}
+            selected={selected === 'core'}
+            onOpen={() => actions.showBoard()}
             onFocus={() => setSelected('core')}
-            aria-label={`Your AgentLemon library, ${layout.total} items. Open the board.`}
-            className={cn(
-              'st-node grid size-[110px] place-items-center text-center',
-              selected === 'core' &&
-                'outline-2 outline-offset-4 outline-dashed outline-[var(--st-lemon)]',
-            )}
-            style={{
-              left: '50%',
-              top: '50%',
-              backgroundColor: 'var(--st-lemon)',
-              color: 'var(--st-tile-ink)',
-              boxShadow:
-                '0 0 40px color-mix(in srgb, var(--st-lemon) 55%, transparent)',
-            }}
-          >
-            <span>
-              <span className="block text-3xl leading-none font-bold tabular-nums">
-                {layout.total}
-              </span>
-              <span className="mt-1 block font-mono text-[10px] tracking-[0.16em]">
-                · ITEMS
-              </span>
-            </span>
-          </button>
-          <span
-            className="st-chip absolute left-1/2 -translate-x-1/2 whitespace-nowrap"
-            style={{
-              top: 152,
-              backgroundColor: 'var(--st-glass)',
-              fontSize: 10,
-            }}
-          >
-            YOUR LIBRARY · AGENTLEMON
-          </span>
+          />
         </div>
+        <span
+          className="st-chip absolute -translate-x-1/2 whitespace-nowrap"
+          style={{
+            left: CORE.x,
+            top: CORE.y + NUCLEUS_CAPTION_TOP,
+            backgroundColor: 'var(--st-glass)',
+            fontSize: 10,
+          }}
+        >
+          YOUR LIBRARY · AGENTLEMON
+        </span>
 
         {!hidden.has('unsorted') && layout.unsorted.length > 0 && (
           <span
@@ -1863,43 +1992,52 @@ export function StackMap({
               color: 'var(--st-lemon)',
             }}
           >
-            UNSORTED · NOT ON ANY AI
+            ON THE BENCH
           </span>
         )}
 
+        {/* Each hub, then its items: Tab walks one stack at a time. */}
         {layout.hubs.map((hub) => (
-          <Hub
-            key={hub.id}
-            hub={hub}
-            mix={mix(hub.id)}
-            loads={loads[hub.id] ?? 0}
-            now={now}
-            dim={dim(`hub:${hub.id}`)}
-            selected={selected === `hub:${hub.id}`}
-            over={dropHub === hub.id}
-            onSelect={() => setSelected(`hub:${hub.id}`)}
-            onHover={(on) => setHover(on ? `hub:${hub.id}` : null)}
-            {...hubDrop(hub)}
-          />
-        ))}
-
-        {layout.items.map((node) =>
-          hidden.has(node.kind) ? null : (
-            <ItemDot
-              key={node.id}
-              node={node}
-              color={stackColor(
-                stackById(doc, node.stack ?? '')?.color ?? 'ink',
-              )}
-              dim={dim(node.id)}
-              selected={selected === node.id}
-              ping={live && pinged.has(node.key)}
-              onSelect={() => setSelected(node.id)}
-              onOpen={(anchor) => openMoveFor(node, anchor)}
-              onHover={(on) => setHover(on ? node.id : null)}
+          <Fragment key={hub.id}>
+            <Hub
+              hub={hub}
+              mix={mix(hub.id)}
+              loads={loads[hub.id] ?? 0}
+              now={now}
+              dim={dim(`hub:${hub.id}`)}
+              selected={selected === `hub:${hub.id}`}
+              over={dropHub === hub.id}
+              onSelect={() => setSelected(`hub:${hub.id}`)}
+              onHover={(on) => setHover(on ? `hub:${hub.id}` : null)}
+              {...hubDrop(hub)}
             />
-          ),
-        )}
+            {layout.items.map((node) =>
+              node.stack !== hub.id || hidden.has(node.kind) ? null : (
+                <ItemDot
+                  key={node.id}
+                  node={node}
+                  color={stackColor(hub.stack.color)}
+                  dim={dim(node.id)}
+                  selected={selected === node.id}
+                  ping={animating && pinged.has(node.key)}
+                  onSelect={() => setSelected(node.id)}
+                  onOpen={(anchor) => openMoveFor(node, anchor)}
+                  onHover={(on) => setHover(on ? node.id : null)}
+                />
+              ),
+            )}
+            {layout.more
+              .filter((node) => node.stack === hub.id)
+              .map((node) => (
+                <MoreDot
+                  key={node.id}
+                  node={node}
+                  color={stackColor(hub.stack.color)}
+                  onOpen={() => actions.showBoard(node.stack)}
+                />
+              ))}
+          </Fragment>
+        ))}
 
         {!hidden.has('unsorted') &&
           layout.unsorted.map((node) =>
@@ -1910,26 +2048,24 @@ export function StackMap({
                 color={null}
                 dim={dim(node.id)}
                 selected={selected === node.id}
-                ping={live && pinged.has(node.key)}
+                ping={animating && pinged.has(node.key)}
                 onSelect={() => setSelected(node.id)}
                 onOpen={(anchor) => openMoveFor(node, anchor)}
                 onHover={(on) => setHover(on ? node.id : null)}
               />
             ),
           )}
-
-        {layout.more.map((node) => (
-          <MoreDot
-            key={node.id}
-            node={node}
-            color={
-              node.stack
-                ? stackColor(stackById(doc, node.stack)?.color ?? 'ink')
-                : 'var(--st-lemon)'
-            }
-            onOpen={() => actions.showBoard(node.stack)}
-          />
-        ))}
+        {!hidden.has('unsorted') &&
+          layout.more
+            .filter((node) => node.stack === null)
+            .map((node) => (
+              <MoreDot
+                key={node.id}
+                node={node}
+                color="var(--st-lemon)"
+                onOpen={() => actions.showBoard('unsorted')}
+              />
+            ))}
 
         {!hidden.has('shared') &&
           !hidden.has('council') &&
@@ -1940,7 +2076,7 @@ export function StackMap({
               doc={doc}
               dim={dim(arc.id)}
               selected={selected === arc.id}
-              ping={live && pinged.has(arc.key)}
+              ping={animating && pinged.has(arc.key)}
               onSelect={() => setSelected(arc.id)}
               onOpen={(anchor) => openMoveFor(arc, anchor)}
               onHover={(on) => setHover(on ? arc.id : null)}
@@ -1948,91 +2084,11 @@ export function StackMap({
           ))}
       </div>
 
-      {/* Overlays */}
-      <div className="pointer-events-none absolute inset-0 grid grid-cols-1 grid-rows-[auto_auto_minmax(0,1fr)_auto] gap-3 p-4 md:grid-cols-[minmax(0,1fr)_16rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <div
-          data-overlay
-          className="pointer-events-auto flex flex-wrap items-start gap-3 md:col-start-1"
-        >
-          {header}
-          <div className="flex min-w-0 flex-[2_1_28rem] flex-wrap items-start gap-3">
-            <MetricTile
-              label="LOADS · 24H"
-              value={metrics.loads_24h}
-              spark={metrics.loads_spark}
-            />
-            <MetricTile
-              label="SAVES · 7 DAYS"
-              value={metrics.saves_7d}
-              spark={metrics.saves_spark}
-            />
-            <MetricTile
-              label="HANDOFFS · 7 DAYS"
-              value={
-                <span className="st-muted text-sm font-medium">
-                  Needs handoff notes
-                </span>
-              }
-            />
-            <MetricTile label="COVERAGE" value={`${covered}/${total}`}>
-              <div
-                className="mt-1.5 h-1 overflow-hidden rounded-full"
-                style={{
-                  backgroundColor:
-                    'color-mix(in srgb, var(--st-text) 12%, transparent)',
-                }}
-              >
-                <div
-                  className="h-full rounded-full"
-                  style={{
-                    width: `${total ? (covered / total) * 100 : 0}%`,
-                    backgroundColor: 'var(--st-lemon)',
-                  }}
-                />
-              </div>
-              {total - covered > 0 && (
-                <button
-                  type="button"
-                  onClick={() => actions.showBoard('unsorted')}
-                  className="mt-1 text-[11px] underline underline-offset-2"
-                >
-                  {total - covered} unsorted
-                </button>
-              )}
-            </MetricTile>
-          </div>
-        </div>
-
-        <div
-          data-overlay
-          className="pointer-events-auto flex flex-wrap items-center gap-2 md:col-start-1"
-        >
-          {LEGEND.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              aria-pressed={!hidden.has(entry.id)}
-              onClick={() =>
-                setHidden((current) => {
-                  const next = new Set(current)
-                  if (next.has(entry.id)) next.delete(entry.id)
-                  else next.add(entry.id)
-                  return next
-                })
-              }
-              className="st-chip"
-              style={{ backgroundColor: 'var(--st-glass)' }}
-            >
-              {entry.mark}
-              {entry.label}
-            </button>
-          ))}
-          <span className="st-muted ml-auto hidden font-mono text-[10px] tracking-[0.12em] lg:inline">
-            DRAG A NODE ONTO ANOTHER AI TO HAND IT OVER
-          </span>
-        </div>
-
-        <div ref={stage} className="relative md:col-start-1">
+      <div
+        className="pointer-events-none absolute inset-0 z-10 grid grid-cols-1 gap-3 p-4 md:grid-cols-[minmax(0,1fr)_16rem] xl:grid-cols-[minmax(0,1fr)_20rem]"
+        style={{ gridTemplateRows: `${topHeight}px minmax(0,1fr) auto` }}
+      >
+        <div ref={stage} className="relative md:col-start-1 md:row-start-2">
           <div
             data-overlay
             className="pointer-events-auto absolute right-0 bottom-0 flex flex-col gap-1.5"
@@ -2055,14 +2111,17 @@ export function StackMap({
           </div>
         </div>
 
-        <div data-overlay className="pointer-events-auto md:col-start-1">
+        <div
+          data-overlay
+          className="pointer-events-auto md:col-start-1 md:row-start-3"
+        >
           <Timeline doc={doc} events={events} now={now} />
         </div>
 
         <aside
           data-overlay
-          aria-label="Inspector and live feed"
-          className="pointer-events-auto hidden min-h-0 flex-col gap-3 md:col-start-2 md:row-span-4 md:row-start-1 md:flex"
+          aria-label="Inspector and activity"
+          className="pointer-events-auto hidden min-h-0 flex-col gap-3 md:col-start-2 md:row-span-3 md:row-start-1 md:flex"
         >
           <Inspector
             selected={selected}
@@ -2078,6 +2137,7 @@ export function StackMap({
             filter={feedFilter}
             setFilter={setFeedFilter}
             onPick={pickRow}
+            live={live}
           />
         </aside>
       </div>

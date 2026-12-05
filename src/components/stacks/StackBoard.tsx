@@ -1,9 +1,9 @@
 /**
- * The board: one column per stack, the Unsorted tray, split councils and
+ * The board: one column per stack, the bench tray, split councils and
  * recent moves. Drag an item onto a column to move it (Alt or Option
  * copies), or select it for the "Move to" menu.
  */
-import { GripVertical, Plus, Settings2 } from 'lucide-react'
+import { ArrowRight, GripVertical, Plus, Settings2 } from 'lucide-react'
 import { useState, type DragEvent } from 'react'
 import { cn } from '@/components/ui'
 import {
@@ -97,7 +97,7 @@ function SummaryCards({
     { label: 'Stacks', value: doc.stacks.length },
     { label: 'Items covered', value: `${covered} of ${total}` },
     { label: 'Councils split across AIs', value: split },
-    { label: 'Unsorted', value: total - covered },
+    { label: 'On the bench', value: total - covered },
   ]
   return (
     <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -322,15 +322,19 @@ function StackColumn({
       </div>
       <Link
         to={`/stacks/${stack.id}`}
-        className="mt-3 self-start rounded-full px-2 py-1 text-sm font-medium text-fg underline-offset-4 hover:underline"
+        className="group/link mt-3 inline-flex items-center gap-1 self-start rounded-full px-2 py-1 text-sm font-medium text-fg underline-offset-4 hover:underline"
       >
         What {stack.name} reads
+        <ArrowRight
+          className="size-3.5 transition group-hover/link:translate-x-0.5"
+          aria-hidden="true"
+        />
       </Link>
     </section>
   )
 }
 
-function UnsortedTray({
+function BenchTray({
   doc,
   items,
   actions,
@@ -358,7 +362,7 @@ function UnsortedTray({
           id="stacks-unsorted-heading"
           className="text-base font-semibold text-fg"
         >
-          Unsorted{' '}
+          On the bench{' '}
           <span className="text-fg-muted tabular-nums">{unsorted.length}</span>
         </h3>
         {unsorted.length > 0 && (
@@ -373,7 +377,9 @@ function UnsortedTray({
       </div>
       {unsorted.length === 0 ? (
         <p className="mt-1 text-sm text-fg-muted">
-          Every item is on a stack. Drop one here to take it off its stack.
+          {items.length === 0
+            ? 'Empty for now. Anything you save that no stack picks up waits here.'
+            : 'Every item is on a stack. Drop one here to take it off its stack.'}
         </p>
       ) : (
         <>
@@ -620,7 +626,7 @@ export function StackBoard({
   return (
     <div className="space-y-6">
       <SummaryCards doc={doc} items={items} />
-      <UnsortedTray doc={doc} items={items} actions={actions} />
+      <BenchTray doc={doc} items={items} actions={actions} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {doc.stacks.map((stack) => (
           <StackColumn

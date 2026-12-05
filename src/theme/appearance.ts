@@ -521,6 +521,37 @@ export function loadState(storage: StorageLike | null): AppearanceState {
   }
 }
 
+/**
+ * The colors a page that must stay dark (the Stacks map) shows: the user's own
+ * choices with the mode forced to dark on the espresso background. The saved
+ * preference is never touched; this is only what is painted while that page
+ * is on screen.
+ */
+export function forcedDarkState(state: AppearanceState): AppearanceState {
+  return { ...state, mode: 'dark', bg: { ...state.bg, dark: 'espresso' } }
+}
+
+/**
+ * The pre-paint script reads this to paint /stacks dark from the first frame
+ * when the map was the last thing shown there. It holds computed variables,
+ * like `KEYS.cache`, and is separate from every saved choice.
+ */
+export const MAP_CACHE_KEY = `${STORAGE_PREFIX}.mapCache`
+
+export function saveMapCache(
+  storage: StorageLike | null,
+  state: AppearanceState,
+): void {
+  const { tokens } = tokensFor(forcedDarkState(state))
+  const next = JSON.stringify({ dark: true, tokens })
+  if (safeGet(storage, MAP_CACHE_KEY) !== next)
+    safeSet(storage, MAP_CACHE_KEY, next)
+}
+
+export function clearMapCache(storage: StorageLike | null): void {
+  safeRemove(storage, MAP_CACHE_KEY)
+}
+
 /** Saves everything, including the variable cache for the pre-paint script. */
 export function saveState(
   storage: StorageLike | null,
@@ -544,6 +575,7 @@ export function saveState(
 /** Forgets every saved appearance choice, the mode included. */
 export function clearAppearance(storage: StorageLike | null): void {
   for (const key of Object.values(KEYS)) safeRemove(storage, key)
+  safeRemove(storage, MAP_CACHE_KEY)
 }
 
 /** The state "Reset to default" returns to: light, cream, lemon + purple. */
