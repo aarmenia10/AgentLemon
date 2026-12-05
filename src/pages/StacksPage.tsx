@@ -1,10 +1,13 @@
 import '@/theme/stacks.css'
 import { Map as MapIcon, Plus, Route, SquareKanban } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
+import { useAuth } from '@/auth/AuthProvider'
 import { PageHold } from '@/components/PageShell'
 import RequireAccount from '@/components/RequireAccount'
 import { NewStackDialog } from '@/components/stacks/NewStackDialog'
+import type { LiveStatus } from '@/components/stacks/live'
 import {
+  LiveChip,
   LiveRegion,
   MoveMenu,
   type MoveTarget,
@@ -29,6 +32,9 @@ import {
   secondaryButtonClass,
 } from '@/components/ui'
 import { MAX_STACKS } from '@/lib/stacks'
+import { Link } from '@/router/Router'
+import { browserStorage, clearMapCache, saveMapCache } from '@/theme/appearance'
+import { useForcedDark, useTheme } from '@/theme/ThemeProvider'
 import type { StacksDoc } from '@/types/stack'
 
 type View = 'map' | 'board'
@@ -138,38 +144,72 @@ function Setup({ state }: { state: StacksState }) {
           agents and councils it covers. Each AI then knows what is its job and
           what to hand to another AI.
         </p>
-        <ul className="mt-5 space-y-1.5 text-sm text-fg">
-          <li>
-            A Claude stack gets the {fromClaude}{' '}
-            {fromClaude === 1 ? 'item' : 'items'} you saved from Claude.
-          </li>
-          <li>
-            A ChatGPT stack gets the {fromChatGPT}{' '}
-            {fromChatGPT === 1 ? 'item' : 'items'} you saved from ChatGPT.
-          </li>
-          <li>
-            The other {rest} {rest === 1 ? 'item goes' : 'items go'} to
-            Unsorted, for you to place.
-          </li>
-        </ul>
+        {items.length === 0 ? (
+          <p className="mt-5 text-sm text-fg">
+            You have no skills, agents or councils yet. Set up now and every
+            item you save from Claude or ChatGPT lands in its stack by itself.
+            Anything else waits on the bench for you to place.
+          </p>
+        ) : (
+          <ul className="mt-5 space-y-1.5 text-sm text-fg">
+            {fromClaude > 0 && (
+              <li>
+                A Claude stack gets the {fromClaude}{' '}
+                {fromClaude === 1 ? 'item' : 'items'} you saved from Claude.
+              </li>
+            )}
+            {fromChatGPT > 0 && (
+              <li>
+                A ChatGPT stack gets the {fromChatGPT}{' '}
+                {fromChatGPT === 1 ? 'item' : 'items'} you saved from ChatGPT.
+              </li>
+            )}
+            {(fromClaude === 0 || fromChatGPT === 0) && (
+              <li>
+                {fromClaude === 0 && fromChatGPT === 0
+                  ? 'Claude and ChatGPT stacks start empty'
+                  : fromClaude === 0
+                    ? 'A Claude stack starts empty'
+                    : 'A ChatGPT stack starts empty'}
+                , and fill as you save from them.
+              </li>
+            )}
+            {rest > 0 && (
+              <li>
+                The other {rest} {rest === 1 ? 'item waits' : 'items wait'} on
+                the bench, for you to place.
+              </li>
+            )}
+          </ul>
+        )}
         {state.problem && (
           <div className="mt-5">
             <Problem text={state.problem} onDismiss={state.clearProblem} />
           </div>
         )}
-        <button
-          type="button"
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true)
-            await state.setup()
-            setBusy(false)
-          }}
-          className={cn(primaryButtonClass, 'mt-6')}
-        >
-          {busy ? 'Setting up…' : 'Set up stacks'}
-          <ArrowIcon />
-        </button>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true)
+              await state.setup()
+              setBusy(false)
+            }}
+            className={primaryButtonClass}
+          >
+            {busy ? 'Setting up…' : 'Set up stacks'}
+            <ArrowIcon />
+          </button>
+          {items.length === 0 && (
+            <Link
+              to="/settings#settings-connector"
+              className={secondaryButtonClass}
+            >
+              Connect your AI
+            </Link>
+          )}
+        </div>
         <p className="mt-4 text-xs text-fg-muted">
           Your stacks are private. AgentLemon also keeps a private log of which
           of your items each AI loads, to draw the map. You can clear it in
@@ -185,6 +225,7 @@ function SiteHeader({
   setView,
   wide,
   doc,
+  live,
   onRules,
   onNew,
 }: {
@@ -192,6 +233,7 @@ function SiteHeader({
   setView: (view: View) => void
   wide: boolean
   doc: StacksDoc
+  live: LiveStatus
   onRules: () => void
   onNew: () => void
 }) {
@@ -199,12 +241,15 @@ function SiteHeader({
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div>
         <p className="eyebrow">Your AIs</p>
-        <h1
-          tabIndex={-1}
-          className="mt-1 text-4xl font-semibold tracking-[-0.02em] text-fg outline-none"
-        >
-          Stacks
-        </h1>
+        <div className="mt-1 flex flex-wrap items-center gap-3">
+          <h1
+            tabIndex={-1}
+            className="text-4xl font-semibold tracking-[-0.02em] text-fg outline-none"
+          >
+            Stacks
+          </h1>
+          <LiveChip status={live} tone="site" />
+        </div>
         <p className="mt-2 max-w-xl text-fg-muted">
           Which AI covers each of your skills, agents and councils.
         </p>
@@ -236,18 +281,20 @@ function SiteHeader({
 function MapHeader({
   view,
   setView,
+  live,
   onRules,
   onNew,
   full,
 }: {
   view: View
   setView: (view: View) => void
+  live: LiveStatus
   onRules: () => void
   onNew: () => void
   full: boolean
 }): ReactNode {
   return (
-    <div className="st-glass flex flex-[1_1_18rem] flex-col gap-3 p-4">
+    <div className="st-glass flex flex-[1_1_auto] flex-col items-start gap-3 p-4">
       <div>
         <p className="st-muted font-mono text-[10px] tracking-[0.14em]">
           YOUR AIS
@@ -259,26 +306,21 @@ function MapHeader({
           >
             Stacks
           </h1>
-          <span
-            className="st-chip"
-            style={{ borderColor: 'var(--st-council)' }}
-          >
-            <span className="st-live-dot" aria-hidden="true" />
-            LIVE
-          </span>
+          <LiveChip status={live} tone="map" />
         </div>
       </div>
+      <ViewToggle view={view} setView={setView} tone="map" />
       <div className="flex flex-wrap items-center gap-2">
-        <ViewToggle view={view} setView={setView} tone="map" />
         <button
           type="button"
           onClick={onNew}
           disabled={full}
-          className="inline-flex h-9 items-center gap-1 rounded-full px-3.5 text-sm font-semibold disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--st-lemon)]"
-          style={{
-            backgroundColor: 'var(--st-lemon)',
-            color: 'var(--st-tile-ink)',
-          }}
+          title={
+            full
+              ? `You have ${MAX_STACKS} stacks, the most there can be.`
+              : undefined
+          }
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--st-lemon)] px-3.5 text-sm font-semibold text-[var(--st-tile-ink)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--st-lemon)]"
         >
           <Plus className="size-4" aria-hidden="true" />
           New stack
@@ -286,10 +328,9 @@ function MapHeader({
         <button
           type="button"
           onClick={onRules}
-          className="st-chip h-9 normal-case tracking-normal"
-          style={{ fontSize: 13 }}
+          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--st-line)] px-3.5 text-sm font-semibold text-[var(--st-text)] transition hover:bg-[var(--st-line)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--st-lemon)]"
         >
-          <Route className="size-3.5" aria-hidden="true" />
+          <Route className="size-4" aria-hidden="true" />
           Routing rules
         </button>
       </div>
@@ -317,6 +358,15 @@ function StacksScreen() {
     setViewState(next)
     writeView(next)
   }
+
+  // The map is always dark, so while it is on screen the whole page is too
+  // (nav and footer included). Loading counts as the map when the map is
+  // what will show, so a returning user never sees a cream frame first.
+  const mapWanted = wide && view === 'map'
+  const mapShown =
+    mapWanted &&
+    (state.status === 'loading' || (state.status === 'ready' && !!state.doc))
+  useMapTheme(mapShown, mapWanted && !mapShown)
 
   useEffect(() => {
     if (!scrollTo) return
@@ -407,12 +457,14 @@ function StacksScreen() {
             events={state.activity?.events ?? []}
             now={now}
             paused={!visible}
+            live={state.live}
             lastMove={state.lastMove}
             actions={mapActions}
             header={
               <MapHeader
                 view={view}
                 setView={setView}
+                live={state.live}
                 onRules={() => setEditingRules(true)}
                 onNew={() => setCreating(true)}
                 full={doc.stacks.length >= MAX_STACKS}
@@ -427,6 +479,7 @@ function StacksScreen() {
             setView={setView}
             wide={wide}
             doc={doc}
+            live={state.live}
             onRules={() => setEditingRules(true)}
             onNew={() => setCreating(true)}
           />
@@ -508,7 +561,27 @@ function StacksScreen() {
   )
 }
 
+/**
+ * Hold the dark override while the map shows, and remember (outside the
+ * saved theme) that /stacks opens on the map, for the pre-paint script.
+ */
+function useMapTheme(shown: boolean, settledWithoutMap: boolean) {
+  const { appearance } = useTheme()
+  useForcedDark(shown, { takeOver: true })
+  useEffect(() => {
+    if (shown) saveMapCache(browserStorage(), appearance)
+    else if (settledWithoutMap) clearMapCache(browserStorage())
+  }, [shown, settledWithoutMap, appearance])
+}
+
 export default function StacksPage() {
+  // While a remembered session restores, keep whatever the pre-paint script
+  // painted; signed out, the saved theme comes back at once.
+  const { status } = useAuth()
+  const [prePainted] = useState(
+    () => document.documentElement.dataset.paint === 'map',
+  )
+  useForcedDark(prePainted && status === 'restoring', { takeOver: true })
   return (
     <RequireAccount
       title="Stacks"

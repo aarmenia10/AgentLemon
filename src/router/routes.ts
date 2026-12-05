@@ -32,6 +32,8 @@ export type RouteName =
   | 'skill'
   | 'enterprise'
   | 'demo-requests'
+  | 'bug-report'
+  | 'bug-reports'
   | 'suggestions'
   | 'academy'
   | 'not-found'
@@ -56,6 +58,7 @@ export const SIGNED_IN_ROUTES: readonly RouteName[] = [
   'suggestions',
   'stacks',
   'stack-settings',
+  'bug-reports',
 ]
 
 const STATIC: Record<string, RouteName> = {
@@ -79,6 +82,8 @@ const STATIC: Record<string, RouteName> = {
   '/academy': 'academy',
   '/enterprise': 'enterprise',
   '/admin/demo-requests': 'demo-requests',
+  '/report-bug': 'bug-report',
+  '/admin/bug-reports': 'bug-reports',
 }
 
 export function matchRoute(pathname: string): Route {
@@ -213,6 +218,10 @@ export function routeTitle(route: Route): string {
       return `${route.params.id} · Skills · ${SITE}`
     case 'demo-requests':
       return `Demo Requests · ${SITE}`
+    case 'bug-report':
+      return `Report a bug · ${SITE}`
+    case 'bug-reports':
+      return `Bug reports · ${SITE}`
     case 'enterprise':
       return `AgentLemon Enterprise · ${SITE}`
     case 'suggestions':

@@ -388,7 +388,7 @@ function SettingsScreen({ id }: { id: string }) {
             {confirming ? (
               <div className="flex flex-wrap items-center gap-3 text-sm">
                 <span className="text-fg">
-                  Delete {stack.name}? Its items go to Unsorted, or stay on
+                  Delete {stack.name}? Its items go to the bench, or stay on
                   their other stacks.
                 </span>
                 <button
@@ -412,7 +412,7 @@ function SettingsScreen({ id }: { id: string }) {
                 onClick={() => setConfirming(true)}
                 className="text-sm font-medium text-fg-muted underline underline-offset-4 hover:text-fg"
               >
-                Delete stack (its items go to Unsorted)
+                Delete stack (its items go to the bench)
               </button>
             )}
           </div>

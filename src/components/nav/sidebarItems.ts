@@ -1,5 +1,6 @@
 import {
   ClipboardCheck,
+  Bug,
   FilePlus2,
   LayoutGrid,
   Orbit,
@@ -52,6 +53,7 @@ export function accountItems(options: {
   isAdmin: boolean
   founder: boolean
   newDemoRequests: number | null
+  newBugReports: number | null
 }): SidebarItem[] {
   const items: SidebarItem[] = [
     { id: 'me', to: '/me', label: 'My items', icon: LayoutGrid },
@@ -87,6 +89,14 @@ export function accountItems(options: {
       to: '/review',
       label: 'Review queue',
       icon: ClipboardCheck,
+    })
+  if (options.isAdmin)
+    items.push({
+      id: 'bug-reports',
+      to: '/admin/bug-reports',
+      label: 'Bug reports',
+      icon: Bug,
+      badge: options.newBugReports,
     })
   return items
 }
