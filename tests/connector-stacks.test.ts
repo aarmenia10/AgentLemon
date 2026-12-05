@@ -225,6 +225,24 @@ test('several stacks ask, a failed placement never fails the save, and council m
   ])
 })
 
+test('unreadable stacks are distinguished from an account without stacks', async () => {
+  const { client, seed, activity } = setup()
+  const { access_token } = await client.connect()
+  const send = (name: string, args: object = {}) =>
+    client.send(rpc(name, args), '/account/mcp', access_token)
+
+  const doc = createStarterDoc([], new Date(client.now()).toISOString())
+  seed({ ...doc, updated_at: 'invalid' })
+  await assert.rejects(
+    toolBody(await send('get_my_stack')),
+    /Your stacks could not be read/,
+  )
+  const saved = await toolBody(await send('save_skill', { skill: skill() }))
+  assert.equal(saved.saved, true)
+  assert.match(saved.stack_note, /Saved, but not placed/)
+  assert.equal(activity(), undefined)
+})
+
 test('a full activity log never stops a save from being placed', async () => {
   const { client, seed, stacks, activity } = setup()
   const { access_token } = await client.connect()

@@ -81,7 +81,7 @@ async function load(
     ...stacks.fields,
     placements: stacks.fields.placements ?? {},
   })
-  if (!doc) return null
+  if (!doc) throw new Error('Your stacks could not be read.')
   const log = withActivity ? await db.get(activityPath(access.uid)) : null
   return {
     doc,

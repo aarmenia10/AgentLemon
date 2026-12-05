@@ -163,6 +163,23 @@ test('connector and local server return the same search and compare results', as
           JSON.stringify(tool).replaceAll('get_agent', 'switch_agent'),
         )
     assert.deepEqual(await defs(connector), await defs(local))
+
+    const sharedSchemas = async (client: Client) =>
+      (await client.listTools()).tools
+        .filter(
+          ({ name }) =>
+            name !== 'get_agent' &&
+            name !== 'switch_agent' &&
+            !name.startsWith('agent_'),
+        )
+        .map(({ name, inputSchema }) => ({ name, inputSchema }))
+        .sort((first, second) => first.name.localeCompare(second.name))
+    assert.deepEqual(await sharedSchemas(connector), await sharedSchemas(local))
+    for (const client of [connector, local]) {
+      const guide = await client.readResource({ uri: 'agentlemon://guide' })
+      const text = (guide.contents[0] as { text: string }).text
+      assert.ok(text.endsWith(REGISTRY_GUIDE))
+    }
   } finally {
     await Promise.all([connector.close(), local.close()])
   }
