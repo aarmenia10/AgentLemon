@@ -136,6 +136,7 @@ function SignedInControl() {
   const [isAdmin, setIsAdmin] = useState(false)
   const founder = isDemoFounder(user)
   const [newCount, setNewCount] = useState<number | null>(null)
+  const [newBugCount, setNewBugCount] = useState<number | null>(null)
   useEffect(() => {
     if (!founder) return
     let active = true
@@ -161,6 +162,24 @@ function SignedInControl() {
       stop?.()
     }
   }, [founder])
+  useEffect(() => {
+    if (!isAdmin) return
+    let active = true
+    let stop: (() => void) | undefined
+    void import('@/services/bugReports')
+      .then(({ watchNewBugReportCount }) => {
+        if (!active) return
+        stop = watchNewBugReportCount(
+          (count) => active && setNewBugCount(count),
+          () => active && setNewBugCount(null),
+        )
+      })
+      .catch(() => active && setNewBugCount(null))
+    return () => {
+      active = false
+      stop?.()
+    }
+  }, [isAdmin])
   const [resend, setResend] = useState<'idle' | 'sending' | 'sent' | 'failed'>(
     'idle',
   )
@@ -240,7 +259,12 @@ function SignedInControl() {
     }
   }
 
-  const items = accountItems({ isAdmin, founder, newDemoRequests: newCount })
+  const items = accountItems({
+    isAdmin,
+    founder,
+    newDemoRequests: newCount,
+    newBugReports: newBugCount,
+  })
   const reminderLink =
     'text-xs font-semibold underline underline-offset-2 aria-disabled:opacity-70'
 
