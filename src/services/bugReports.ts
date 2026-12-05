@@ -50,9 +50,13 @@ export async function submitBugReport(input: BugReportInput) {
       typeof windowStartedAt?.toMillis === 'function' &&
       windowStartedAt.toMillis() <= Date.now() - RATE_WINDOW_MS
     const count = !previous || expired ? 1 : Number(previous.count) + 1
+    // Signed-out visitors share one pool (rules have no IP to key by), so
+    // point them at the way around it.
     if (count > RATE_LIMIT)
       throw new Error(
-        'Too many bug reports were submitted recently. Please try again in about an hour.',
+        input.uid
+          ? 'Too many bug reports were submitted recently. Please try again in about an hour.'
+          : 'Too many reports came in from signed-out visitors in the last hour. Sign in to send yours now, or try again later.',
       )
 
     transaction.set(ref, {
