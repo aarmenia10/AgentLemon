@@ -117,7 +117,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (import.meta.env.VITE_AUTH_STUB !== '1') {
       // Warm the Firebase Auth chunk so the Google window can open straight
       // from the click instead of after a download, which pop-up blockers punish.
-      void import('@/lib/firebaseAuth').catch(() => {})
+      const { prepareFirebaseAuth } = await import('@/lib/firebaseAuth')
+      await prepareFirebaseAuth()
     }
     return service
   }, [])
@@ -136,15 +137,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       openSignIn,
       closeSignIn,
       prepare,
-      signInWithGoogle: async () => (await prepare()).signInWithGoogle(),
+      signInWithGoogle: async () =>
+        (await loadAuthService()).service.signInWithGoogle(),
       signInWithEmail: async (email, password) =>
-        (await prepare()).signInWithEmail(email, password),
+        (await loadAuthService()).service.signInWithEmail(email, password),
       signUpWithEmail: async (email, password, displayName) =>
-        (await prepare()).signUpWithEmail(email, password, displayName),
+        (await loadAuthService()).service.signUpWithEmail(
+          email,
+          password,
+          displayName,
+        ),
       sendPasswordReset: async (email) =>
-        (await prepare()).sendPasswordReset(email),
+        (await loadAuthService()).service.sendPasswordReset(email),
       sendVerificationEmail: async () =>
-        (await prepare()).sendVerificationEmail(),
+        (await loadAuthService()).service.sendVerificationEmail(),
       refreshUser: async () => (await loadAuthService()).refreshUser(),
       signOut: async () => {
         await (await loadAuthService()).service.signOut()

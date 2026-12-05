@@ -25,6 +25,10 @@ function userView(user: User): AuthUser {
   }
 }
 const auth = () => getAuthInstance()
+
+export function prepareFirebaseAuth() {
+  return auth().authStateReady()
+}
 export const firebaseAuth: AuthRuntime = {
   async signInWithGoogle() {
     return userView(

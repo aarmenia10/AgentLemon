@@ -2,7 +2,12 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { describeAuthError, isUserCancellation } from '../src/auth/authErrors'
+import { describeAuthError } from '../src/auth/authErrors'
+import {
+  AUTH_DEADLINE_MS,
+  AuthDeadlineError,
+  withAuthDeadline,
+} from '../src/auth/authDeadline'
 
 const ROOT = resolve(import.meta.dirname, '..')
 
@@ -36,9 +41,30 @@ test('unknown errors never leak SDK text', () => {
   assert.doesNotMatch(describeAuthError('boom', 'sign-in'), /boom/)
 })
 
-test('closing the Google window is not treated as an error', () => {
-  assert.equal(isUserCancellation({ code: 'auth/popup-closed-by-user' }), true)
-  assert.equal(isUserCancellation({ code: 'auth/invalid-credential' }), false)
+test('closing the Google window shows how the attempt ended', () => {
+  assert.equal(
+    describeAuthError({ code: 'auth/popup-closed-by-user' }, 'google'),
+    'The Google window was closed before sign-in finished.',
+  )
+})
+
+test('sign-in stops waiting for a stuck provider before 15 seconds', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const timedOut = assert.rejects(
+    withAuthDeadline(() => new Promise(() => {})),
+    AuthDeadlineError,
+  )
+  t.mock.timers.tick(AUTH_DEADLINE_MS)
+  await timedOut
+  assert.ok(AUTH_DEADLINE_MS < 15_000)
+  assert.equal(await withAuthDeadline(async () => 'signed in'), 'signed in')
+  const failure = new Error('provider failed')
+  await assert.rejects(
+    withAuthDeadline(async () => {
+      throw failure
+    }),
+    failure,
+  )
 })
 
 /**

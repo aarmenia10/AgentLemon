@@ -55,12 +55,3 @@ export function describeAuthError(error: unknown, action: AuthAction): string {
   const code = authErrorCode(error)
   return (code && MESSAGES[code]) || FALLBACK[action]
 }
-
-/** The user dismissed Google sign-in on purpose. Not worth an error banner. */
-export function isUserCancellation(error: unknown): boolean {
-  const code = authErrorCode(error)
-  return (
-    code === 'auth/popup-closed-by-user' ||
-    code === 'auth/cancelled-popup-request'
-  )
-}

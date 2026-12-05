@@ -10,11 +10,8 @@ import {
 } from 'react'
 import { useAuth, type SignInMode } from '@/auth/AuthProvider'
 import { lockBodyScroll } from '@/lib/scrollLock'
-import {
-  describeAuthError,
-  isUserCancellation,
-  type AuthAction,
-} from '@/auth/authErrors'
+import { describeAuthError, type AuthAction } from '@/auth/authErrors'
+import { AuthDeadlineError, withAuthDeadline } from '@/auth/authDeadline'
 import { cn, primaryButtonClass, secondaryButtonClass } from '../ui'
 
 type View = SignInMode | 'verify-sent' | 'reset-sent'
@@ -37,9 +34,13 @@ export default function SignInDialog({
 }: {
   isolated?: {
     prepare: () => Promise<void>
-    signInWithEmail: (email: string, password: string) => Promise<unknown>
-    signInWithGoogle: () => Promise<unknown>
-    closeSignIn: () => void
+    signInWithEmail: (
+      email: string,
+      password: string,
+    ) => Promise<{ email: string | null }>
+    signInWithGoogle: () => Promise<{ email: string | null }>
+    onSignedIn: (user: { email: string | null }) => void
+    onTimeout: () => void
     dismiss: () => void
   }
 } = {}) {
@@ -80,7 +81,7 @@ export default function SignInDialog({
   // its window straight from the click.
   useEffect(() => {
     let cancelled = false
-    prepare()
+    withAuthDeadline<unknown>(prepare)
       .then(() => !cancelled && setServiceState('ready'))
       .catch(() => {
         if (cancelled) return
@@ -138,18 +139,26 @@ export default function SignInDialog({
     return errors
   }
 
-  async function run(action: AuthAction, task: () => Promise<void>) {
+  async function run<T>(
+    action: AuthAction,
+    task: () => Promise<T>,
+    onSuccess: (result: T) => void,
+  ) {
     setBusy(action)
     setFormError(null)
     try {
-      await task()
+      const result = await withAuthDeadline(task)
+      if (dialogRef.current) onSuccess(result)
     } catch (error) {
-      if (!isUserCancellation(error))
-        setFormError(describeAuthError(error, action))
+      if (!dialogRef.current) return
+      if (error instanceof AuthDeadlineError) isolated?.onTimeout()
+      setFormError(describeAuthError(error, action))
     } finally {
-      setBusy(null)
+      if (dialogRef.current) setBusy(null)
     }
   }
+
+  const signedIn = isolated?.onSignedIn ?? closeSignIn
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -165,29 +174,29 @@ export default function SignInDialog({
     }
     const address = email.trim()
     if (view === 'sign-in') {
-      await run('sign-in', async () => {
-        await auth.signInWithEmail(address, password)
-        closeSignIn()
-      })
+      await run(
+        'sign-in',
+        () => auth.signInWithEmail(address, password),
+        signedIn,
+      )
     } else if (view === 'sign-up') {
-      await run('sign-up', async () => {
-        await auth.signUpWithEmail(address, password, name.trim())
-        go('verify-sent')
-      })
+      await run(
+        'sign-up',
+        () => auth.signUpWithEmail(address, password, name.trim()),
+        () => go('verify-sent'),
+      )
     } else if (view === 'reset') {
-      await run('reset', async () => {
-        await auth.sendPasswordReset(address)
-        go('reset-sent')
-      })
+      await run(
+        'reset',
+        () => auth.sendPasswordReset(address),
+        () => go('reset-sent'),
+      )
     }
   }
 
   function onGoogle() {
     if (busy) return
-    void run('google', async () => {
-      await auth.signInWithGoogle()
-      closeSignIn()
-    })
+    void run('google', auth.signInWithGoogle, signedIn)
   }
 
   // Busy controls stay focusable (aria-disabled, readOnly) so keyboard focus and

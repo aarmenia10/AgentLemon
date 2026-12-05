@@ -19,7 +19,6 @@ export default function ConnectPage() {
   const [email, setEmail] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
-  const signInAttempt = useRef(0)
 
   useEffect(() => {
     if (r.current === null) {
@@ -54,7 +53,6 @@ export default function ConnectPage() {
       })
     return () => {
       mounted = false
-      signInAttempt.current++
       void session.close()
     }
   }, [session])
@@ -73,7 +71,7 @@ export default function ConnectPage() {
         r: r.current,
         ...(step === 'complete' && { refresh_token, scopes }),
       })
-      await session.close()
+      void session.close()
       setEmail(null)
       finishConnectorConsent(finish)
     } catch (error) {
@@ -84,13 +82,6 @@ export default function ConnectPage() {
       )
       setPending(false)
     }
-  }
-
-  async function signedIn(sign: () => Promise<{ email: string | null }>) {
-    const attempt = ++signInAttempt.current
-    const user = await sign()
-    if (signInAttempt.current === attempt)
-      setEmail(user.email ?? 'Your AgentLemon account')
   }
 
   return (
@@ -173,15 +164,17 @@ export default function ConnectPage() {
         <SignInDialog
           isolated={{
             prepare: session.prepare,
-            closeSignIn: () => setSignIn(false),
+            onSignedIn: (user) => {
+              setEmail(user.email ?? 'Your AgentLemon account')
+              setSignIn(false)
+            },
+            onTimeout: () => void session.close(),
             dismiss: () => {
-              signInAttempt.current++
               setSignIn(false)
               void session.close()
             },
-            signInWithEmail: (email, password) =>
-              signedIn(() => session.signInWithEmail(email, password)),
-            signInWithGoogle: () => signedIn(session.signInWithGoogle),
+            signInWithEmail: session.signInWithEmail,
+            signInWithGoogle: session.signInWithGoogle,
           }}
         />
       )}

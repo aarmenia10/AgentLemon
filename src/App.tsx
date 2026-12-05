@@ -72,7 +72,7 @@ export default function App() {
         <Suspense fallback={<PageHold />}>
           {/* Keyed so each arrival mounts fresh, e.g. /u/a to /u/b. */}
           <Page
-            key={`${route.name}:${route.params.handle ?? route.params.id ?? ''}:${route.params.kind ?? ''}:${route.params.version ?? ''}:${route.name === 'council' ? location.search : ''}`}
+            key={`${route.name}:${route.params.handle ?? route.params.id ?? ''}:${route.params.kind ?? ''}:${route.params.version ?? ''}:${route.name === 'council' ? location.search : ''}:${route.name === 'connect' ? location.key : ''}`}
           />
         </Suspense>
       ) : (

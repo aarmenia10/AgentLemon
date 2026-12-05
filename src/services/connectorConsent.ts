@@ -10,6 +10,7 @@ import {
   signOut,
   type User,
 } from 'firebase/auth'
+import { AUTH_DEADLINE_MS } from '@/auth/authDeadline'
 import { getFirebaseApp } from '@/lib/firebaseApp'
 import { useEmulators } from '@/lib/firebaseAuthInstance'
 import { CONNECTOR_ORIGIN } from './connectorConfig'
@@ -68,22 +69,29 @@ export async function connectorConsent<T>(
   step: 'describe' | 'complete' | 'deny',
   request: object,
 ): Promise<T> {
-  const response = await fetch(`${CONNECTOR_ORIGIN}/connect/${step}`, {
-    method: 'POST',
-    credentials: 'omit',
-    redirect: 'error',
-    referrerPolicy: 'no-referrer',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(request),
-  })
-  const result = await response.json()
-  if (!response.ok)
-    throw new Error(
-      typeof result?.error === 'string'
-        ? result.error
-        : 'Could not connect to AgentLemon.',
-    )
-  return result as T
+  const signal = AbortSignal.timeout(AUTH_DEADLINE_MS)
+  try {
+    const response = await fetch(`${CONNECTOR_ORIGIN}/connect/${step}`, {
+      method: 'POST',
+      credentials: 'omit',
+      redirect: 'error',
+      referrerPolicy: 'no-referrer',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+      signal,
+    })
+    const result = await response.json()
+    if (!response.ok)
+      throw new Error(
+        typeof result?.error === 'string'
+          ? result.error
+          : 'Could not connect to AgentLemon.',
+      )
+    return result as T
+  } catch (error) {
+    if (signal.aborted) throw new Error('Could not connect to AgentLemon.')
+    throw error
+  }
 }
 
 export function finishConnectorConsent(finish: string) {
