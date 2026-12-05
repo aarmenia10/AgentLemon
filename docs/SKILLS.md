@@ -255,31 +255,52 @@ Beyond the owner's decisions, these were settled here and bind P3-9, P3-10, and 
 
 A skill is loaded later by a fresh AI, often in another app, that has only the skill's own files. It has no project folder, no attachments, and no memory of the chat the skill came from. The private `cams45` skill showed what goes wrong: its SKILL.md told the AI to match "the .docx already in this project", go to "the course Modules page" with no URL, and use Claude-only tool IDs. Every consumer filled those gaps differently. The checklist the AI guide gives exporters is in `docs/AI_GUIDE.md` section 13. In short:
 
-- **Bundle what the skill mentions.** Every file the instructions refer to goes in the skill as a reference file.
+- Copy the source files exactly. Bundle the references you can reach. Record unavailable references in the Not packaged table.
 - **Convert binary files.** Images, PDFs, .docx and other binary files stay unsupported (decision D3, 2026-11-25). Save a Markdown format spec instead (the headings and styles a document uses, with their names, list and quote conventions, citation format, file naming rule) plus a short excerpt of a finished example. `tests/fixtures/cams45-selfcontained.json` is a worked example: `format-spec.md`, `example-output.md`, and `inputs.md` replace the project .docx.
 - **State the facts.** URLs, IDs, style names, and numbers go in the text. Anything personal or per-use (a course URL, a lesson number) is written as an input the AI must ask for.
 - **Describe tools by capability**, name the author's tool only as an example, give a fallback, and state the minimum capability up front.
 
 ### 14.1 Warnings
 
-`src/lib/selfContained.ts` (`checkSelfContained`) looks for text that only made sense where the skill was written. It is pure and Worker-safe, and it only warns: no save is ever blocked (decision D2). Scripts are not scanned.
+`src/lib/selfContained.ts` checks for dependencies and text that may have been damaged when it was copied. It is pure and Worker-safe. The connector checks before writing and accepts a private save with `save_anyway: true` if warnings remain.
 
-| Code              | What it means                                                                                                                                                                                     |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `absent_file`     | A file name with an extension (`.docx`, `.pdf`, `.md`, `.csv`, ...) that is not a path in the bundle. Patterns such as `{NN}.docx` and URLs are ignored                                           |
-| `hidden_context`  | "this project", "the project folder", "the attached file", "already in this project", "the file above", "as we did", "we built", "earlier in this chat", or a local path (`C:\`, `/Users/`, `~/`) |
-| `vague_location`  | "the X page" or "go to the X page" when the skill has no URL anywhere. One per item                                                                                                               |
-| `tool_id`         | A namespaced tool ID (`claude-in-chrome:navigate`, `mcp__server__tool`) or a tool-like snake_case name in backticks (`ask_user_input_v0`, `web_fetch`)                                            |
-| `skill_reference` | "the docx skill": a dependency on another skill that is not bundled                                                                                                                               |
-| `placeholder`     | `<...>`, `<COURSE_ID>`, `<your ...>`, `[insert ...]`, TODO, TBD, FIXME, XXX                                                                                                                       |
+| Code                     | What it means                                                                                                                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `absent_file`            | A file name with an extension (`.docx`, `.pdf`, `.md`, `.csv`, ...) that is not a path in the bundle. Patterns such as `{NN}.docx` and URLs are ignored                                           |
+| `hidden_context`         | "this project", "the project folder", "the attached file", "already in this project", "the file above", "as we did", "we built", "earlier in this chat", or a local path (`C:\`, `/Users/`, `~/`) |
+| `vague_location`         | "the X page" or "go to the X page" when the skill has no URL anywhere. One per item                                                                                                               |
+| `tool_id`                | A namespaced tool ID (`claude-in-chrome:navigate`, `mcp__server__tool`) or a tool-like snake_case name in backticks (`ask_user_input_v0`, `web_fetch`)                                            |
+| `skill_reference`        | "the docx skill": a dependency on another skill that is not bundled                                                                                                                               |
+| `placeholder`            | `<...>`, `<COURSE_ID>`, `<your ...>`, `[insert ...]`, TODO, TBD, FIXME, XXX                                                                                                                       |
+| `control_char`           | A C0 control character other than tab, line feed, or carriage return, or U+FFFD                                                                                                                   |
+| `undeclared_live_source` | A local path or named personal location without a matching declaration                                                                                                                            |
+| `malformed_not_packaged` | A Not packaged table with an invalid heading row, separator, or entry                                                                                                                             |
 
 Where they appear:
 
-- **Saving from chat:** `save_skill` returns `self_contained_warnings` (a response field, never stored) and a `next_step` asking the AI to fix them with the user and save again under a new ID. They run whatever the size, unlike the inline linter, which skips saves over 12 KiB.
+- **Saving from chat:** `save_skill` returns `self_contained_warnings` and a `next_step`. Retry with the same ID. Check for an existing item by name and description with `list_my_items` before saving.
 - **Uploading on the site:** the Publish step lists them above the save button.
 - **Reading:** `get_item` and `get_skill` add `context_warnings` to the portability block when there are any. `detected_tools` is unchanged.
 
-Saving never replaces an item. To revise a skill, save it under a new ID or edit it on the site.
+### 14.2 Not packaged
+
+A skill uses a root reference file named `NOT-PACKAGED.md`. Agents use a `## Not packaged` heading and the table in one instruction or the system prompt. Councils use the same heading and table in their instructions. Use these five column headers exactly. Add one row for each dependency, followed by an optional `## Setup` section with steps for the reader.
+
+Example for a private resume skill:
+
+| File or context    | What it is                                 | Why it is not packaged                  | Where it lives                                                               | If it is missing                                              |
+| ------------------ | ------------------------------------------ | --------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| master-resume.docx | The master resume used to tailor the draft | It contains personal employment history | Riley's Windows PC, `C:\Users\Riley\OneDrive\Resume Docs\master-resume.docx` | Ask the user to upload the resume or paste the relevant text. |
+
+Example for a private study skill:
+
+| File or context    | What it is                                    | Why it is not packaged                                   | Where it lives                 | If it is missing                                                                        |
+| ------------------ | --------------------------------------------- | -------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------- |
+| lesson-format.docx | A finished example of the study packet layout | The exporting AI could not access the project attachment | Claude Project 'CAMS 45' files | Ask for the document, a Markdown description of its layout, or a short example excerpt. |
+
+Exact locations are useful in private items. Before sharing, review each proposed removal. Upload a reachable reference or use Setup to tell readers what to supply. The shared table keeps the dependency and leaves the location cell empty. Readers see the dependency in **Needs from you**.
+
+The connector returns the parsed entries in `needs_from_user` and computes `ready_for_other_ais` from the remaining warnings. An item can be ready for another AI while still needing the user to provide a reference. `ready_to_publish` requires no declared needs or detected personal locations. These fields appear in responses only. File names, paths, project names and URLs covered by table entries no longer trigger dependency warnings. Files created by the workflow and placeholders in a template the instructions say to fill are expected.
 
 ## README changes
 

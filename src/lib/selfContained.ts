@@ -8,13 +8,19 @@
  * IDs, other skills, unfilled placeholders, councils with no handoffs, and
  * agent inputs the prompts never use.
  *
- * They only warn (owner decision D2, 2026-11-25): no save is ever blocked.
  * Warnings are computed at save or read time and returned in tool responses;
  * they are never stored. Low false positives are preferred over coverage.
  *
  * Imported by the site, the local server, and the connector's Worker, so it
  * must stay free of Node APIs, Ajv, and eval.
  */
+import {
+  instructionTable,
+  NOT_PACKAGED_FILE,
+  parseNotPackaged,
+  skillTable,
+} from './notPackaged'
+import { CONTROL_CHAR, itemTexts, personalLocations } from './publishingPrivacy'
 
 export type SelfContainedCode =
   | 'absent_file'
@@ -26,6 +32,9 @@ export type SelfContainedCode =
   | 'council_short_instructions'
   | 'council_no_handoff'
   | 'unused_input'
+  | 'control_char'
+  | 'undeclared_live_source'
+  | 'malformed_not_packaged'
 
 export interface SelfContainedWarning {
   code: SelfContainedCode
@@ -76,7 +85,7 @@ const FILE_EXTENSION = new RegExp(
   `\\.(?:${FILE_EXTENSIONS})(?![A-Za-z0-9_])`,
   'gi',
 )
-const NAME_CHAR = /[A-Za-z0-9_.\-/\\]/
+const NAME_CHAR = /[A-Za-z0-9_.\-/\\<>{}]/
 /** Longer than any skill path (160), so a real name is never cut short. */
 const MAX_NAME_LENGTH = 200
 /** How far tokenAround looks for whitespace on each side. */
@@ -87,13 +96,47 @@ const MAX_TOKEN_REACH = 300
  * characters, so it cannot backtrack far.
  */
 const OUTPUT_NAME =
-  /(?:\b(?:save|saved|saving|export|exported|exporting|write|written|writing|name|call)\b(?: (?:it|this|that|them|each|the|your|a|an|final|output|result|results|file|files|document|doc|report|compiled))*(?: (?:as|to|is))?|\b(?:file ?name|output file)(?: is)?)[\s:`"'(*]*$/i
+  /(?:\b(?:save|saved|saving|export|exported|exporting|write|written|writing|name|named|call)\b(?: (?:it|this|that|them|each|the|your|a|an|final|output|result|results|file|files|document|doc|report|compiled))*(?: (?:as|to|is))?|\b(?:file ?name|output file)(?: is)?|(?:^|[\s\x60"'(])(?:-o|--output)(?:=|\s))[\s:\x60"'(*]*$/i
 /** The item tells the AI to get the address from the user. */
 const URL_FROM_USER =
   /\bask(?:s|ing)? (?:the user|them|for)\b[^.\n]{0,60}\b(?:URL|web address|link|address)\b|\b(?:URL|link|address) (?:the user|they) (?:gives?|provides?|pastes?|shares?|sends?)\b/i
 const URL_PATTERN = /\bhttps?:\/\/[^\s)>\]]+|\bwww\.[^\s)>\]]+/i
-const LOCAL_PATH =
-  /(?:^|[\s(`'"])((?:[A-Za-z]:\\|\/Users\/|\/home\/|~\/)[^\s`'")]*)/g
+const FILL_TEMPLATE =
+  /\b(?:fill in (?:every|all|each|the) (?:<[^>\r\n]{1,40}>|placeholders?)|replace (?:all |every |each |the )?placeholders?|never (?:send|use|submit) the template with placeholders?)\b|(?:\bfill in (?:every|each|all) <[^>\r\n]{1,40}>)/i
+const TEMPLATE_MARKER =
+  /^ {0,3}(?:(\x60{3,}|~{3,})[^\r\n]*|(#{1,6})[ \t]+([^\r\n]*))\r?$/gm
+const RUN_PATTERN = /<[A-Z][A-Z0-9_ -]{0,40}>|\{[A-Za-z0-9_ -]+\}/
+
+function templateRanges(text: string) {
+  const ranges: { start: number; end: number }[] = []
+  let fence: { marker: string; start: number } | undefined
+  let section: { start: number; level: number } | undefined
+  for (const marker of text.matchAll(TEMPLATE_MARKER)) {
+    if (fence) {
+      if (
+        marker[1]?.[0] === fence.marker[0] &&
+        marker[1].length >= fence.marker.length
+      ) {
+        ranges.push({ start: fence.start, end: marker.index })
+        fence = undefined
+      }
+      continue
+    }
+    if (marker[1]) {
+      fence = { marker: marker[1], start: marker.index + marker[0].length }
+    } else {
+      const level = marker[2].length
+      if (section && level <= section.level) {
+        ranges.push({ start: section.start, end: marker.index })
+        section = undefined
+      }
+      if (!section && /\btemplate\b/i.test(marker[3]))
+        section = { start: marker.index + marker[0].length, level }
+    }
+  }
+  if (section) ranges.push({ start: section.start, end: text.length })
+  return ranges
+}
 
 const HIDDEN_CONTEXT_PATTERNS: readonly RegExp[] = [
   /\bthis (?:project|project folder|workspace)\b/gi,
@@ -362,6 +405,7 @@ function tokenAround(text: string, start: number, end: number): string {
 
 /** File names ending in a flagged extension, found in linear time. */
 function* fileNames(text: string) {
+  if (!text.includes('.')) return
   for (const found of text.matchAll(FILE_EXTENSION)) {
     const end = found.index + found[0].length
     const floor = Math.max(0, found.index - MAX_NAME_LENGTH)
@@ -376,6 +420,37 @@ function* fileNames(text: string) {
 
 const basename = (path: string) =>
   path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1)
+
+const dependencyText = (value: string) =>
+  value
+    .replace(/[`"'‘’“”]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/^(?:(?:go|navigate|head|browse) to )?(?:the |your )?/, '')
+    .replace(/[.!?]+$/, '')
+
+function dependencyLookup(
+  entries: ReturnType<typeof parseNotPackaged>['entries'],
+) {
+  const names = new Set<string>()
+  const remember = (value: string) => {
+    const normalized = dependencyText(value)
+    if (normalized) names.add(normalized)
+  }
+  for (const entry of entries) {
+    remember(entry.file_or_context)
+    remember(entry.where_it_lives)
+    for (const { name } of fileNames(entry.file_or_context))
+      remember(basename(name))
+    for (const { match } of personalLocations(entry.where_it_lives))
+      remember(match)
+  }
+  return (value: string) => {
+    if (!names.size) return false
+    const target = dependencyText(value)
+    return names.has(target) || names.has(basename(target))
+  }
+}
 
 export interface SelfContainedOptions {
   /**
@@ -395,10 +470,27 @@ export interface SelfContainedOptions {
 export function checkSelfContained(
   item: unknown,
   kind: SelfContainedKind | null = inferItemKind(item),
-  { phase = 'save' }: SelfContainedOptions = {},
+  options: SelfContainedOptions = {},
 ): SelfContainedWarning[] {
-  if (!isRecord(item) || !kind) return []
+  return assessReadiness(item, kind, options).warnings
+}
+
+export function assessReadiness(
+  item: unknown,
+  kind: SelfContainedKind | null = inferItemKind(item),
+  { phase = 'save' }: SelfContainedOptions = {},
+) {
+  const parsed = parseNotPackaged(item)
   const warnings: SelfContainedWarning[] = []
+  let hasPersonalLocation = false
+  const result = () => ({
+    warnings,
+    needs_from_user: parsed.entries,
+    ready_for_other_ais: warnings.length === 0,
+    ready_to_publish:
+      !parsed.entries.length && !parsed.warnings.length && !hasPersonalLocation,
+  })
+  if (!isRecord(item) || !kind) return result()
   const seen = new Set<string>()
   const add = (
     code: SelfContainedCode,
@@ -413,13 +505,61 @@ export function checkSelfContained(
   }
   const full = () => warnings.length >= MAX_SELF_CONTAINED_WARNINGS
 
-  const sources =
+  const declaredDependency = dependencyLookup(parsed.entries)
+  const absolutePaths = new Map<string, { start: number; end: number }[]>()
+  for (const message of parsed.warnings)
+    add('malformed_not_packaged', message, 'Not packaged', message)
+  for (const { where, text } of itemTexts(item)) {
+    const control = CONTROL_CHAR.exec(text)
+    if (control)
+      add(
+        'control_char',
+        'U+' +
+          control[0].charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'),
+        where,
+        'This text was probably damaged in copying. Re-copy the original exactly.',
+      )
+    for (const { match, index, kind: locationKind } of personalLocations(
+      text,
+    )) {
+      hasPersonalLocation = true
+      if (locationKind === 'path') {
+        const ranges = absolutePaths.get(text) ?? []
+        ranges.push({ start: index, end: index + match.length })
+        absolutePaths.set(text, ranges)
+      }
+      if (declaredDependency(match)) continue
+      if (locationKind === 'path')
+        add('hidden_context', match, where, MESSAGES.local_path(match))
+      add(
+        'undeclared_live_source',
+        match,
+        where,
+        'This location is specific to the owner. Add a Not packaged entry with the exact location.',
+      )
+    }
+  }
+  const sources = (
     kind === 'skill'
       ? skillSources(item)
       : kind === 'agent'
         ? agentSources(item)
         : councilSources(item)
+  ).map(({ where, text }) => {
+    if (where.toLowerCase() === NOT_PACKAGED_FILE.toLowerCase())
+      return { where, text: skillTable(text).setup }
+    const table = instructionTable(text)
+    return {
+      where,
+      text: table ? text.slice(0, table.start) + text.slice(table.end) : text,
+    }
+  })
   const allText = sources.map(({ text }) => text).join('\n')
+  const fillsTemplate = sources.some(
+    ({ text }) =>
+      (text.includes('<') || text.toLowerCase().includes('placeholder')) &&
+      FILL_TEMPLATE.test(text),
+  )
   const ownNames = new Set(
     [str(item.id), str(item.name)].filter(Boolean).map((v) => v.toLowerCase()),
   )
@@ -434,60 +574,104 @@ export function checkSelfContained(
       }
   const declared = kind === 'agent' ? declaredNames(item) : new Set<string>()
 
+  const outputNames = new Set<string>()
+  for (const { text } of sources) {
+    if (
+      !text.includes('.') ||
+      !/\b(?:sav(?:e|ed|ing)|export(?:ed|ing)?|writ(?:e|ten|ing)|named?|file ?name|output|call)\b|(?:^|[\s\x60"'])-o\b/i.test(
+        text,
+      )
+    )
+      continue
+    for (const { name, index } of fileNames(text))
+      if (OUTPUT_NAME.test(text.slice(Math.max(0, index - 80), index)))
+        outputNames.add(name.toLowerCase())
+  }
   const checkedNames = new Set<string>()
   for (const { where, text } of sources) {
     if (full()) break
-    // Absent files (skills: not in the bundle; agents: any file name).
-    if (kind !== 'council')
-      for (const found of fileNames(text)) {
-        if (full()) break
-        if (checkedNames.has(found.name)) continue
-        checkedNames.add(found.name)
-        const token = tokenAround(
-          text,
-          found.index,
-          found.index + found.name.length,
-        )
-        // URLs are remote; patterns ({n}, *, <x>) describe files to create.
-        if (/:\/\/|^www\.|[{}*<>]/.test(token)) continue
-        const name = found.name
-        if (/^[A-Za-z]:\\|^\/|^~\//.test(token.replace(/^[`'"(]+/, '')))
-          continue
-        if (
-          kind === 'skill' &&
-          (bundled.has(name.toLowerCase()) ||
-            bundled.has(basename(name).toLowerCase()))
-        )
-          continue
-        // A file the item tells the AI to create is not a missing file.
-        // Tested last, only for names that would otherwise be flagged.
-        if (
-          OUTPUT_NAME.test(
-            text.slice(Math.max(0, found.index - 80), found.index),
-          )
-        )
-          continue
-        add(
-          'absent_file',
-          name,
-          where,
-          kind === 'skill'
-            ? MESSAGES.absent_file(name)
-            : MESSAGES.agent_file(name),
-        )
+    // Output patterns may include a run-specific placeholder.
+    const outputTokens = new Set<string>()
+    const attributedSkills = new Set<string>()
+    const paths = absolutePaths.get(text)
+    let pathIndex = 0
+    for (const found of fileNames(text)) {
+      if (full()) break
+      while (paths?.[pathIndex] && found.index >= paths[pathIndex].end)
+        pathIndex++
+      if (paths?.[pathIndex] && found.index >= paths[pathIndex].start) continue
+      const token = tokenAround(
+        text,
+        found.index,
+        found.index + found.name.length,
+      )
+      // URLs are remote; patterns ({n}, *, <x>) describe files to create.
+      if (RUN_PATTERN.test(token)) {
+        outputTokens.add(token)
+        continue
       }
+      if (/:\/\/|^www\.|[{}*<>]/.test(token)) continue
+      const name = found.name
+      if (
+        outputNames.has(name.toLowerCase()) ||
+        /^[A-Za-z]:[\\/]|^\/|^~\//.test(token.replace(/^[\x60'"(]+/, ''))
+      )
+        continue
+      if (
+        kind === 'skill' &&
+        (bundled.has(name.toLowerCase()) ||
+          bundled.has(basename(name).toLowerCase()))
+      )
+        continue
+      if (/\.(?:py|sh|ipynb)$/i.test(name)) {
+        const nearby = text.slice(
+          Math.max(0, found.index - 100),
+          found.index + name.length + 100,
+        )
+        const boundaries = nearby
+          .slice(0, Math.min(100, found.index))
+          .lastIndexOf('\n')
+        const line = nearby.slice(boundaries + 1).split('\n', 1)[0]
+        const skill = Array.from(line.matchAll(SKILL_REFERENCE)).find(
+          (ref) =>
+            !NOT_SKILL_NAMES.has(ref[1].toLowerCase()) &&
+            !ownNames.has(ref[1].toLowerCase()),
+        )
+        if (skill) {
+          attributedSkills.add(skill[1].toLowerCase())
+          if (
+            !declaredDependency(name) &&
+            !declaredDependency(skill[0]) &&
+            !declaredDependency(skill[1])
+          )
+            add('skill_reference', name, where, MESSAGES.skill_reference(name))
+          continue
+        }
+      }
+      const normalizedName = name.toLowerCase()
+      if (declaredDependency(name) || checkedNames.has(normalizedName)) continue
+      checkedNames.add(normalizedName)
+      add(
+        'absent_file',
+        name,
+        where,
+        kind === 'skill'
+          ? MESSAGES.absent_file(name)
+          : MESSAGES.agent_file(name),
+      )
+    }
 
-    // Hidden context and local paths.
-    for (const found of text.matchAll(HIDDEN_CONTEXT))
+    for (const found of text.includes(' ')
+      ? text.matchAll(HIDDEN_CONTEXT)
+      : []) {
+      if (declaredDependency(found[0])) continue
       add(
         'hidden_context',
         found[0].trim(),
         where,
         MESSAGES.hidden_context(found[0].trim()),
       )
-    if (/:\\|\/Users\/|\/home\/|~\//.test(text))
-      for (const found of text.matchAll(LOCAL_PATH))
-        add('hidden_context', found[1], where, MESSAGES.local_path(found[1]))
+    }
 
     // Hard-coded tool IDs. The substring checks skip whole passes on text
     // that cannot match, which keeps large saves cheap.
@@ -504,7 +688,7 @@ export function checkSelfContained(
         namespaced.add(found[2])
         add('tool_id', id, where, MESSAGES.tool_id(id))
       }
-    if (/mcp__/i.test(text))
+    if (text.includes('__') && /mcp__/i.test(text))
       for (const found of text.matchAll(MCP_TOOL))
         add('tool_id', found[0], where, MESSAGES.tool_id(found[0]))
     if (text.includes('`'))
@@ -526,38 +710,88 @@ export function checkSelfContained(
       }
 
     // Other skills.
-    for (const found of text.matchAll(SKILL_REFERENCE)) {
+    for (const found of text.includes(' ')
+      ? text.matchAll(SKILL_REFERENCE)
+      : []) {
       const name = found[1].toLowerCase()
-      if (NOT_SKILL_NAMES.has(name) || ownNames.has(name)) continue
+      if (
+        NOT_SKILL_NAMES.has(name) ||
+        ownNames.has(name) ||
+        attributedSkills.has(name)
+      )
+        continue
       const match = found[0].replace(/(?:'s|’s)$/, '')
+      if (declaredDependency(match) || declaredDependency(name)) continue
       add('skill_reference', match, where, MESSAGES.skill_reference(match))
     }
 
     // Unfilled placeholders.
+    if (
+      !text.includes('<') &&
+      !text.includes('[') &&
+      !/TODO|TBD|FIXME|XXX/.test(text)
+    )
+      continue
+    const ranges =
+      fillsTemplate && /template|~~~|\x60{3}/i.test(text)
+        ? templateRanges(text)
+        : []
     for (const pattern of PLACEHOLDERS)
-      for (const found of text.matchAll(pattern))
+      for (const found of text.matchAll(pattern)) {
+        if (
+          fillsTemplate &&
+          (FILL_TEMPLATE.test(
+            text.slice(
+              Math.max(0, found.index - 40),
+              found.index + found[0].length,
+            ),
+          ) ||
+            ranges.some(
+              ({ start, end }) => found.index >= start && found.index < end,
+            ))
+        )
+          continue
+        if (
+          outputTokens.size &&
+          outputTokens.has(
+            tokenAround(text, found.index, found.index + found[0].length),
+          )
+        )
+          continue
         add('placeholder', found[0], where, MESSAGES.placeholder(found[0]))
+      }
   }
 
   // Vague locations: one warning per item, only when no URL appears anywhere
   // and the item does not tell the AI to ask the user for it.
-  if (!URL_PATTERN.test(allText))
+  if (
+    !sources.some(
+      ({ text }) =>
+        (text.includes('://') || text.includes('.')) && URL_PATTERN.test(text),
+    )
+  )
     outer: for (const { where, text } of sources)
-      for (const pattern of VAGUE_LOCATION)
-        for (const found of text.matchAll(pattern)) {
-          // Scanned only once a vague place is found.
-          if (URL_FROM_USER.test(allText)) break outer
-          add(
-            'vague_location',
-            found[0],
-            where,
-            MESSAGES.vague_location(found[0]),
-          )
-          break outer
-        }
+      if (text.includes(' '))
+        for (const pattern of VAGUE_LOCATION)
+          for (const found of text.matchAll(pattern)) {
+            if (declaredDependency(found[0])) continue
+            // Scanned only once a vague place is found.
+            if (URL_FROM_USER.test(allText)) break outer
+            add(
+              'vague_location',
+              found[0],
+              where,
+              MESSAGES.vague_location(found[0]),
+            )
+            break outer
+          }
 
   if (kind === 'council') {
-    const instructions = str(item.instructions).trim()
+    const raw = str(item.instructions)
+    const table = instructionTable(raw)
+    const instructions = (
+      table ? raw.slice(0, table.start) + raw.slice(table.end) : raw
+    ).trim()
     if (instructions.length < COUNCIL_MIN_INSTRUCTIONS)
       add(
         'council_short_instructions',
@@ -608,5 +842,5 @@ export function checkSelfContained(
     }
   }
 
-  return warnings
+  return result()
 }

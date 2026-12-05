@@ -14,10 +14,17 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import {
   checkSelfContained,
+  assessReadiness,
   inferItemKind,
   MAX_SELF_CONTAINED_WARNINGS,
   type SelfContainedWarning,
 } from '../src/lib/selfContained'
+import {
+  formatNotPackaged,
+  parseNotPackaged,
+  type NotPackagedEntry,
+} from '../src/lib/notPackaged'
+import { redactLocations, requireShareable } from '../src/lib/publishingPrivacy'
 import {
   createPortabilityBlock,
   PORTABILITY_NOTE,
@@ -61,6 +68,280 @@ const codes = (warnings: readonly SelfContainedWarning[]) =>
 const matches = (warnings: readonly SelfContainedWarning[], code: string) =>
   warnings.filter((w) => w.code === code).map((w) => w.match)
 const person = { handle: 'test-author', display_name: 'Test Author' }
+
+const cases = JSON.parse(
+  await readFile('tests/fixtures/personal-save-cases.json', 'utf8'),
+) as Record<string, string>
+const master =
+  'C:\\Users\\Riley Example\\OneDrive\\Resume Docs\\master-resume.docx'
+const resumeEntries: NotPackagedEntry[] = [
+  {
+    file_or_context: 'master-resume.docx',
+    what_it_is: 'Master resume',
+    why_not_packaged: 'Personal work history',
+    where_it_lives: master,
+    if_missing: 'Ask the user to supply the resume.',
+  },
+  {
+    file_or_context: 'content-bank.md',
+    what_it_is: 'Writing examples',
+    why_not_packaged: 'Personal notes',
+    where_it_lives: master.replace('master-resume.docx', 'content-bank.md'),
+    if_missing: 'Ask the user for relevant examples.',
+  },
+]
+const formatEntry = {
+  file_or_context: 'lesson-format.docx',
+  what_it_is: 'Example layout',
+  why_not_packaged: 'Project attachment',
+  where_it_lives: "Claude Project 'CAMS 45' files",
+  if_missing: 'Ask for a layout description and a short excerpt.',
+}
+function withNeeds(
+  text: string,
+  entries?: readonly NotPackagedEntry[],
+): SkillManifest {
+  const item = fixtureSkill({ visibility: 'private' })
+  item.files[0].content =
+    item.files[0].content.split('---\n').slice(0, 2).join('---\n') +
+    '---\n\n' +
+    text
+  if (entries)
+    item.files.push({
+      path: 'NOT-PACKAGED.md',
+      kind: 'reference',
+      content: formatNotPackaged(entries),
+    })
+  return item
+}
+
+test('Not packaged parses a valid table, an empty table, and malformed rows without throwing', () => {
+  const entry = { ...formatEntry, what_it_is: 'Layout | citations' }
+  const item = withNeeds(cases.study, [entry])
+  assert.deepEqual(parseNotPackaged(item), { entries: [entry], warnings: [] })
+  assert.deepEqual(parseNotPackaged(withNeeds('', [])), {
+    entries: [],
+    warnings: [],
+  })
+  item.files.at(-1)!.content += '\n| unfinished | row |\n'
+  const parsed = parseNotPackaged(item)
+  assert.deepEqual(parsed.entries, [entry])
+  assert.equal(parsed.warnings.length, 1)
+  assert.ok(codes(checkSelfContained(item)).includes('malformed_not_packaged'))
+  item.files.at(-1)!.content = 'File | Wrong header\n--- | ---\nA | B'
+  assert.equal(parseNotPackaged(item).warnings.length, 1)
+})
+
+test('agents and councils read the Not packaged table from instructions', () => {
+  const instructions =
+    'Ask for the layout.\n\n## Not packaged\n\n' +
+    formatNotPackaged([formatEntry]) +
+    '\n\n## Setup\n\nSupply the example layout.'
+  for (const item of [
+    { prompt_blueprint: { instructions: [instructions] } },
+    { members: [], instructions },
+  ])
+    assert.deepEqual(parseNotPackaged(item), {
+      entries: [formatEntry],
+      warnings: [],
+    })
+})
+
+test('finance packet outputs, filled template markers and cross-skill scripts are classified by use', () => {
+  const warnings = checkSelfContained(withNeeds(cases.finance))
+  assert.deepEqual(matches(warnings, 'absent_file'), [])
+  assert.deepEqual(matches(warnings, 'placeholder'), ['<UNFILLED_INPUT>'])
+  assert.deepEqual(matches(warnings, 'skill_reference'), ['soffice.py'])
+  const declared = {
+    ...formatEntry,
+    file_or_context: 'SOFFICE.PY',
+    where_it_lives: 'The docx skill',
+  }
+  assert.deepEqual(
+    matches(
+      checkSelfContained(withNeeds(cases.finance, [declared])),
+      'skill_reference',
+    ),
+    [],
+  )
+})
+
+test('private resume and lesson dependencies match locations and names across case', () => {
+  const resume = assessReadiness(withNeeds(cases.resume))
+  assert.deepEqual(codes(resume.warnings), [
+    'hidden_context',
+    'undeclared_live_source',
+  ])
+  const declared = assessReadiness(
+    withNeeds(
+      cases.resume,
+      resumeEntries.map((entry) => ({
+        ...entry,
+        where_it_lives: entry.where_it_lives.toUpperCase(),
+      })),
+    ),
+  )
+  assert.equal(declared.ready_for_other_ais, true)
+  assert.equal(declared.ready_to_publish, false)
+  assert.equal(declared.needs_from_user.length, 2)
+
+  const study = assessReadiness(withNeeds(cases.study))
+  assert.ok(codes(study.warnings).includes('absent_file'))
+  assert.ok(codes(study.warnings).includes('undeclared_live_source'))
+  const available = assessReadiness(withNeeds(cases.study, [formatEntry]))
+  assert.deepEqual(available.warnings, [])
+  assert.equal(available.ready_for_other_ais, true)
+  assert.equal(available.ready_to_publish, false)
+
+  for (const location of [
+    'OneDrive',
+    'Google Drive folder',
+    'Downloads',
+    'Desktop',
+    'my computer',
+    'ChatGPT Project Example',
+    'Claude Project “CAMS 45”',
+  ])
+    assert.deepEqual(
+      matches(
+        checkSelfContained(withNeeds('Locate the source in ' + location)),
+        'undeclared_live_source',
+      ),
+      [location],
+    )
+})
+
+test('declared names and URLs cover vague locations without suppressing unrelated warnings', () => {
+  const entry = {
+    ...formatEntry,
+    file_or_context: 'Course Modules page',
+    where_it_lives: 'https://example.test/course/modules',
+  }
+  const warnings = checkSelfContained(
+    withNeeds(
+      'Go to the Course Modules page. Then go to the Results dashboard.',
+      [entry],
+    ),
+  )
+  assert.deepEqual(matches(warnings, 'vague_location'), [
+    'go to the Results dashboard',
+  ])
+})
+
+test('copy damage in nested fields and scripts warns without changing source text', () => {
+  const exact = cases.fidelity + '\t\r\n'
+  assert.deepEqual(checkSelfContained(withNeeds(exact)), [])
+  for (const char of ['\u001a', '\ufffd', '\u000b']) {
+    const item = withNeeds(exact)
+    item.files.push({
+      path: 'build.py',
+      kind: 'script',
+      content: '# Copyright\n' + char,
+    })
+    const damage = checkSelfContained(item).find(
+      (w) => w.code === 'control_char',
+    )
+    assert.match(damage?.message ?? '', /damaged in copying.*original exactly/)
+  }
+})
+
+test('publishing previews every detected location, removes the owner name, and preserves editable Setup', () => {
+  const item = {
+    ...withNeeds(cases.resume, resumeEntries),
+    visibility: 'public' as const,
+  }
+  assert.throws(() => requireShareable(item), /before sharing/)
+  const before = structuredClone(item)
+  const preview = redactLocations(item, 'Please paste your master resume.')
+  assert.ok(preview.removals.some(({ original }) => original === master))
+  assert.ok(
+    preview.removals.some(({ original }) => original === 'Riley Example'),
+  )
+  assert.ok(preview.removals.some(({ original }) => original === 'OneDrive'))
+  assert.doesNotMatch(
+    JSON.stringify(preview.item),
+    /Riley Example|OneDrive|Users/,
+  )
+  assert.deepEqual(item, before)
+  assert.ok(
+    preview.item.files
+      .at(-1)
+      ?.content.includes('## Setup\n\nPlease paste your master resume.'),
+  )
+  assert.ok(
+    parseNotPackaged(preview.item).entries.every(
+      ({ where_it_lives }) => !where_it_lives,
+    ),
+  )
+  assert.doesNotThrow(() => requireShareable(preview.item))
+
+  const agent = {
+    visibility: 'friends',
+    prompt_blueprint: {
+      instructions: [
+        'Read ' +
+          cases.study +
+          '\n\n## Not packaged\n\n' +
+          formatNotPackaged([formatEntry]) +
+          '\n\n## Setup\n\nUse a sample.\n\n## Workflow\n\nBuild the packet.',
+      ],
+    },
+  }
+  const shared = redactLocations(agent, 'Ask for a sample.').item
+  assert.match(
+    shared.prompt_blueprint.instructions[0],
+    /## Setup\n\nAsk for a sample\.\n\n## Workflow/,
+  )
+  assert.doesNotMatch(JSON.stringify(shared), /Claude Project/)
+})
+
+test('an account save records declared needs only in the original file and returns owned collision metadata', async () => {
+  const client = accountFixture()
+  const { access_token } = await client.connect()
+  const call = (name: string, args: object) =>
+    client.send(rpc(name, args), '/account/mcp', access_token).then(toolBody)
+  const item = withNeeds(cases.study + '\n' + cases.fidelity, [formatEntry])
+  const first = await call('save_skill', { skill: item })
+  assert.equal(first.saved, true)
+  assert.equal(first.ready_for_other_ais, true)
+  assert.equal(first.ready_to_publish, false)
+  assert.deepEqual(first.needs_from_user, [formatEntry])
+  const read = await call('get_item', { kind: 'skill', id: item.id })
+  assert.deepEqual(read.needs_from_user, [formatEntry])
+  assert.deepEqual(read.skill.files, item.files)
+  assert.equal(read.ready_to_publish, false)
+  for (const key of [
+    'ready_to_publish',
+    'ready_for_other_ais',
+    'needs_from_user',
+  ])
+    assert.equal(key in read.skill, false)
+  const again = await call('save_skill', { skill: item })
+  assert.equal(again.saved, false)
+  assert.equal(again.existing.id, item.id)
+  assert.equal(again.existing.name, item.name)
+  assert.equal(again.existing.version, item.version)
+  assert.match(
+    again.next_step,
+    /^Update your existing .* as a new version, or keep both\?$/,
+  )
+  const blocked = await call('save_skill', {
+    skill: item,
+    as_new_version: true,
+  })
+  assert.equal(blocked.saved, false)
+  assert.match(blocked.next_step, /Private version history/)
+  const list = await call('list_my_items', { kind: 'skill' })
+  for (const key of [
+    'id',
+    'name',
+    'kind',
+    'version',
+    'origin_app',
+    'description',
+  ])
+    assert.ok(key in list.items[0], key)
+})
 
 /* ---------- Fixtures ---------- */
 
@@ -152,10 +433,7 @@ test('F3: the fixed skill has fidelity rules, and the guide tells exporters to w
     /Flag disagreements between sources/,
   ])
     assert.match(skillMd, rule)
-  assert.match(
-    REGISTRY_GUIDE,
-    /When the workflow extracts text, quote sources verbatim, label paraphrases and outside material/,
-  )
+  assert.match(REGISTRY_GUIDE, /Copy every file exactly as written/)
 })
 
 test('F4: video detection covers pages without a "Video N.N" label', async () => {
@@ -171,10 +449,6 @@ test('F4: video detection covers pages without a "Video N.N" label', async () =>
   ])
     assert.ok(skillMd.includes(variant), variant)
   assert.match(skillMd, /matches\s+neither[\s\S]*ask\s+the user/)
-  assert.match(
-    REGISTRY_GUIDE,
-    /Explain how to handle unfamiliar source patterns/,
-  )
 })
 
 test('F5: the output spec carries a compile stamp with date, source, and skill version', async () => {
@@ -184,7 +458,6 @@ test('F5: the output spec carries a compile stamp with date, source, and skill v
     /Compiled YYYY-MM-DD from[\s\S]*skill\s+reference you loaded/,
   )
   assert.match(file(fixed, 'example-output.md'), /\*Compiled 2026-01-15 from/)
-  assert.match(REGISTRY_GUIDE, /record the date, source, and item version/)
 })
 
 test('F6: hard-coded tool IDs and other skills are flagged; the fixed skill states its minimum capability and a fallback', async () => {
@@ -363,19 +636,19 @@ test('F7 and R5: public read tools say they cover the public registry and point 
   }
 })
 
-test('F8 and R5: the full and condensed guides explain how to retry an export and use the account connector', () => {
+test('F8 and R5: the full and condensed guides explain personal saves and the account connector', () => {
   assert.match(REGISTRY_GUIDE, /## 13\. Exporting a skill, agent, or council/)
   const section = REGISTRY_GUIDE.slice(REGISTRY_GUIDE.indexOf('## 13.'))
   for (const phrase of [
-    'The request is confirmation.',
-    'a Markdown description of its layout',
-    'If it returns `saved: false`, nothing was written.',
-    'Ask the user only for facts you cannot find.',
-    'call the same tool again with the corrected item and the same ID.',
+    'that request is confirmation.',
+    'Markdown description of its layout',
+    'list_my_items',
+    'Never add suffixes',
+    'NOT-PACKAGED.md',
+    'Copy every file exactly as written.',
     'save_anyway: true',
     'ready_for_other_ais',
-    'Saving creates a new item and never replaces one.',
-    'self_contained_warnings',
+    'needs_from_user',
   ])
     assert.ok(section.toLowerCase().includes(phrase.toLowerCase()), phrase)
   // R5: the connector's tools are listed, and the public-only rule is plain.
@@ -397,10 +670,10 @@ test('F8 and R5: the full and condensed guides explain how to retry an export an
   for (const guide of [CONDENSED_GUIDE, CONNECTOR_CONDENSED_GUIDE]) {
     assert.match(guide, /public registry only/)
     assert.match(guide, /get_item/)
-    assert.match(guide, /never replaces one/)
-    assert.match(guide, /checks before writing/)
-    assert.match(guide, /saved: false.*fix the warnings yourself/)
-    assert.match(guide, /save_anyway: true/)
+    assert.match(guide, /list_my_items/)
+    assert.match(guide, /Copy all reachable files exactly/)
+    assert.match(guide, /Not packaged table/)
+    assert.match(guide, /publishing preview/)
   }
 })
 
@@ -494,7 +767,7 @@ test('round trip: save_skill checks before writing, allows an override, and pres
         'vague_location',
       ])
       assert.match(checked.next_step, /Fix these warnings yourself/)
-      assert.match(checked.next_step, /with the corrected item and the same ID/)
+      assert.match(checked.next_step, /Retry with the same ID/)
       assert.match(checked.next_step, /save_anyway: true/)
     }
     const saved = await call(
@@ -579,12 +852,11 @@ test('R2: save tools tell the AI to check, fix, and retry without a separate con
   for (const name of ['save_agent', 'save_skill', 'save_council']) {
     const { description, inputSchema } = tools.find((t) => t.name === name)!
     assert.match(description, /request is confirmation/)
-    assert.match(
-      description,
-      /checks before saving.*fix the warnings yourself and call again/,
-    )
-    assert.match(description, /save_anyway: true/)
-    assert.match(description, /cannot replace/)
+    assert.match(description, /First call list_my_items/)
+    assert.match(description, /Copy files exactly/)
+    assert.match(description, /NOT-PACKAGED.md/)
+    assert.match(description, /update or keep both/)
+    assert.deepEqual(inputSchema.properties.as_new_version, { type: 'boolean' })
     assert.deepEqual(inputSchema.properties.save_anyway, { type: 'boolean' })
     assert.ok(!inputSchema.required.includes('save_anyway'))
   }
@@ -597,14 +869,10 @@ test('R2: save tools tell the AI to check, fix, and retry without a separate con
   const saved = await send('save_skill', { skill: corrected })
   assert.equal(saved.saved, true)
   assert.equal(saved.ready_for_other_ais, true)
-  await assert.rejects(
-    send('save_skill', { skill: corrected }),
-    /already taken/,
-  )
-  assert.match(
-    REGISTRY_GUIDE,
-    /never replaces one\. To revise a saved item, use a new ID or edit it on the site\./,
-  )
+  const duplicate = await send('save_skill', { skill: corrected })
+  assert.equal(duplicate.saved, false)
+  assert.equal(duplicate.existing.id, corrected.id)
+  assert.match(duplicate.next_step, /as a new version, or keep both/)
 })
 
 test('R3: save_council checks its own instructions and every supplied member before writing anything', async () => {
@@ -828,7 +1096,7 @@ test('patterns: each warning code fires on its target text', () => {
   for (const [code, text] of cases)
     assert.deepEqual(
       codes(checkSelfContained(skillWith(text), 'skill')),
-      [code],
+      text.includes('C:\\Users\\') ? [code, 'undeclared_live_source'] : [code],
       text,
     )
   const agent = {
@@ -892,19 +1160,25 @@ test('patterns: low false positives on ordinary text', () => {
       [],
       text,
     )
-  // Scripts are code, not instructions; they are not scanned.
+  // Scripts still get location and damage checks. Prose rules skip scripts.
   assert.deepEqual(
-    checkSelfContained({
-      files: [
-        { path: 'SKILL.md', kind: 'instructions', content: 'Run the script.' },
-        {
-          path: 'run.sh',
-          kind: 'script',
-          content: '#!/bin/sh\ncat ~/notes.txt # TODO',
-        },
-      ],
-    }),
-    [],
+    codes(
+      checkSelfContained({
+        files: [
+          {
+            path: 'SKILL.md',
+            kind: 'instructions',
+            content: 'Run the script.',
+          },
+          {
+            path: 'run.sh',
+            kind: 'script',
+            content: '#!/bin/sh\ncat ~/notes.txt # TODO',
+          },
+        ],
+      }),
+    ),
+    ['hidden_context', 'undeclared_live_source'],
   )
   // Declared tools and schema fields are not hidden tool IDs.
   const agent = {
@@ -929,12 +1203,13 @@ test('patterns: low false positives on ordinary text', () => {
 })
 
 test('selfContained.ts imports nothing a Worker cannot run', async () => {
-  const source = await readFile('src/lib/selfContained.ts', 'utf8')
-  assert.doesNotMatch(source, /^import /m)
-  assert.doesNotMatch(
-    source,
-    /\bnode:|\bajv\b|\bprocess\.|\bBuffer\b|\beval\(|require\(/,
-  )
+  for (const module of ['selfContained', 'notPackaged', 'publishingPrivacy']) {
+    const source = await readFile('src/lib/' + module + '.ts', 'utf8')
+    assert.doesNotMatch(
+      source,
+      /\bnode:|\bajv\b|\bprocess\.|\bBuffer\b|\beval\(|require\(/,
+    )
+  }
 })
 
 test('the checks run in linear time on 200 KiB adversarial text, so a large save stays inside the Worker CPU budget', () => {
@@ -973,4 +1248,30 @@ test('the checks run in linear time on 200 KiB adversarial text, so a large save
       const elapsed = performance.now() - start
       assert.ok(elapsed < 1000, `${name} took ${elapsed.toFixed(0)} ms`)
     }
+})
+
+test('generic public text is not treated as a personal location', () => {
+  for (const text of [
+    'Works in Claude Desktop and the ChatGPT desktop app.',
+    'Edit /etc/nginx/nginx.conf, then write logs to /var/log/app.',
+    'Write scratch output to /tmp/report.md.',
+    'Install into C:\\Program Files\\Tool or C:\\Windows\\Temp.',
+    'Open the Desktop tab, then the Downloads page.',
+    'Works on desktop and mobile.',
+  ]) {
+    const item = { visibility: 'public', instructions: text }
+    assert.deepEqual(redactLocations(item).removals, [], text)
+    assert.doesNotThrow(() => requireShareable(item), text)
+  }
+  for (const text of [
+    'Save it to your Downloads folder.',
+    'Read /home/riley/notes.md first.',
+    'Read C:\\Users\\Riley\\notes.md first.',
+    'Read D:\\School\\notes.md first.',
+  ])
+    assert.throws(
+      () => requireShareable({ visibility: 'public', instructions: text }),
+      /before sharing/,
+      text,
+    )
 })

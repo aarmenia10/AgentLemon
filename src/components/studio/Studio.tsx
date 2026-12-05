@@ -60,6 +60,8 @@ import {
   checkSelfContained,
   type SelfContainedWarning,
 } from '@/lib/selfContained'
+import { usePublishingReview } from '@/components/me/PublishingReview'
+import type { AgentManifest } from '@/types/agent'
 import { StepBasics, StepPrompt, StepTools } from './Steps'
 import { StepIO } from './StepIO'
 import { StepVisibility } from './StepVisibility'
@@ -341,6 +343,8 @@ export function Studio({ editId }: { editId: string | null }) {
   )
 
   const blocked = hasBlock(findings)
+  const { reviewBeforeSharing, publishingReview } =
+    usePublishingReview<AgentManifest>()
   const stale = checked !== draft
 
   /* ----- saving ----- */
@@ -362,11 +366,19 @@ export function Studio({ editId }: { editId: string | null }) {
       return
     }
     if (blocked && draft.visibility !== 'private') return
-    setSaving(true)
     try {
       const final = (
         validator ?? (await import('@/lib/validateManifest'))
       ).validateManifest(draftToManifest(draft, identity).manifest)
+      reviewBeforeSharing(final, (shared) => void savePrepared(shared))
+    } catch (error) {
+      setSaveError(describeServiceError(error, 'save'))
+    }
+  }
+
+  async function savePrepared(final: AgentManifest) {
+    setSaving(true)
+    try {
       let message: string
       if (!editing) {
         await createAgent(final)
@@ -798,6 +810,7 @@ export function Studio({ editId }: { editId: string | null }) {
           </p>
         )}
       </section>
+      {publishingReview}
       {councilVersionUses &&
         councilVersionTarget &&
         councilVersionReplacement && (

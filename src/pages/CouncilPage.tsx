@@ -5,6 +5,10 @@ import { councilInstallText } from '@/lib/installText'
 import { useAuth } from '@/auth/AuthProvider'
 import { CouncilEditor } from '@/components/councils/CouncilEditor'
 import {
+  ItemNeeds,
+  usePublishingReview,
+} from '@/components/me/PublishingReview'
+import {
   CouncilRoster,
   type MemberStatus,
 } from '@/components/councils/CouncilRoster'
@@ -39,6 +43,8 @@ const copyId = (id: string) =>
   crypto.randomUUID().slice(0, 8)
 
 export default function CouncilPage() {
+  const { reviewBeforeSharing, publishingReview } =
+    usePublishingReview<CouncilRecord>()
   const { route, location, go } = useRoute()
   const params = new URLSearchParams(location.search)
   const id = route.params.id
@@ -165,6 +171,28 @@ export default function CouncilPage() {
   )
     return <PageHold />
   const { council, owned, edit, details } = view
+  function changeVisibility(
+    record: CouncilRecord,
+    visibility: CouncilRecord['visibility'],
+  ) {
+    const candidate = { ...record, visibility }
+    reviewBeforeSharing(
+      candidate,
+      (shared) =>
+        void act(async () => {
+          await (
+            await store()
+          ).setVisibility(
+            id,
+            visibility,
+            shared === candidate ? undefined : shared,
+          )
+          return visibility === 'public'
+            ? 'Submitted for public review.'
+            : 'Visibility updated.'
+        }, true),
+    )
+  }
   const ref = formatCouncilRef(council.id, council.version)
   const origin = publicOriginLabel(council.origin_app)
   const prompt = view.public
@@ -202,7 +230,12 @@ export default function CouncilPage() {
       onClose={() => closeDetail(go, account ? '/me' : '/councils')}
     >
       <div className="space-y-5">
+        {publishingReview}
         <p>{council.description}</p>
+        <ItemNeeds
+          item={council}
+          privateOwner={!!owned && council.visibility === 'private'}
+        />
         <p className="break-all text-xs">
           @{displayAuthorHandle(council.author.handle)}
           {council.author.verified ? ' · Verified author' : ''} ·{' '}
@@ -249,12 +282,7 @@ export default function CouncilPage() {
                   onChange={(event) => {
                     const visibility = event.target
                       .value as CouncilRecord['visibility']
-                    void act(async () => {
-                      await (await store()).setVisibility(id, visibility)
-                      return visibility === 'public'
-                        ? 'Submitted for public review.'
-                        : 'Visibility updated.'
-                    }, true)
+                    changeVisibility(owned, visibility)
                   }}
                 >
                   <option value="private">Private</option>
@@ -268,12 +296,7 @@ export default function CouncilPage() {
                     className={smallButton}
                     type="button"
                     disabled={busy}
-                    onClick={() =>
-                      void act(async () => {
-                        await (await store()).setVisibility(id, 'public')
-                        return 'Resubmitted for review.'
-                      }, true)
-                    }
+                    onClick={() => changeVisibility(owned, 'public')}
                   >
                     Resubmit
                   </button>

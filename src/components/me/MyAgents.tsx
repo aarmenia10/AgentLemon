@@ -184,17 +184,22 @@ function AgentRow({
     ReturnType<typeof findCouncilUses>
   > | null>(null)
   const blocked = hasBlock(safeLint(record))
+  const { reviewBeforeSharing, publishingReview } =
+    usePublishingReview<AgentRecord>()
   const memberRef: ItemRef = {
     kind: 'agent',
     id: record.id,
     version: record.version,
   }
 
-  async function applyVisibility(visibility: AgentRecord['visibility']) {
+  async function applyVisibility(
+    visibility: AgentRecord['visibility'],
+    reviewed?: AgentRecord,
+  ) {
     setBusy(true)
     setError('')
     try {
-      await setAgentVisibility(record.id, visibility)
+      await setAgentVisibility(record.id, visibility, reviewed)
       // Changing visibility removes any waiting edit.
       onEditGone()
       const fresh = await getAgentRecord(record.id)
@@ -338,6 +343,7 @@ function AgentRow({
           ) : (
             <StatusText tone="amber">Edit v{edit.version} waiting</StatusText>
           ))}
+        <NeedsFilesBadge item={record} />
         {blocked && <StatusText tone="rose">Blocked finding</StatusText>}
       </div>
       <div className="mt-3 flex flex-wrap gap-1.5">
@@ -397,9 +403,20 @@ function AgentRow({
           initial={changing === 'any' ? null : changing}
           busy={busy}
           onCancel={() => setChanging(null)}
-          onConfirm={applyVisibility}
+          onConfirm={(visibility) => {
+            const candidate = { ...record, visibility }
+            reviewBeforeSharing(
+              candidate,
+              (shared) =>
+                void applyVisibility(
+                  visibility,
+                  shared === candidate ? undefined : shared,
+                ),
+            )
+          }}
         />
       )}
+      {publishingReview}
       {councilUses && (
         <ReplaceMemberDialog
           mode="delete"
@@ -427,6 +444,8 @@ function AgentRow({
     </li>
   )
 }
+
+import { NeedsFilesBadge, usePublishingReview } from './PublishingReview'
 
 function safeLint(record: AgentRecord) {
   try {

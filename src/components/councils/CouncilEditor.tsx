@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { usePublishingReview } from '@/components/me/PublishingReview'
 import { formatItemRef, parseItemRef } from '@/lib/skillSchema'
 import { councilStore } from '@/services/councilStore'
 import {
@@ -24,28 +25,42 @@ export function CouncilEditor({
   )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  async function save(event: FormEvent<HTMLFormElement>) {
+  const { reviewBeforeSharing, publishingReview } =
+    usePublishingReview<CouncilRecord>()
+  function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    setBusy(true)
     setError('')
     try {
+      reviewBeforeSharing(
+        {
+          ...record,
+          name: String(form.get('name')),
+          version: String(form.get('version')),
+          description: String(form.get('description')),
+          instructions: String(form.get('instructions')),
+          tags: String(form.get('tags'))
+            .split(',')
+            .map((tag) => tag.trim()),
+          members: members.map(({ ref, role, order }) => ({
+            ref: parseItemRef(ref),
+            role,
+            order,
+          })),
+        },
+        (shared) => void savePrepared(shared),
+      )
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : 'Could not save council.',
+      )
+    }
+  }
+  async function savePrepared(shared: CouncilRecord) {
+    setBusy(true)
+    try {
       const store = await councilStore()
-      const { staged } = await store.update({
-        ...record,
-        name: String(form.get('name')),
-        version: String(form.get('version')),
-        description: String(form.get('description')),
-        instructions: String(form.get('instructions')),
-        tags: String(form.get('tags'))
-          .split(',')
-          .map((tag) => tag.trim()),
-        members: members.map(({ ref, role, order }) => ({
-          ref: parseItemRef(ref),
-          role,
-          order,
-        })),
-      })
+      const { staged } = await store.update(shared)
       done(staged ? 'Proposed version sent for review.' : 'Council saved.')
     } catch (error) {
       setError(
@@ -57,6 +72,7 @@ export function CouncilEditor({
   }
   return (
     <form className="space-y-4" onSubmit={(event) => void save(event)}>
+      {publishingReview}
       <div className="grid gap-4 sm:grid-cols-2">
         {(['name', 'version', 'tags'] as const).map((field) => (
           <label key={field} className="space-y-1">
