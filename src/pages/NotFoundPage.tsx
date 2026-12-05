@@ -7,7 +7,7 @@ export default function NotFoundPage() {
       <p>
         Nothing lives at this address.{' '}
         <Link
-          to="/"
+          to="/agents"
           className="font-medium text-accent-fg underline underline-offset-2"
         >
           Browse agents
