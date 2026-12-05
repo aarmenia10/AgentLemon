@@ -46,7 +46,7 @@ import {
 import { accountToolNames, accountTools } from './accountTools'
 
 export const CONNECTOR_NAME = 'agentlemon-connector'
-export const CONNECTOR_VERSION = '0.1.0'
+export const CONNECTOR_VERSION = '0.2.0'
 const LOAD_TOOL = 'get_agent'
 const getArgs = z.strictObject({
   agent_id: z.string().min(1),

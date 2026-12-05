@@ -19,7 +19,7 @@ Two owner-only documents per user. Nothing about stacks is ever public, and no p
 | Document                             | Holds                                               | Cap                                 |
 | ------------------------------------ | --------------------------------------------------- | ----------------------------------- |
 | `users/{uid}/private/stacks`         | `StacksDoc`: stacks, rules, placements              | 12 stacks, 40 rules, 600 placements |
-| `users/{uid}/private/stack_activity` | `StackActivityDoc`: the newest events, oldest first | 300 events                          |
+| `users/{uid}/private/stack_activity` | `StackActivityDoc`: the newest events, oldest first | 300 shown, 400 stored               |
 
 One read loads the whole page and one write makes a move atomic. At the caps the stacks document stays around 100 KB, far under Firestore's 1 MiB limit.
 
@@ -35,7 +35,7 @@ Types: `src/types/stack.ts`. Placement keys are `kind:id` with no version, so a 
 - Writes are shape-checked: `stacks_schema_version == 1`, keys limited to the documented set, list and map sizes capped as above, `updated_at` a string.
 - `preferences` is unchanged.
 
-The rules check shape and size. The deep check (unknown stack ids, member keys, date formats) is `validateStacksDoc` in `src/lib/stacks.ts`, which every writer runs before writing and every reader runs after reading.
+The rules check shape and size. The deep check (unknown stack ids, member keys, date formats) is `validateStacksDoc` in `src/lib/stacks.ts`, which the site runs before writing and after reading. The connector uses `readStacksDoc` and `readStackActivity`, hand-written readers with the same rules and no zod, because zod alone took about 2 ms of the Worker's 9 ms budget at the caps; a test checks that both accept exactly the same inputs.
 
 ## 3. Routing
 
@@ -92,15 +92,17 @@ Events: `{ at, type, stack?, item?, detail? }` with `type` one of `load`, `read`
 | `move`, `split` | Site                    | A hand move or a saved split                       |
 | `handoff`       | Nobody until ST-5       |                                                    |
 
-Loads of public items through the public connector are anonymous and never logged. A failed log write never fails the tool call. The site says this in Settings, with a "Clear activity" button.
+Nothing is logged for a user who has not set up stacks: the connector only appends when the stacks document exists. Loads of public items through the public connector are anonymous and never logged. A failed log write never fails the tool call. The site says this in Settings, with a "Clear activity" button.
 
-`appendActivity` keeps the newest 300. `activityMetrics`, `hourlyBuckets`, `loadsByStack`, and `feedRows` turn the log into the map's metric tiles, timeline lanes, hub status, and live feed. No number on the page comes from anywhere else, and nothing AgentLemon cannot know (tokens, latency) is shown.
+The connector appends `save` and `load` events with Firestore's `appendMissingElements` transform, so it never reads the log on a save. The stored list can therefore grow past 300 until the next full rewrite (any change on the site, or `get_my_stack`) trims it back to the newest 300; the rules stop it at 400, after which appends fail quietly until a trim. Readers always show the newest 300.
+
+`appendActivity` keeps the newest 300 on every full rewrite. `activityMetrics`, `hourlyBuckets`, `loadsByStack`, and `feedRows` turn the log into the map's metric tiles, timeline lanes, hub status, and live feed. No number on the page comes from anywhere else, and nothing AgentLemon cannot know (tokens, latency) is shown.
 
 ## 7. Connector
 
-- **Auto-route on save.** After a save succeeds, the connector reads the stacks document with the user's own token. If it exists, it places the item with `placeNewItem` and writes it back with the document's `updateTime` as a precondition. If that write fails the save still succeeds, with the note "Saved, but not placed in a stack". With no stacks document it does nothing.
+- **Auto-route on save.** After a save succeeds, the connector reads the stacks document with the user's own token, through a field mask: only `stacks`, `rules`, and the new item's placement, never all 600 placements. If it exists, it places the item with `placeNewItem` and writes back only that placement (an update mask) with the document's `updateTime` as a precondition, in the same commit as the activity append. If that write fails (a conflict twice, or the rules' 600-placement cap) the save still succeeds, with the note "Saved, but not placed in a stack". With no stacks document it does nothing.
 - **`get_my_stack`** (read-only, `items:read`). Optional `stack` (id or name). With no argument, the stack whose `app` matches the calling client; with several, it returns the list and asks. Returns `{ stack, brief, items, council_parts }`. It writes `last_read_at` at most once every 10 minutes.
-- Cost per call: one read for the revocation check, one for the stacks document, up to three pages of item metadata, and one write for the activity log.
+- **Cost.** A save or own-item load adds one masked read and, with stacks set up, one write (the commit carries both documents). `get_my_stack` costs one read for the revocation check, two for the stacks document and log, one page of item metadata per 20 to 25 items, and one write. Measured in workerd with stacks at every cap (12 stacks, 40 rules, 599 placements, 300 events): 6.2 to 7.1 ms CPU for a 200 KiB save, the same as without stacks (limit 9 ms; `packages/connector/benchmark.mjs`).
 
 ## 8. ST-5: handoff notes (not started)
 

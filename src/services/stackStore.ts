@@ -16,6 +16,7 @@ import {
 import {
   appendActivity,
   emptyActivity,
+  MAX_ACTIVITY,
   validateStackActivity,
   validateStacksDoc,
 } from '../lib/stacks'
@@ -36,7 +37,10 @@ function readActivity(value: unknown): StackActivityDoc | null {
   if (value === undefined) return null
   const result = validateStackActivity(value)
   // A damaged log is replaced rather than blocking every move.
-  return result.ok ? result.value : null
+  if (!result.ok) return null
+  // The connector appends without reading, so a stored log can hold up to
+  // 400 events; readers and full rewrites keep the newest 300.
+  return { ...result.value, events: result.value.events.slice(-MAX_ACTIVITY) }
 }
 
 export function createStackStore(db: Firestore, uid: string) {

@@ -30,6 +30,8 @@ import {
   splitWarnings,
   stackAppFromHost,
   StackLimitError,
+  readStackActivity,
+  readStacksDoc,
   validateStackActivity,
   validateStacksDoc,
   type StackCouncilMember,
@@ -565,4 +567,99 @@ test('activity log keeps the newest 300 and feeds metrics, buckets, and rows', (
     validateStackActivity({ ...log, events: [{ at: T, type: 'nope' }] }).ok,
     false,
   )
+})
+
+test('the Worker readers accept exactly what the zod schemas accept', () => {
+  let doc = starter()
+  doc = setCouncilMember(
+    doc,
+    'sample-research-desk',
+    'agent:report-writer',
+    'chatgpt',
+    T,
+  )
+  doc = markStackRead(doc, 'claude', NOW)!
+  doc = addRule(doc, { needs: 'browse' }, 'claude', T)
+  doc = addRule(doc, { tag: 'c++ tools' }, 'chatgpt', T)
+  doc = addRule(doc, { kind: 'council' }, 'chatgpt', T)
+  const placement = doc.placements['skill:cams45']
+  const stack = doc.stacks[0]
+  const cases: unknown[] = [
+    doc,
+    { ...doc, extra: 1 },
+    { ...doc, stacks_schema_version: 2 },
+    { ...doc, updated_at: 'not a date' },
+    { ...doc, stacks: [...doc.stacks, doc.stacks[0]] },
+    { ...doc, stacks: [{ ...stack, name: '   ' }] },
+    { ...doc, stacks: [{ ...stack, name: 'x'.repeat(41) }] },
+    { ...doc, stacks: [{ ...stack, app: 'bard' }] },
+    { ...doc, stacks: [{ ...stack, capabilities: ['code', 'code'] }] },
+    { ...doc, stacks: [{ ...stack, last_read_at: 'soon' }] },
+    { ...doc, stacks: [{ ...stack, logo: 'x' }] },
+    { ...doc, rules: [{ id: 'r1', when: { tag: 'Upper' }, to: 'claude' }] },
+    { ...doc, rules: [{ id: 'r1', when: {}, to: 'claude' }] },
+    {
+      ...doc,
+      rules: [{ id: 'r1', when: { tag: 'a', kind: 'skill' }, to: 'claude' }],
+    },
+    { ...doc, rules: [{ id: 'r1', when: { needs: 'fly' }, to: 'claude' }] },
+    {
+      ...doc,
+      rules: [doc.rules[0], { ...doc.rules[1], id: doc.rules[0].id }],
+    },
+    { ...doc, placements: { 'thing:x': placement } },
+    { ...doc, placements: { 'skill:Bad': placement } },
+    {
+      ...doc,
+      placements: { 'skill:a': { ...placement, placed_by: 'robot' } },
+    },
+    {
+      ...doc,
+      placements: { 'skill:a': { ...placement, stacks: ['claude', 'claude'] } },
+    },
+    {
+      ...doc,
+      placements: {
+        'council:a': { ...placement, members: { 'council:b': 'claude' } },
+      },
+    },
+    {
+      ...doc,
+      placements: {
+        'council:a': { ...placement, members: { 'agent:b': 'nowhere' } },
+      },
+    },
+    'nope',
+    null,
+  ]
+  for (const [index, value] of cases.entries()) {
+    const zod = validateStacksDoc(value)
+    const fast = readStacksDoc(value)
+    assert.equal(fast !== null, zod.ok, `case ${index}`)
+    if (zod.ok) assert.deepEqual(fast, zod.value, `case ${index}`)
+  }
+  const log = appendActivity(null, {
+    at: T,
+    type: 'save',
+    stack: 'claude',
+    item: 'skill:cams45',
+    detail: 'Claude',
+  })
+  const event = log.events[0]
+  const logs: unknown[] = [
+    log,
+    { ...log, extra: 1 },
+    { ...log, events: [{ ...event, type: 'nap' }] },
+    { ...log, events: [{ ...event, item: 'skill:Bad' }] },
+    { ...log, events: [{ ...event, detail: 'x'.repeat(201) }] },
+    { ...log, events: [{ ...event, at: 'later' }] },
+    { ...log, events: Array.from({ length: 400 }, () => event) },
+    { ...log, events: Array.from({ length: 401 }, () => event) },
+  ]
+  for (const [index, value] of logs.entries()) {
+    const zod = validateStackActivity(value)
+    const fast = readStackActivity(value)
+    assert.equal(fast !== null, zod.ok, `log case ${index}`)
+    if (zod.ok) assert.deepEqual(fast, zod.value, `log case ${index}`)
+  }
 })

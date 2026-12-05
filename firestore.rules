@@ -44,7 +44,7 @@ service cloud.firestore {
       return data.keys().hasOnly(['stacks_schema_version', 'events', 'updated_at'])
         && data.keys().hasAll(['stacks_schema_version', 'events', 'updated_at'])
         && data.stacks_schema_version == 1
-        && data.events is list && data.events.size() <= 300
+        && data.events is list && data.events.size() <= 400
         && data.updated_at is string && data.updated_at.size() <= 40;
     }
     function validPrivateDoc(doc, data) {

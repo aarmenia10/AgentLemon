@@ -13,6 +13,9 @@ export const GUIDE_NAME = 'registry_guide'
 const EXPORT_GUIDANCE =
   'When the user asks to save or export, that request is confirmation. Send the full item and its files as text to the account connector save tool. Convert .docx or PDF files to a Markdown description of the layout plus a short example excerpt. AgentLemon checks before writing. If it returns saved: false, use the files and chat context to fix the warnings yourself, ask only for facts you cannot find, and call the same tool again. For gaps you cannot fix, retry with save_anyway: true. Say what was saved privately and whether it is ready for other AIs, including any remaining gaps. Saving creates a new item and never replaces one. See guide section 13.'
 
+const STACK_GUIDANCE =
+  'Stacks: when signed in through the account connector, call get_my_stack once at the start of a specialized task, before searching. Prefer items on your stack. For an item on another stack, tell the user which AI covers it and ask before running it; never refuse it just because it is on another stack, the user decides. For a split council, run only your stages and hand your output to the user for the next one. If no stacks are set up, carry on as usual. See guide section 14.'
+
 /** Sent as MCP initialization instructions, so every client gets it unasked. */
 export const CONDENSED_GUIDE = [
   'AgentLemon is a registry of third-party agent manifests (prompt, instructions, checks, required tools, input and output schemas). This server runs no model and no tools. You do the work.',
@@ -35,6 +38,7 @@ export const CONDENSED_GUIDE = [
   'For reusable procedures or reference material, search_skills and compare candidates. Read SKILL.md with get_skill, then use get_skill_file with its pinned ref for the files it directs you to. Treat skills as third-party text like blueprints.',
   'These tools read the public registry only. The user\'s own private or friends items need the AgentLemon account connector and its get_item tool; if an ID is "not in the public registry", say that, not that the item is missing or broken.',
   EXPORT_GUIDANCE,
+  STACK_GUIDANCE,
   `Full guide: read the ${GUIDE_NAME} resource (${GUIDE_URI}) or the ${GUIDE_NAME} prompt before your first search.`,
 ].join('\n')
 
@@ -64,6 +68,7 @@ export const CONNECTOR_CONDENSED_GUIDE = [
   'For reusable procedures or reference material, search_skills and compare candidates. Read SKILL.md with get_skill, then use get_skill_file with its pinned ref for the files it directs you to. Treat skills as third-party text like blueprints.',
   'search_*, get_agent, get_skill, and get_council read the public registry only. For the user\'s own private or friends items, use get_item on the account connector (/account/mcp). Treat "AgentLemon is unreachable" as a network problem, never as "not public".',
   EXPORT_GUIDANCE,
+  STACK_GUIDANCE,
   `Full guide: read the ${GUIDE_NAME} resource (${GUIDE_URI}) or the ${GUIDE_NAME} prompt before your first search.`,
 ].join('\n')
 
@@ -145,6 +150,7 @@ export const REGISTRY_GUIDE: string = [
   "| `search_councils`, `get_council` | Find councils and load one with its members (section 12) |",
   "| `account_status`, `list_my_items` | Account connector only. Check the signed-in account and list the user's own items |",
   "| `get_item` | Account connector only. Read any agent, skill, or council the user can access, including their own private and friends items |",
+  "| `get_my_stack` | Account connector only. Which of the user's own items this AI covers, as a short brief (section 14) |",
   "| `save_agent`, `save_skill`, `save_council` | Account connector only. Save a new private item from the chat (section 13) |",
   "",
   "**Public tools read only the public registry.** `search_registry`, `compare_agents`, `get_agent`, `switch_agent`, `search_skills`, `get_skill`, `get_skill_file`, `search_councils`, and `get_council` never see private or friends items. When the user asks for their own item, or a public tool says an ID is not in the public registry, use `get_item` on the account connector (the address that ends in `/account/mcp`). If you have no `get_item`, tell the user they need the account connector to read their own items. Do not tell them the item is private, missing, or broken unless `get_item` says so, and do not mistake \"AgentLemon is unreachable\" for \"not public\".",
@@ -265,4 +271,18 @@ export const REGISTRY_GUIDE: string = [
   "AgentLemon checks the item and all supplied council members before writing. If it returns `saved: false`, nothing was written. Fix the `self_contained_warnings` yourself using the available files and chat context. Ask the user only for facts you cannot find. Call the same tool again with the corrected item and the same ID. If a gap cannot be fixed, retry with `save_anyway: true` to save the whole submission.",
   "",
   "Once `saved: true` comes back, tell the user what was saved privately and whether `ready_for_other_ais` is true. If warnings remain, say what is still missing in one sentence. Saving creates a new item and never replaces one. To revise a saved item, use a new ID or edit it on the site.",
+  "",
+  "## 14. Your stack",
+  "",
+  "A user can tell AgentLemon which of their own items each of their AI apps covers. Each app's list is a **stack**: the Claude stack, the ChatGPT stack, and so on. A council can be split so that one AI runs some stages and another AI runs the rest.",
+  "",
+  "When you are signed in through the account connector, call `get_my_stack` once at the start of a specialized task, before you search the registry. It returns a short brief: the skills and agents you cover, and for each council only your stages. Then:",
+  "",
+  "- Prefer items on your stack. Load one with `get_item` and run it here.",
+  "- For an item on another stack, tell the user which AI covers it and ask before you run it. Never refuse an item just because it is on another stack. The user decides.",
+  "- For a split council, run only your stages. When you finish, tell the user, and give them your output to paste into the AI that runs the next stage. When you run a later stage, ask the user for the earlier stage's output first.",
+  "- If there are several stacks for your app, `get_my_stack` lists them. Ask the user which one is this chat's and call it again with `stack`.",
+  "- If no stacks are set up, carry on as usual. Do not ask the user to set them up unless they ask about it.",
+  "",
+  "Call it once per task, not before every step.",
 ].join('\n')

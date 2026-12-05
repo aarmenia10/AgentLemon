@@ -19,6 +19,7 @@ import {
   createStarterDoc,
   moveItem,
   MAX_ACTIVITY,
+  MAX_ACTIVITY_STORED,
 } from '../src/lib/stacks'
 import { createStackStore, optimisticChange } from '../src/services/stackStore'
 import type { StacksDoc } from '../src/types/stack'
@@ -107,11 +108,20 @@ test('stacks rules: owner-only, shape-checked, capped; preferences unchanged', a
     await assertFails(setDoc(doc(bob, activityPath), log))
     for (let i = 0; i < MAX_ACTIVITY + 10; i++)
       log = appendActivity(log, { at: T, type: 'load', stack: 'claude' })
+    assert.equal(log.events.length, MAX_ACTIVITY)
     await assertSucceeds(setDoc(doc(alice, activityPath), log))
+    // The connector appends without reading, so up to 400 may be stored.
+    const stored = Array.from(
+      { length: MAX_ACTIVITY_STORED },
+      () => log.events[0],
+    )
+    await assertSucceeds(
+      setDoc(doc(alice, activityPath), { ...log, events: stored }),
+    )
     await assertFails(
       setDoc(doc(alice, activityPath), {
         ...log,
-        events: [...log.events, log.events[0]],
+        events: [...stored, log.events[0]],
       }),
     )
     await assertFails(

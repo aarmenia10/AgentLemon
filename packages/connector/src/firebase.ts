@@ -119,6 +119,27 @@ export function firestore(fetcher: Fetch, idToken: string, project = PROJECT) {
         throw error
       }
     },
+    /**
+     * Read only some fields (a Firestore field mask). Keys that are not plain
+     * identifiers must be quoted with fieldPath() first.
+     */
+    async getFields(path: string, fieldPaths: readonly string[]) {
+      const mask = fieldPaths
+        .map((field) => 'mask.fieldPaths=' + encodeURIComponent(field))
+        .join('&')
+      try {
+        const document = await call<Document>(
+          `/${path.split('/').map(encodeURIComponent).join('/')}?${mask}`,
+        )
+        return {
+          fields: decodeFields(document.fields),
+          updateTime: document.updateTime,
+        }
+      } catch (error) {
+        if (error instanceof FirestoreError && error.status === 404) return null
+        throw error
+      }
+    },
     async put(path: string, fields: object, updateTime?: string) {
       await call(':commit', {
         writes: [
@@ -143,6 +164,43 @@ export function firestore(fetcher: Fetch, idToken: string, project = PROJECT) {
             ],
           },
         ],
+      })
+    },
+    /**
+     * Several writes in one commit. Each carries a precondition: the
+     * document's updateTime when it was read, or null when it must not exist.
+     */
+    async commit(
+      writes: readonly {
+        path: string
+        fields: object
+        /**
+         * The document's updateTime when it was read, null when it must not
+         * exist, or undefined for no precondition.
+         */
+        updateTime: string | null | undefined
+        /** Write only these field paths; the rest of the document stays. */
+        mask?: readonly string[]
+        /** Append to an array field on the server, without reading it. */
+        append?: { field: string; values: readonly unknown[] }
+      }[],
+    ) {
+      await call(':commit', {
+        writes: writes.map(({ path, fields, updateTime, mask, append }) => ({
+          update: { name: root + '/' + path, fields: encodeFields(fields) },
+          ...(mask && { updateMask: { fieldPaths: mask } }),
+          ...(append && {
+            updateTransforms: [
+              {
+                fieldPath: append.field,
+                appendMissingElements: { values: append.values.map(encode) },
+              },
+            ],
+          }),
+          ...(updateTime !== undefined && {
+            currentDocument: updateTime ? { updateTime } : { exists: false },
+          }),
+        })),
       })
     },
     async createItems(items: readonly { path: string; fields: object }[]) {
@@ -201,6 +259,17 @@ export function firestore(fetcher: Fetch, idToken: string, project = PROJECT) {
 }
 
 export type Firestore = ReturnType<typeof firestore>
+
+/** A field path segment, quoted with backticks unless it is a plain name. */
+export function fieldPath(...segments: string[]) {
+  return segments
+    .map((segment) =>
+      /^[A-Za-z_][A-Za-z_0-9]*$/.test(segment)
+        ? segment
+        : '`' + segment.replace(/[`\\]/g, '\\$&') + '`',
+    )
+    .join('.')
+}
 
 export function identity(idToken: string) {
   const payload = idToken.split('.')[1]

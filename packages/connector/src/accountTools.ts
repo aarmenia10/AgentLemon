@@ -32,8 +32,18 @@ import type { Grant } from './grants'
 import {
   clientOriginApp,
   createPortabilityBlock,
+  extractItemText,
   type OriginApp,
 } from '../../../src/lib/portability'
+import { MAX_PLACEMENTS } from '../../../src/lib/stacks'
+import type { ItemKey } from '../../../src/types/stack'
+import {
+  getMyStack,
+  getMyStackArgs,
+  logLoad,
+  placeSavedItems,
+  type OwnItem,
+} from './stacks'
 import {
   checkSelfContained,
   type SelfContainedWarning,
@@ -153,6 +163,13 @@ export const accountTools = [
     READ,
     'Read a full agent blueprint, skill or council you can access, including your own private and friends items, which the public tools (search_*, get_skill, get_agent, get_council) cannot see. Accepts an ID and an optional exact version.',
     getArgs,
+  ),
+  tool(
+    'get_my_stack',
+    'Get my stack',
+    READ,
+    "Call once at the start of a specialized task. Returns the brief for this AI: which of the user's own skills, agents, and councils it covers, and for councils only its stages. Prefer items on your stack. For an item on another stack, tell the user which AI covers it and ask before running it; never refuse it just because it is on another stack. With several stacks for this app, it returns the list: ask the user which is theirs and call again with stack.",
+    getMyStackArgs,
   ),
   tool(
     'save_agent',
@@ -292,10 +309,8 @@ const versionDiffers = (
 ) =>
   `This ${kind} version is unavailable: "${id}" is at version ${current}, not ${requested}. Private and friends items keep only their current version, so a council pinned to an older version cannot load it. Read the current version, or ask the owner to save the old one under a new ID.`
 
-async function getItem(
-  input: unknown,
-  { db, publicAgent, publicSkill, publicOrigins }: Context,
-) {
+async function getItem(input: unknown, context: Context) {
+  const { db, access, publicAgent, publicSkill, publicOrigins } = context
   const { kind, id, version } = getArgs.parse(input)
   if (kind === 'council') {
     const doc = await readableItem(db, 'councils/' + id)
@@ -306,6 +321,8 @@ async function getItem(
       throw new Error(
         versionDiffers('council', id, version, parsed.value.version),
       )
+    if (parsed.value.owner_uid === access.uid)
+      await logLoad(context, `council:${id}`)
     const { review_status } = parsed.value
     const council = councilManifestSchema.strip().parse(parsed.value)
     return jsonResult({
@@ -366,6 +383,10 @@ async function getItem(
       : (item as SkillManifest).origin_app)
 
   const portability = createPortabilityBlock(item, originApp)
+  const owned = docFields
+    ? docFields.owner_uid === access.uid
+    : item.author.uid === access.uid
+  if (owned) await logLoad(context, `${kind}:${item.id}` as ItemKey)
 
   return 'prompt_blueprint' in item
     ? jsonResult({
@@ -506,10 +527,19 @@ async function saveItem(
       })
     throw error
   }
+  const placed = await placeSavedItems(context, [
+    {
+      kind,
+      id: record.id,
+      tags: record.tags,
+      text: () => extractItemText(record),
+    },
+  ])
   return jsonResult({
     id: record.id,
     kind,
     visibility: record.visibility,
+    ...(placed && { stack_note: placed.note }),
     review: 'Not needed: private items are visible only to you.',
     url: `${SITE_ORIGIN}/me`,
     findings,
@@ -684,9 +714,29 @@ async function saveCouncil(input: unknown, context: Context) {
       )
     throw error
   }
+  const placed = await placeSavedItems(context, [
+    ...writes.map(({ path, fields }) => {
+      const record = fields as { id: string; tags?: string[] }
+      return {
+        kind: path.startsWith('agents/')
+          ? ('agent' as const)
+          : ('skill' as const),
+        id: record.id,
+        tags: record.tags,
+        text: () => extractItemText(record),
+      }
+    }),
+    {
+      kind: 'council',
+      id: council.id,
+      tags: council.tags,
+      text: council.instructions,
+    },
+  ])
   return jsonResult({
     id: council.id,
     kind: 'council',
+    ...(placed && { stack_note: placed.note }),
     visibility: 'private',
     url: SITE_ORIGIN + '/me',
     members_saved: missing,
@@ -699,6 +749,59 @@ async function saveCouncil(input: unknown, context: Context) {
       'Editing or deleting a private member later can break this council, because private items keep only their current version. To share the council, open My items and choose its visibility.',
     ),
   })
+}
+
+const memberSchema = z.object({
+  ref: z.object({
+    kind: z.enum(['agent', 'skill']),
+    id: z.string(),
+    version: z.string(),
+  }),
+  role: z.string(),
+  order: z.number(),
+})
+
+/** The user's own items for get_my_stack, in bounded pages. */
+async function listOwnItems({ db, access }: Context): Promise<OwnItem[]> {
+  const items: OwnItem[] = []
+  for (const kind of ['agent', 'skill', 'council'] as const) {
+    const limit = kind === 'agent' ? 25 : 20
+    let after: string | undefined
+    while (items.length < MAX_PLACEMENTS) {
+      const rows = await db.list(
+        itemCollection(kind),
+        access.uid,
+        [
+          'id',
+          'version',
+          'name',
+          'review_status',
+          ...(kind === 'council' ? ['members'] : []),
+        ],
+        limit,
+        undefined,
+        after,
+      )
+      for (const row of rows) {
+        if (typeof row.id !== 'string' || typeof row.version !== 'string')
+          continue
+        const members =
+          kind === 'council'
+            ? z.array(memberSchema).safeParse(row.members)
+            : null
+        items.push({
+          kind,
+          id: row.id,
+          version: row.version,
+          ...(typeof row.name === 'string' && { name: row.name }),
+          ...(members?.success && { members: members.data }),
+        })
+      }
+      if (rows.length < limit) break
+      after = String(rows.at(-1)!.id)
+    }
+  }
+  return items
 }
 
 export async function runAccountTool(
@@ -725,6 +828,10 @@ export async function runAccountTool(
       return listItems(args, context)
     case 'get_item':
       return getItem(args, context)
+    case 'get_my_stack':
+      return jsonResult(
+        await getMyStack(args, context, () => listOwnItems(context)),
+      )
     case 'save_agent':
       return saveItem('agent', args, context)
     case 'save_skill':

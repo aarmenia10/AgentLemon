@@ -31,7 +31,14 @@ export const MAX_STACKS = 12
 export const MAX_RULES = 40
 export const MAX_PLACEMENTS = 600
 export const MAX_COUNCIL_MEMBERS = 20
+/** Events a reader shows and a full rewrite keeps. */
 export const MAX_ACTIVITY = 300
+/**
+ * Events the stored log may hold. The connector appends with a server-side
+ * transform (no read), so the log can grow past 300 until the next full
+ * rewrite trims it; the rules stop it at 400.
+ */
+export const MAX_ACTIVITY_STORED = 400
 export const STACK_NAME_MAX = 40
 export const ACTIVITY_DETAIL_MAX = 200
 /** get_my_stack writes last_read_at at most this often. */
@@ -384,7 +391,7 @@ const activityEventSchema = z.strictObject({
 
 export const stackActivitySchema = z.strictObject({
   stacks_schema_version: z.literal(STACKS_SCHEMA_VERSION),
-  events: z.array(activityEventSchema).max(MAX_ACTIVITY),
+  events: z.array(activityEventSchema).max(MAX_ACTIVITY_STORED),
   updated_at: isoString,
 })
 
@@ -400,6 +407,228 @@ export function validateStackActivity(
       path: issue.path.join('.'),
       message: issue.message,
     })),
+  }
+}
+
+/*
+ * Fast structural readers for the connector Worker, where every millisecond
+ * of CPU counts (9 ms per save). They accept exactly what the zod schemas
+ * accept (tests/stacks.test.ts checks both on the same inputs) and copy only
+ * known fields, so the result never holds undefined or extra keys.
+ */
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+const KEY = /^(agent|skill|council):[a-z0-9]+(?:-[a-z0-9]+)*$/
+const MEMBER_KEY = /^(agent|skill):[a-z0-9]+(?:-[a-z0-9]+)*$/
+const RULE_ID = /^[a-z0-9-]+$/
+const TAG = /^[a-z0-9][a-z0-9 .+#_-]*$/
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value)
+const isDate = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  value.length <= 40 &&
+  !Number.isNaN(Date.parse(value))
+const isId = (value: unknown): value is string =>
+  typeof value === 'string' && value.length <= 40 && SLUG.test(value)
+const onlyKeys = (value: Record<string, unknown>, allowed: readonly string[]) =>
+  Object.keys(value).every((key) => allowed.includes(key))
+
+function readWhen(value: unknown): RuleWhen | null {
+  if (!isRecord(value)) return null
+  const keys = Object.keys(value)
+  if (keys.length !== 1) return null
+  const v = value[keys[0]]
+  switch (keys[0]) {
+    case 'saved_from':
+      return STACK_APPS.includes(v as StackApp)
+        ? { saved_from: v as StackApp }
+        : null
+    case 'tag':
+      return typeof v === 'string' && v.length <= 50 && TAG.test(v)
+        ? { tag: v }
+        : null
+    case 'kind':
+      return v === 'agent' || v === 'skill' || v === 'council'
+        ? { kind: v }
+        : null
+    case 'needs':
+      return STACK_CAPABILITIES.includes(v as StackCapability)
+        ? { needs: v as StackCapability }
+        : null
+  }
+  return null
+}
+
+/** validateStacksDoc's rules, without zod. Null when invalid. */
+export function readStacksDoc(value: unknown): StacksDoc | null {
+  if (
+    !isRecord(value) ||
+    !onlyKeys(value, [
+      'stacks_schema_version',
+      'stacks',
+      'rules',
+      'placements',
+      'updated_at',
+    ]) ||
+    value.stacks_schema_version !== STACKS_SCHEMA_VERSION ||
+    !Array.isArray(value.stacks) ||
+    value.stacks.length > MAX_STACKS ||
+    !Array.isArray(value.rules) ||
+    value.rules.length > MAX_RULES ||
+    !isRecord(value.placements) ||
+    !isDate(value.updated_at)
+  )
+    return null
+  const stacks: Stack[] = []
+  const ids = new Set<string>()
+  for (const raw of value.stacks) {
+    if (
+      !isRecord(raw) ||
+      !onlyKeys(raw, [
+        'id',
+        'name',
+        'app',
+        'color',
+        'capabilities',
+        'last_read_at',
+      ]) ||
+      !isId(raw.id) ||
+      ids.has(raw.id) ||
+      typeof raw.name !== 'string' ||
+      raw.name.trim().length < 1 ||
+      raw.name.trim().length > STACK_NAME_MAX ||
+      !STACK_APPS.includes(raw.app as StackApp) ||
+      !STACK_COLORS.includes(raw.color as StackColor) ||
+      !Array.isArray(raw.capabilities) ||
+      raw.capabilities.length > STACK_CAPABILITIES.length ||
+      new Set(raw.capabilities).size !== raw.capabilities.length ||
+      !raw.capabilities.every((c) =>
+        STACK_CAPABILITIES.includes(c as StackCapability),
+      ) ||
+      (raw.last_read_at !== undefined && !isDate(raw.last_read_at))
+    )
+      return null
+    ids.add(raw.id)
+    stacks.push({
+      id: raw.id,
+      name: raw.name.trim(),
+      app: raw.app as StackApp,
+      color: raw.color as StackColor,
+      capabilities: [...(raw.capabilities as StackCapability[])],
+      ...(raw.last_read_at !== undefined && {
+        last_read_at: raw.last_read_at as string,
+      }),
+    })
+  }
+  const rules: StackRule[] = []
+  const ruleIds = new Set<string>()
+  for (const raw of value.rules) {
+    if (
+      !isRecord(raw) ||
+      !onlyKeys(raw, ['id', 'when', 'to']) ||
+      typeof raw.id !== 'string' ||
+      raw.id.length < 1 ||
+      raw.id.length > 40 ||
+      !RULE_ID.test(raw.id) ||
+      ruleIds.has(raw.id) ||
+      !isId(raw.to) ||
+      !ids.has(raw.to)
+    )
+      return null
+    const when = readWhen(raw.when)
+    if (!when) return null
+    ruleIds.add(raw.id)
+    rules.push({ id: raw.id, when, to: raw.to })
+  }
+  const entries = Object.entries(value.placements)
+  if (entries.length > MAX_PLACEMENTS) return null
+  const placements: Record<string, Placement> = {}
+  for (const [key, raw] of entries) {
+    if (
+      key.length > 1600 ||
+      !KEY.test(key) ||
+      !isRecord(raw) ||
+      !onlyKeys(raw, ['stacks', 'placed_by', 'members', 'updated_at']) ||
+      !Array.isArray(raw.stacks) ||
+      raw.stacks.length > MAX_STACKS ||
+      new Set(raw.stacks).size !== raw.stacks.length ||
+      !raw.stacks.every((id) => isId(id) && ids.has(id)) ||
+      (raw.placed_by !== 'rule' && raw.placed_by !== 'user') ||
+      !isDate(raw.updated_at)
+    )
+      return null
+    let members: Record<string, string> | undefined
+    if (raw.members !== undefined) {
+      if (!isRecord(raw.members) || !key.startsWith('council:')) return null
+      const list = Object.entries(raw.members)
+      if (list.length > MAX_COUNCIL_MEMBERS) return null
+      members = {}
+      for (const [member, id] of list) {
+        if (
+          member.length > 1600 ||
+          !MEMBER_KEY.test(member) ||
+          !isId(id) ||
+          !ids.has(id)
+        )
+          return null
+        members[member] = id
+      }
+    }
+    placements[key] = {
+      stacks: [...(raw.stacks as string[])],
+      placed_by: raw.placed_by,
+      ...(members && { members }),
+      updated_at: raw.updated_at,
+    }
+  }
+  return {
+    stacks_schema_version: STACKS_SCHEMA_VERSION,
+    stacks,
+    rules,
+    placements: placements as StacksDoc['placements'],
+    updated_at: value.updated_at,
+  }
+}
+
+/** validateStackActivity's rules, without zod. Null when invalid. */
+export function readStackActivity(value: unknown): StackActivityDoc | null {
+  if (
+    !isRecord(value) ||
+    !onlyKeys(value, ['stacks_schema_version', 'events', 'updated_at']) ||
+    value.stacks_schema_version !== STACKS_SCHEMA_VERSION ||
+    !Array.isArray(value.events) ||
+    value.events.length > MAX_ACTIVITY_STORED ||
+    !isDate(value.updated_at)
+  )
+    return null
+  const events: ActivityEvent[] = []
+  for (const raw of value.events) {
+    if (
+      !isRecord(raw) ||
+      !onlyKeys(raw, ['at', 'type', 'stack', 'item', 'detail']) ||
+      !isDate(raw.at) ||
+      !ACTIVITY_TYPES.includes(raw.type as ActivityType) ||
+      (raw.stack !== undefined && !isId(raw.stack)) ||
+      (raw.item !== undefined &&
+        (typeof raw.item !== 'string' ||
+          raw.item.length > 1600 ||
+          !KEY.test(raw.item))) ||
+      (raw.detail !== undefined &&
+        (typeof raw.detail !== 'string' ||
+          raw.detail.length > ACTIVITY_DETAIL_MAX))
+    )
+      return null
+    events.push({
+      at: raw.at,
+      type: raw.type as ActivityType,
+      ...(raw.stack !== undefined && { stack: raw.stack as string }),
+      ...(raw.item !== undefined && { item: raw.item as ItemKey }),
+      ...(raw.detail !== undefined && { detail: raw.detail as string }),
+    })
+  }
+  return {
+    stacks_schema_version: STACKS_SCHEMA_VERSION,
+    events,
+    updated_at: value.updated_at,
   }
 }
 
@@ -449,8 +678,11 @@ export interface StackItem {
   description?: string
   tags?: readonly string[]
   origin_app?: string | null
-  /** Text scanned for app-specific tools (portability.ts). */
-  text?: string
+  /**
+   * Text scanned for app-specific tools (portability.ts). A function is
+   * called only when a `needs` rule has to look, which keeps saves cheap.
+   */
+  text?: string | (() => string)
   /** Councils only. */
   members?: readonly StackCouncilMember[]
 }
@@ -547,7 +779,8 @@ function ruleMatches(
   if ('saved_from' in when) return when.saved_from === savedFrom
   if ('tag' in when) return (item.tags ?? []).includes(when.tag)
   if ('kind' in when) return when.kind === item.kind
-  return itemNeeds(item.text).includes(when.needs)
+  const text = typeof item.text === 'function' ? item.text() : item.text
+  return itemNeeds(text).includes(when.needs)
 }
 
 /**
