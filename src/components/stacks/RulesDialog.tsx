@@ -1,6 +1,6 @@
 /**
  * Routing rules: where new saves go. Top to bottom, first match wins, and
- * Unsorted is always last. Drag to reorder, or use the up and down buttons.
+ * The bench is always last. Drag to reorder, or use the up and down buttons.
  */
 import { ArrowDown, ArrowUp, GripVertical, X } from 'lucide-react'
 import { useState } from 'react'
@@ -197,7 +197,7 @@ export function RulesDialog({
           <span aria-hidden="true" className="text-fg-muted">
             →
           </span>
-          <span className={chipClass}>Unsorted</span>
+          <span className={chipClass}>On the bench</span>
           <span className="ml-auto text-xs text-fg-muted">Always last</span>
         </li>
       </ol>

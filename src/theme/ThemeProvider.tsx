@@ -1,8 +1,18 @@
-import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react'
 import {
   CUSTOM,
   browserStorage,
   clearAppearance,
+  forcedDarkState,
   loadState,
   refreshCache,
   resetState,
@@ -27,6 +37,19 @@ interface ThemeContextValue {
   setAccent: (choice: string) => void
   setCustomAccent: (hex: string) => void
   resetAppearance: () => void
+  /**
+   * Paint the page dark (espresso) until the returned release runs, without
+   * saving anything. For a screen that only works dark, like the Stacks map.
+   */
+  forceDark: () => () => void
+  /** True while some screen holds `forceDark`. */
+  forcedDark: boolean
+  /**
+   * Ends the hold the pre-paint script starts when it painted /stacks dark
+   * (index.html, `data-paint="map"`). The page that owns the override calls
+   * it once it has taken over; App calls it on every other route.
+   */
+  releasePrePaint: () => void
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null)
@@ -44,12 +67,45 @@ function applyToDocument(state: AppearanceState): string[] {
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [appearance, setAppearance] = useState<AppearanceState>(() => loadState(browserStorage()))
   const warnings = useMemo(() => tokensFor(appearance).warnings, [appearance])
+  // How many screens currently ask for the dark override. A count, so two
+  // holders (or StrictMode's double effects) never release each other.
+  const [forced, setForced] = useState(0)
+  // The pre-paint script already painted the map's colors: keep them until
+  // the Stacks page takes over, so React's first commit does not flash the
+  // saved theme in between.
+  const [held, setHeld] = useState(
+    () =>
+      typeof document !== 'undefined' &&
+      document.documentElement.dataset.paint === 'map',
+  )
+  const dark = forced > 0 || held
+
+  // Layout effect: the colors change in the same frame as the screen that
+  // asked for them, so entering or leaving the map never flashes.
+  useLayoutEffect(() => {
+    applyToDocument(dark ? forcedDarkState(appearance) : appearance)
+  }, [appearance, dark])
 
   useEffect(() => {
-    applyToDocument(appearance)
     // A saved pre-paint cache may hold colors from before a preset changed.
+    // Always the real choice, never the override.
     refreshCache(browserStorage(), appearance)
   }, [appearance])
+
+  const forceDark = useCallback(() => {
+    setForced((count) => count + 1)
+    let released = false
+    return () => {
+      if (released) return
+      released = true
+      setForced((count) => count - 1)
+    }
+  }, [])
+
+  const releasePrePaint = useCallback(() => {
+    delete document.documentElement.dataset.paint
+    setHeld(false)
+  }, [])
 
   const update = useCallback((next: AppearanceState) => {
     setAppearance(next)
@@ -77,8 +133,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         clearAppearance(browserStorage())
         setAppearance(resetState())
       },
+      forceDark,
+      forcedDark: dark,
+      releasePrePaint,
     }),
-    [appearance, warnings, update],
+    [appearance, warnings, update, forceDark, dark, releasePrePaint],
   )
 
   return <ThemeContext value={value}>{children}</ThemeContext>
@@ -88,4 +147,21 @@ export function useTheme(): ThemeContextValue {
   const context = use(ThemeContext)
   if (!context) throw new Error('useTheme must be used inside <ThemeProvider>')
   return context
+}
+
+/**
+ * Holds the dark override while `active` is true and the calling component is
+ * mounted. Nothing is saved: the user's choice comes back on release.
+ */
+export function useForcedDark(
+  active: boolean,
+  { takeOver = false }: { takeOver?: boolean } = {},
+) {
+  const { forceDark, releasePrePaint } = useTheme()
+  useLayoutEffect(() => {
+    // Both state changes land in one render, so the colors never blink.
+    const release = active ? forceDark() : undefined
+    if (takeOver) releasePrePaint()
+    return release
+  }, [active, takeOver, forceDark, releasePrePaint])
 }
