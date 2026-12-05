@@ -89,7 +89,8 @@ export async function connectorConsent<T>(
       )
     return result as T
   } catch (error) {
-    if (signal.aborted) throw new Error('Could not connect to AgentLemon.')
+    if (signal.aborted)
+      throw new Error('Could not connect to AgentLemon.', { cause: error })
     throw error
   }
 }
