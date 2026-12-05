@@ -7,8 +7,20 @@ export interface AuthUser {
   emailVerified: boolean
 }
 
+export interface GoogleSignInOptions {
+  /** Skip the popup and sign in through a full-page redirect to Google. */
+  redirect?: boolean
+}
+
 export interface AuthService {
-  signInWithGoogle(): Promise<AuthUser>
+  /**
+   * Resolves with the user after a popup. A redirect navigates away and the
+   * promise never settles; the sign-in finishes on return through
+   * `completeGoogleRedirect`.
+   */
+  signInWithGoogle(options?: GoogleSignInOptions): Promise<AuthUser>
+  /** After returning from a Google redirect: the signed-in user, or null. */
+  completeGoogleRedirect(): Promise<AuthUser | null>
   signInWithEmail(email: string, password: string): Promise<AuthUser>
   signUpWithEmail(
     email: string,
@@ -21,7 +33,11 @@ export interface AuthService {
   onAuthChange(listener: (user: AuthUser | null) => void): () => void
 }
 
-export interface AuthRuntime extends AuthService {
+export interface AuthRuntime extends Omit<
+  AuthService,
+  'completeGoogleRedirect'
+> {
+  completeGoogleRedirect?(): Promise<AuthUser | null>
   refreshUser(): Promise<AuthUser | null>
 }
 
@@ -75,9 +91,15 @@ export function createAuthService(
         throw error
       }))
   const service: AuthService = {
-    async signInWithGoogle() {
-      const user = await (await runtime()).signInWithGoogle()
+    async signInWithGoogle(options) {
+      const user = await (await runtime()).signInWithGoogle(options)
       emit(user)
+      return user
+    },
+    async completeGoogleRedirect() {
+      const loaded = await runtime()
+      const user = (await loaded.completeGoogleRedirect?.()) ?? null
+      if (user) emit(user)
       return user
     },
     async signInWithEmail(email, password) {

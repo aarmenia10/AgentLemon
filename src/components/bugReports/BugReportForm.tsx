@@ -1,15 +1,16 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useAuth } from '@/auth/AuthProvider'
 import { primaryButtonClass } from '@/components/ui'
-import { submitBugReport } from '@/services/bugReports'
+import { BugReportRateLimitError, submitBugReport } from '@/services/bugReports'
 import { useTheme } from '@/theme/ThemeProvider'
 
 const fieldClass =
   'w-full rounded-xl border border-line bg-surface-2 p-3 text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-accent-fg'
 
-export function BugReportForm() {
+export function BugReportForm({ onSubmitted }: { onSubmitted?: () => void }) {
   const { user } = useAuth()
-  const { theme } = useTheme()
+  const { theme: savedTheme, forcedDark } = useTheme()
+  const theme = forcedDark ? 'dark' : savedTheme
   const id = useId()
   const [whatHappened, setWhatHappened] = useState('')
   const [whatExpected, setWhatExpected] = useState('')
@@ -19,7 +20,7 @@ export function BugReportForm() {
   const [submitted, setSubmitted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const buildId = (import.meta.env.VITE_APP_BUILD_ID ?? '').slice(0, 100)
-  const pagePath = window.location.pathname
+  const pagePath = window.location.pathname.slice(0, 2048)
   const userAgent = navigator.userAgent.slice(0, 1000)
   const screenSize = `${window.screen.width} x ${window.screen.height}`
 
@@ -29,6 +30,7 @@ export function BugReportForm() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (submitting) return
     const happened = whatHappened.trim()
     if (happened.length < 10 || happened.length > 2000) {
       setError('Describe what happened in 10 to 2,000 characters.')
@@ -50,10 +52,10 @@ export function BugReportForm() {
         ...(user ? { uid: user.uid } : {}),
       })
       setSubmitted(true)
+      onSubmitted?.()
     } catch (reason) {
       setError(
-        reason instanceof Error &&
-          reason.message.startsWith('Too many bug reports')
+        reason instanceof BugReportRateLimitError
           ? reason.message
           : 'We could not send your report. Your text is still here; please try again.',
       )

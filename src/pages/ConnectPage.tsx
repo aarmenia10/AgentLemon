@@ -3,28 +3,38 @@ import SignInDialog from '@/components/auth/SignInDialog'
 import { PageShell } from '@/components/PageShell'
 import { primaryButton, secondaryButton } from '@/components/studio/parts'
 import { READ, WRITE } from '@/services/connectorConfig'
+import { describeAuthError } from '@/auth/authErrors'
+import { withAuthDeadline } from '@/auth/authDeadline'
 import {
+  clearConnectRedirect,
   connectorConsent,
   finishConnectorConsent,
   freshConnectorSession,
+  peekConnectRedirect,
   type ConsentDetails,
 } from '@/services/connectorConsent'
 
 export default function ConnectPage() {
   const r = useRef<string | null>(null)
-  const [session] = useState(freshConnectorSession)
+  // Back from a Google redirect started on this page in this tab.
+  const [resume] = useState(peekConnectRedirect)
+  const [session] = useState(() => freshConnectorSession(resume))
+  const [finishing, setFinishing] = useState(false)
   const [details, setDetails] = useState<ConsentDetails | null>(null)
   const [save, setSave] = useState(true)
   const [signIn, setSignIn] = useState(false)
   const [email, setEmail] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
-  const signInAttempt = useRef(0)
 
   useEffect(() => {
     if (r.current === null) {
       r.current =
         new URLSearchParams(window.location.hash.slice(1)).get('r') ?? ''
+      if (resume && !r.current) {
+        r.current = resume.r
+        setSave(resume.save)
+      }
       if (window.location.hash)
         history.replaceState(
           history.state,
@@ -40,6 +50,23 @@ export default function ConnectPage() {
             'Open this page from your AI app to connect to AgentLemon.',
           ),
         )
+    // Finish only the redirect this ticket started; a newer link drops it.
+    const finish = resume && resume.r === r.current ? resume : null
+    if (resume && !finish) clearConnectRedirect()
+    if (finish) {
+      setFinishing(true)
+      withAuthDeadline(session.completeRedirect)
+        .then((user) => {
+          if (mounted && user) setEmail(user.email ?? 'Your AgentLemon account')
+        })
+        .catch((error: unknown) => {
+          if (mounted) setError(describeAuthError(error, 'google'))
+        })
+        .finally(() => {
+          clearConnectRedirect()
+          if (mounted) setFinishing(false)
+        })
+    }
     load
       .then((value) => {
         if (mounted) setDetails(value)
@@ -54,10 +81,9 @@ export default function ConnectPage() {
       })
     return () => {
       mounted = false
-      signInAttempt.current++
       void session.close()
     }
-  }, [session])
+  }, [session, resume])
 
   async function returnToApp(step: 'complete' | 'deny') {
     if (pending) return
@@ -73,7 +99,7 @@ export default function ConnectPage() {
         r: r.current,
         ...(step === 'complete' && { refresh_token, scopes }),
       })
-      await session.close()
+      void session.close()
       setEmail(null)
       finishConnectorConsent(finish)
     } catch (error) {
@@ -84,13 +110,6 @@ export default function ConnectPage() {
       )
       setPending(false)
     }
-  }
-
-  async function signedIn(sign: () => Promise<{ email: string | null }>) {
-    const attempt = ++signInAttempt.current
-    const user = await sign()
-    if (signInAttempt.current === attempt)
-      setEmail(user.email ?? 'Your AgentLemon account')
   }
 
   return (
@@ -133,6 +152,9 @@ export default function ConnectPage() {
               Signed in as <strong>{email}</strong>.
             </p>
           )}
+          {finishing && !email && (
+            <p role="status">Finishing Google sign-in…</p>
+          )}
           <div className="flex flex-wrap gap-2">
             {email ? (
               <button
@@ -147,7 +169,7 @@ export default function ConnectPage() {
               <button
                 type="button"
                 className={primaryButton}
-                disabled={pending}
+                disabled={pending || finishing}
                 onClick={() => setSignIn(true)}
               >
                 Sign in
@@ -173,15 +195,22 @@ export default function ConnectPage() {
         <SignInDialog
           isolated={{
             prepare: session.prepare,
-            closeSignIn: () => setSignIn(false),
+            onSignedIn: (user) => {
+              setEmail(user.email ?? 'Your AgentLemon account')
+              setSignIn(false)
+            },
+            onTimeout: () => void session.close(),
             dismiss: () => {
-              signInAttempt.current++
               setSignIn(false)
               void session.close()
             },
-            signInWithEmail: (email, password) =>
-              signedIn(() => session.signInWithEmail(email, password)),
-            signInWithGoogle: () => signedIn(session.signInWithGoogle),
+            signInWithEmail: session.signInWithEmail,
+            signInWithGoogle: (options) =>
+              session.signInWithGoogle({
+                redirect: options?.redirect,
+                r: r.current ?? '',
+                save,
+              }),
           }}
         />
       )}

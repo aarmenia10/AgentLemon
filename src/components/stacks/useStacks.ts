@@ -28,6 +28,8 @@ import {
   type StackStore,
 } from '@/services/stackStore'
 import {
+  createStackWriteQueue,
+  describeStackLoadError,
   isStale,
   liveStatus,
   retryDelay,
@@ -65,7 +67,7 @@ export interface RecentMove {
 }
 
 /** Every item the user owns, at most MAX_PLACEMENTS of them. */
-export async function loadOwnItems(): Promise<LoadedItem[]> {
+async function loadOwnItems(): Promise<LoadedItem[]> {
   const [{ listMyAgents }, { listMySkills }, { councilStore }] =
     await Promise.all([
       import('@/services/agents'),
@@ -201,6 +203,10 @@ export function useStacks() {
   const docReadyRef = useRef(false)
   /** The page's own writes in flight, and the snapshot held back meanwhile. */
   const pending = useRef(0)
+  const [queueWrite] = useState(createStackWriteQueue)
+  const loadRequest = useRef(0)
+  const mounted = useRef(false)
+  const announcementTimer = useRef<number | undefined>(undefined)
   const held = useRef<StacksSnapshot | null>(null)
   docRef.current = doc
   activityRef.current = activity
@@ -208,17 +214,27 @@ export function useStacks() {
   // The user's items: one load. They change only when the user saves or
   // deletes an item, which happens on other pages.
   const loadItems = useCallback(async () => {
+    const request = ++loadRequest.current
     setItemsReady(false)
     setItemsError(null)
     try {
-      setItems(await loadOwnItems())
+      const loaded = await loadOwnItems()
+      if (loadRequest.current !== request) return
+      setItems(loaded)
       setItemsReady(true)
     } catch (failure) {
-      setItemsError(message(failure))
+      if (loadRequest.current === request)
+        setItemsError(describeStackLoadError(failure))
     }
   }, [])
   useEffect(() => {
+    mounted.current = true
     void loadItems()
+    return () => {
+      mounted.current = false
+      loadRequest.current++
+      window.clearTimeout(announcementTimer.current)
+    }
   }, [loadItems])
 
   /** Show a snapshot, skipping whatever it only echoes. */
@@ -243,48 +259,52 @@ export function useStacks() {
     if (!visible) return
     let cancelled = false
     let stop: (() => void) | undefined
-    let timer: number | undefined
+    let retryTimer: number | undefined
     setConnection('connecting')
+    const firstSnapshotTimer = window.setTimeout(() => {
+      if (docReadyRef.current) return
+      setConnection('offline')
+      setListenError('Your stacks could not be read.')
+    }, 10_000)
+    const fail = (failure: unknown) => {
+      if (cancelled) return
+      window.clearTimeout(firstSnapshotTimer)
+      setConnection('offline')
+      setListenError(describeStackLoadError(failure))
+      retryTimer = window.setTimeout(
+        () => setRetry((count) => count + 1),
+        retryDelay(failures.current++),
+      )
+    }
     void (async () => {
       try {
         store.current ??= await stackStore()
-      } catch (failure) {
-        if (!cancelled) {
-          setListenError(message(failure))
-          setConnection('offline')
-        }
-        return
-      }
-      if (cancelled) return
-      stop = store.current.subscribe(
-        (snapshot) => {
+        if (cancelled) return
+        stop = store.current.subscribe((snapshot) => {
+          if (cancelled) return
           setConnection(snapshot.fromServer ? 'live' : 'offline')
           if (snapshot.fromServer) failures.current = 0
-          // Before the first answer from the server, a cached "no document"
-          // would wrongly show the setup screen. Wait for the real one.
+          // A cached miss before the first server answer can't distinguish
+          // an empty account from an offline browser.
           if (!docReadyRef.current && !snapshot.fromServer && !snapshot.doc)
             return
+          window.clearTimeout(firstSnapshotTimer)
           setListenError(null)
           if (pending.current > 0) {
             held.current = snapshot
             return
           }
           receive(snapshot)
-        },
-        (failure) => {
-          setConnection('offline')
-          setListenError(message(failure))
-          timer = window.setTimeout(
-            () => setRetry((count) => count + 1),
-            retryDelay(failures.current++),
-          )
-        },
-      )
+        }, fail)
+      } catch (failure) {
+        fail(failure)
+      }
     })()
     return () => {
       cancelled = true
       stop?.()
-      window.clearTimeout(timer)
+      window.clearTimeout(firstSnapshotTimer)
+      window.clearTimeout(retryTimer)
     }
   }, [visible, retry, receive])
 
@@ -302,58 +322,64 @@ export function useStacks() {
     docReady && itemsReady ? 'ready' : error ? 'error' : 'loading'
 
   const say = useCallback((text: string) => {
+    if (!mounted.current) return
     // A new string each time, so a repeated move is announced again.
     setAnnouncement('')
-    window.setTimeout(() => setAnnouncement(text), 30)
+    window.clearTimeout(announcementTimer.current)
+    announcementTimer.current = window.setTimeout(
+      () => setAnnouncement(text),
+      30,
+    )
   }, [])
 
   /** Apply one change. Returns false (and says why) when the write failed. */
   const apply = useCallback(
-    async (
+    (
       change: StackChange,
       events: Omit<ActivityEvent, 'at'>[] = [],
       done?: string,
-    ): Promise<boolean> => {
-      const current = docRef.current
-      if (!current || !store.current) return false
-      setProblem(null)
-      pending.current++
-      try {
-        // Check the change locally first so a cap error never flashes.
-        change(current)
-        await optimisticChange(
-          store.current,
-          current,
-          change,
-          (next, log) => {
-            docRef.current = next
-            setDoc(next)
-            if (log) {
-              activityRef.current = log
-              setActivity(log)
-            }
-          },
-          events,
-        )
-        if (done) say(done)
-        return true
-      } catch (failure) {
-        const text = `Not saved. ${message(failure)}`
-        setProblem(text)
-        say(text)
-        return false
-      } finally {
-        pending.current--
-        const snapshot = held.current
-        if (pending.current === 0 && snapshot) {
-          held.current = null
-          // Drop a snapshot older than what the write just showed; the
-          // listener sends the saved state again right after the commit.
-          if (!isStale(snapshot.doc, docRef.current)) receive(snapshot)
+    ) =>
+      queueWrite(async (): Promise<boolean> => {
+        const current = docRef.current
+        if (!current || !store.current) return false
+        setProblem(null)
+        pending.current++
+        try {
+          // Check the change locally first so a cap error never flashes.
+          change(current)
+          await optimisticChange(
+            store.current,
+            current,
+            change,
+            (next, log) => {
+              docRef.current = next
+              setDoc(next)
+              if (log) {
+                activityRef.current = log
+                setActivity(log)
+              }
+            },
+            events,
+          )
+          if (done) say(done)
+          return true
+        } catch (failure) {
+          const text = `Not saved. ${message(failure)}`
+          setProblem(text)
+          say(text)
+          return false
+        } finally {
+          pending.current--
+          const snapshot = held.current
+          if (pending.current === 0 && snapshot) {
+            held.current = null
+            // Drop a snapshot older than what the write just showed; the
+            // listener sends the saved state again right after the commit.
+            if (!isStale(snapshot.doc, docRef.current)) receive(snapshot)
+          }
         }
-      }
-    },
-    [say, receive],
+      }),
+    [queueWrite, say, receive],
   )
 
   const setup = useCallback(async () => {

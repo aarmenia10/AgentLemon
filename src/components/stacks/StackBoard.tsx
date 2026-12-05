@@ -77,7 +77,7 @@ export interface BoardActions {
   rules: () => void
 }
 
-export function anchorOf(element: HTMLElement) {
+function anchorOf(element: HTMLElement) {
   const rect = element.getBoundingClientRect()
   return { x: rect.left, y: rect.bottom + 6 }
 }
@@ -489,7 +489,7 @@ function SplitCouncils({
   )
 }
 
-export function handoffSentence(doc: StacksDoc, council: CouncilItem) {
+function handoffSentence(doc: StacksDoc, council: CouncilItem) {
   const { handoffs } = councilParts(doc, council)
   if (!handoffs.length) return 'No handoffs: each stage stays on one AI.'
   return handoffs

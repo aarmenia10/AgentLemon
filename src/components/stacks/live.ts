@@ -3,6 +3,17 @@
  * Firebase, so tests import it.
  */
 
+import { describeServiceError } from '@/lib/studioErrors'
+
+/** Keep SDK diagnostics out of the page while preserving stack-specific messages. */
+export function describeStackLoadError(error: unknown): string {
+  if (error && typeof error === 'object' && 'code' in error)
+    return describeServiceError(error, 'list')
+  return error instanceof Error
+    ? error.message
+    : 'Your stacks could not be read.'
+}
+
 /** What the listener is doing right now. */
 export type Connection = 'connecting' | 'live' | 'offline'
 
@@ -42,7 +53,7 @@ export function liveStatus(
 }
 
 /** JSON with object keys sorted, so two equal documents give one string. */
-export function stableJson(value: unknown): string {
+function stableJson(value: unknown): string {
   return JSON.stringify(value, (_key, inner: unknown) => {
     if (!inner || typeof inner !== 'object' || Array.isArray(inner))
       return inner
@@ -77,6 +88,19 @@ export function isStale(
 ): boolean {
   if (!incoming || !current) return false
   return incoming.updated_at < current.updated_at
+}
+
+/** Run optimistic writes in order, so a rollback cannot undo another write. */
+export function createStackWriteQueue() {
+  let tail = Promise.resolve()
+  return <T>(write: () => Promise<T>): Promise<T> => {
+    const result = tail.then(write)
+    tail = result.then(
+      () => {},
+      () => {},
+    )
+    return result
+  }
 }
 
 /** Wait before listening again after an error: 5, 10, 20, 40, then 60 s. */

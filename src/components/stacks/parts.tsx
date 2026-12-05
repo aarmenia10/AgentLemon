@@ -119,7 +119,8 @@ export function relativeTime(at: string | undefined, now: number): string {
 export function readStatus(stack: Stack, now: number): string {
   return stack.last_read_at
     ? `${stack.name} last read this stack ${relativeTime(stack.last_read_at, now)}`
-    : 'Not checked in yet'
+    : // Loading an item does not count: only get_my_stack reads the stack.
+      `${stack.name} has not read this stack yet`
 }
 
 export function autoFillText(doc: StacksDoc, stack: Stack): string {

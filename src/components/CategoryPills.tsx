@@ -10,7 +10,7 @@ import {
 import { AGENT_CATEGORIES, type AgentCategoryTag } from '@/types/agent'
 import { cn } from './ui'
 
-export const CATEGORY_ICONS: Record<AgentCategoryTag, LucideIcon> = {
+const CATEGORY_ICONS: Record<AgentCategoryTag, LucideIcon> = {
   coding: Code2,
   finance: LineChart,
   research: FlaskConical,
@@ -19,7 +19,7 @@ export const CATEGORY_ICONS: Record<AgentCategoryTag, LucideIcon> = {
   creative: Clapperboard,
 }
 
-export const categoryPillClass = (active: boolean) =>
+const categoryPillClass = (active: boolean) =>
   cn(
     'inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-medium transition duration-200 hover:-translate-y-0.5',
     active

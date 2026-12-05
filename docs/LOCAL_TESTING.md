@@ -54,3 +54,25 @@ curl -s -X POST -H 'Authorization: Bearer owner' -H 'Content-Type: application/j
 **The public catalog** in this mode is still `public/catalog.json` built from
 seeds. To see approved agents flow into it, run the exporter against the
 emulator: `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 GOOGLE_CLOUD_PROJECT=demo-agentlemon npm run build:catalog`.
+
+## Browser regression tests
+
+Use the emulators in one terminal and build and preview the site in another:
+
+```sh
+npm run build:emulator
+npx vite preview
+```
+
+With a separate Playwright installation, install Chromium and WebKit using
+that installation's CLI. Set `AGENTLEMON_PLAYWRIGHT` to the absolute path of
+its `node_modules/playwright` directory, then run:
+
+```sh
+node --test tests/e2e/*.mjs
+```
+
+The tests use disposable email accounts and the Auth emulator's Google account
+picker. Connector consent tests provide local response fixtures and use the
+real emulator for sign-in. Start with a fresh Firestore emulator for the report
+test because it submits three reports to the shared guest pool.

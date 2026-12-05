@@ -11,6 +11,8 @@ export function BugReportFooterLink() {
   const { go } = useRoute()
   const triggerId = useId()
   const [open, setOpen] = useState(false)
+  const [showForm, setShowForm] = useState(false)
+  const sent = useRef(false)
   const dialog = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -35,7 +37,10 @@ export function BugReportFooterLink() {
             return
           event.preventDefault()
           if (window.matchMedia('(max-width: 767px)').matches) go('/report-bug')
-          else setOpen(true)
+          else {
+            setShowForm(true)
+            setOpen(true)
+          }
         }}
         className="rounded-full hover:text-fg"
       >
@@ -46,6 +51,10 @@ export function BugReportFooterLink() {
         aria-labelledby="bug-report-dialog-title"
         onClose={() => {
           setOpen(false)
+          if (sent.current) {
+            sent.current = false
+            setShowForm(false)
+          }
           document.getElementById(triggerId)?.focus()
         }}
         onClick={(event) => {
@@ -69,9 +78,15 @@ export function BugReportFooterLink() {
               Close
             </button>
           </div>
-          <Suspense fallback={<p>Loading report form…</p>}>
-            <BugReportForm />
-          </Suspense>
+          {showForm && (
+            <Suspense fallback={<p>Loading report form…</p>}>
+              <BugReportForm
+                onSubmitted={() => {
+                  sent.current = true
+                }}
+              />
+            </Suspense>
+          )}
         </div>
       </dialog>
     </>

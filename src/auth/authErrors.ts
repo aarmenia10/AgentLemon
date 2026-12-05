@@ -43,7 +43,7 @@ const FALLBACK: Record<AuthAction, string> = {
   load: 'Could not load sign-in. Check your connection and try again.',
 }
 
-export function authErrorCode(error: unknown): string | null {
+function authErrorCode(error: unknown): string | null {
   if (typeof error === 'object' && error !== null && 'code' in error) {
     const { code } = error as { code: unknown }
     if (typeof code === 'string') return code
@@ -54,13 +54,4 @@ export function authErrorCode(error: unknown): string | null {
 export function describeAuthError(error: unknown, action: AuthAction): string {
   const code = authErrorCode(error)
   return (code && MESSAGES[code]) || FALLBACK[action]
-}
-
-/** The user dismissed Google sign-in on purpose. Not worth an error banner. */
-export function isUserCancellation(error: unknown): boolean {
-  const code = authErrorCode(error)
-  return (
-    code === 'auth/popup-closed-by-user' ||
-    code === 'auth/cancelled-popup-request'
-  )
 }

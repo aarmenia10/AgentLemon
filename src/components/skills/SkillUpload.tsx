@@ -4,6 +4,7 @@ import {
   useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
   type DragEvent,
   type ReactNode,
@@ -113,6 +114,7 @@ export function SkillUpload({ editId }: { editId: string | null }) {
   const [profileError, setProfileError] = useState('')
   const [takenIds, setTakenIds] = useState<Set<string> | null>(null)
   const [reading, setReading] = useState(false)
+  const uploadRequest = useRef(0)
   const [uploadNote, setUploadNote] = useState<UploadNote | null>(null)
   const [dragging, setDragging] = useState(false)
   const [showAll, setShowAll] = useState(false)
@@ -132,6 +134,13 @@ export function SkillUpload({ editId }: { editId: string | null }) {
     useState<ItemRef | null>(null)
 
   /* ----- loading ----- */
+
+  useEffect(
+    () => () => {
+      uploadRequest.current++
+    },
+    [],
+  )
 
   useEffect(() => {
     if (!user) return
@@ -224,95 +233,111 @@ export function SkillUpload({ editId }: { editId: string | null }) {
     })
   }
 
-  async function takeUpload(entries: UploadEntry[]) {
-    if (entries.length === 0) return
+  async function processUpload(
+    select: () => UploadEntry[] | Promise<UploadEntry[]>,
+    accept: (files: SkillFile[]) => void,
+  ) {
+    const request = ++uploadRequest.current
     setReading(true)
     try {
+      const entries = await select()
+      if (entries.length === 0) return
       const result = await readUpload(entries)
+      if (request !== uploadRequest.current) return
       setUploadNote({
         rejected: result.rejected,
         skipped: result.skipped,
         refused: result.refused,
       })
-      if (!result.refused) {
-        setGuided(false)
-        update({ source: 'files', files: result.files })
+      if (!result.refused) accept(result.files)
+    } catch {
+      if (request === uploadRequest.current) {
+        setUploadNote({
+          rejected: [],
+          skipped: [],
+          refused:
+            'Could not read the selected files. Try choosing them again.',
+        })
       }
     } finally {
-      setReading(false)
+      if (request === uploadRequest.current) setReading(false)
     }
+  }
+
+  function takeUpload(select: () => UploadEntry[] | Promise<UploadEntry[]>) {
+    return processUpload(select, (files) => {
+      setGuided(false)
+      update({ source: 'files', files })
+    })
   }
 
   function onDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault()
     setDragging(false)
     const items = event.dataTransfer.items
-    if (items && items.length) void entriesFromDrop(items).then(takeUpload)
-    else void takeUpload(entriesFromFileList(event.dataTransfer.files))
+    void takeUpload(() =>
+      items?.length
+        ? entriesFromDrop(items)
+        : entriesFromFileList(event.dataTransfer.files),
+    )
   }
 
   function removeFile(path: string) {
     update({ files: draft.files.filter((f) => f.path !== path) })
   }
 
-  async function addMissingFiles(files: FileList) {
-    setReading(true)
-    try {
-      const result = await readUpload(entriesFromFileList(files))
-      setUploadNote({
-        rejected: result.rejected,
-        skipped: result.skipped,
-        refused: result.refused,
-      })
-      if (result.refused || !result.files.length) return
-      const current = draftFiles(draft)
-      const byPath = new Map(
-        current.map((file) => [file.path.toLowerCase(), file]),
-      )
-      const addedNames = new Set<string>()
-      for (const file of result.files) {
-        if (file.kind !== 'reference' || byPath.has(file.path.toLowerCase()))
-          continue
-        byPath.set(file.path.toLowerCase(), file)
-        addedNames.add(
-          file.path.slice(file.path.lastIndexOf('/') + 1).toLowerCase(),
+  function addMissingFiles(files: FileList) {
+    return processUpload(
+      () => entriesFromFileList(files),
+      (accepted) => {
+        if (!accepted.length) return
+        const current = draftFiles(draft)
+        const byPath = new Map(
+          current.map((file) => [file.path.toLowerCase(), file]),
         )
-      }
-      const table = byPath.get(NOT_PACKAGED_FILE.toLowerCase())
-      if (table) {
-        const parsed = parseNotPackaged({ files: [table] })
-        const remaining = parsed.entries.filter(
-          ({ file_or_context }) =>
-            !addedNames.has(
-              file_or_context
-                .replace(/[\x60"']/g, '')
-                .split(/[\\/]/)
-                .at(-1)!
-                .toLowerCase(),
-            ),
-        )
-        if (
-          !parsed.warnings.length &&
-          remaining.length !== parsed.entries.length
-        ) {
-          const setup = skillTable(table.content).setup
-          if (!remaining.length && !setup)
-            byPath.delete(NOT_PACKAGED_FILE.toLowerCase())
-          else
-            byPath.set(NOT_PACKAGED_FILE.toLowerCase(), {
-              ...table,
-              content:
-                formatNotPackaged(remaining) +
-                (setup ? '\n\n## Setup\n\n' + setup : '') +
-                '\n',
-            })
+        const addedNames = new Set<string>()
+        for (const file of accepted) {
+          if (file.kind !== 'reference' || byPath.has(file.path.toLowerCase()))
+            continue
+          byPath.set(file.path.toLowerCase(), file)
+          addedNames.add(
+            file.path.slice(file.path.lastIndexOf('/') + 1).toLowerCase(),
+          )
         }
-      }
-      setGuided(false)
-      update({ source: 'files', files: [...byPath.values()] })
-    } finally {
-      setReading(false)
-    }
+        const table = byPath.get(NOT_PACKAGED_FILE.toLowerCase())
+        if (table) {
+          const parsed = parseNotPackaged({ files: [table] })
+          const remaining = parsed.entries.filter(
+            ({ file_or_context }) =>
+              !addedNames.has(
+                file_or_context
+                  .replace(/[\x60"']/g, '')
+                  .split(/[\\/]/)
+                  .at(-1)!
+                  .toLowerCase(),
+              ),
+          )
+          if (
+            !parsed.warnings.length &&
+            remaining.length !== parsed.entries.length
+          ) {
+            const setup = skillTable(table.content).setup
+            if (!remaining.length && !setup)
+              byPath.delete(NOT_PACKAGED_FILE.toLowerCase())
+            else
+              byPath.set(NOT_PACKAGED_FILE.toLowerCase(), {
+                ...table,
+                content:
+                  formatNotPackaged(remaining) +
+                  (setup ? '\n\n## Setup\n\n' + setup : '') +
+                  '\n',
+              })
+          }
+        }
+        setGuided(false)
+        update({ source: 'files', files: [...byPath.values()] })
+      },
+    )
   }
 
   /* ----- saving ----- */
@@ -520,14 +545,14 @@ export function SkillUpload({ editId }: { editId: string | null }) {
                 <PickerButton
                   id={`${ids}-folder`}
                   folder
-                  onPick={(list) => takeUpload(entriesFromFileList(list))}
+                  onPick={(list) => takeUpload(() => entriesFromFileList(list))}
                 >
                   <FolderOpen className="size-4" aria-hidden="true" />
                   Choose folder
                 </PickerButton>
                 <PickerButton
                   id={`${ids}-many`}
-                  onPick={(list) => takeUpload(entriesFromFileList(list))}
+                  onPick={(list) => takeUpload(() => entriesFromFileList(list))}
                 >
                   Choose files
                 </PickerButton>

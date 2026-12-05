@@ -1,12 +1,14 @@
 import {
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
+  getRedirectResult,
   onIdTokenChanged,
   reload,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   updateProfile,
 } from 'firebase/auth'
@@ -14,6 +16,13 @@ import type { User } from 'firebase/auth'
 import { getAuthInstance } from './firebaseAuthInstance'
 import type { AuthRuntime, AuthUser } from './auth'
 import { sendVerificationFor } from './auth'
+import {
+  popupUnavailable,
+  prefersRedirect,
+  readBrowserTraits,
+} from '@/auth/googleSignIn'
+import { markGoogleRedirect } from '@/auth/redirectFlag'
+import { setSessionHint } from '@/auth/session'
 
 function userView(user: User): AuthUser {
   return {
@@ -25,11 +34,31 @@ function userView(user: User): AuthUser {
   }
 }
 const auth = () => getAuthInstance()
+
+export function prepareFirebaseAuth() {
+  return auth().authStateReady()
+}
 export const firebaseAuth: AuthRuntime = {
-  async signInWithGoogle() {
-    return userView(
-      (await signInWithPopup(auth(), new GoogleAuthProvider())).user,
-    )
+  async signInWithGoogle(options) {
+    const provider = new GoogleAuthProvider()
+    const redirect = (): Promise<never> => {
+      markGoogleRedirect()
+      // The page reloads on return; the hint makes it restore the session.
+      setSessionHint(true)
+      return signInWithRedirect(auth(), provider)
+    }
+    if (options?.redirect || prefersRedirect(readBrowserTraits()))
+      return redirect()
+    try {
+      return userView((await signInWithPopup(auth(), provider)).user)
+    } catch (error) {
+      if (popupUnavailable(error)) return redirect()
+      throw error
+    }
+  },
+  async completeGoogleRedirect() {
+    const result = await getRedirectResult(auth())
+    return result ? userView(result.user) : null
   },
   async signInWithEmail(email, password) {
     return userView(
