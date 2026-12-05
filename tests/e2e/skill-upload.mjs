@@ -88,9 +88,18 @@ test('a rejected skill folder is recoverable and a late drop cannot replace a ne
   await drop('older.md', 750)
   await drop('latest.md')
   const files = page.getByRole('list', { name: 'Files in this skill' })
-  await files.getByText('latest.md', { exact: true }).waitFor()
+  await files
+    .getByRole('code')
+    .filter({ hasText: /^latest\.md$/ })
+    .waitFor()
   await page.locator('[data-older-finished=true]').waitFor()
   await error.waitFor({ state: 'hidden' })
-  assert.equal(await files.getByText('older.md', { exact: true }).count(), 0)
+  assert.equal(
+    await files
+      .getByRole('code')
+      .filter({ hasText: /^older\.md$/ })
+      .count(),
+    0,
+  )
   assert.deepEqual(failures, [])
 })
