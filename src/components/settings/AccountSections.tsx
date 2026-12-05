@@ -9,6 +9,7 @@ import { PreferencesSection } from '@/components/settings/PreferencesSection'
 import { EmailSettings } from '@/components/settings/EmailSettings'
 import { ConnectedApps } from '@/components/settings/ConnectedApps'
 import { SettingsSection as Section } from '@/components/settings/SettingsSection'
+import { StacksActivity } from '@/components/settings/StacksActivity'
 import { secondaryButton, textLink } from '@/components/studio/parts'
 import { describeServiceError } from '@/lib/studioErrors'
 import { Link } from '@/router/Router'
@@ -115,6 +116,10 @@ export default function AccountSections() {
         <ConnectorCard />
       </Section>
       <ConnectedApps />
+
+      <Section id="settings-stacks-activity" title="Stacks activity">
+        <StacksActivity />
+      </Section>
 
       <Section id="settings-account" title="Account">
         <button
