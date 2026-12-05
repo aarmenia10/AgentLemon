@@ -48,7 +48,7 @@ The rules check shape and size. The deep check (unknown stack ids, member keys, 
 
 A new document starts with one "saved from X -> X stack" rule per stack.
 
-`stackAppFromHost(host)` maps a connector grant's host to an app. Only `claude.ai` and `chatgpt.com` are confirmed from real grant records (`packages/connector/src/oauth.ts` pins exactly those two). Everything else, including loopback clients, is `other`. Gemini, Cursor, Codex, and Copilot stacks are filled by hand until their hosts are confirmed (open question 1 in README section 12).
+`stackAppFromHost(host)` maps a connector grant's host to an app. Only `claude.ai` and `chatgpt.com` are confirmed from real grant records (`packages/connector/src/oauth.ts` pins exactly those two). Everything else, including loopback clients, is `other`. Gemini, Cursor, Codex, and Copilot stacks are filled by hand until their hosts are confirmed (open question 3 in README section 12).
 
 ## 4. Councils
 
