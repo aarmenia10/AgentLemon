@@ -16,6 +16,7 @@ export interface SkillsApi {
   setSkillVisibility(
     id: string,
     visibility: SkillManifest['visibility'],
+    reviewed?: SkillRecord,
   ): Promise<void>
   getSkillRecord(id: string): Promise<SkillRecord | null>
   getPendingSkillEdit(id: string): Promise<SkillRecord | null>
@@ -184,9 +185,10 @@ export async function changeSkillVisibility(
   api: SkillsApi,
   record: SkillRecord,
   visibility: SkillRecord['visibility'],
+  reviewed?: SkillRecord,
 ): Promise<{ fresh: SkillRecord | null; message: string }> {
   try {
-    await api.setSkillVisibility(record.id, visibility)
+    await api.setSkillVisibility(record.id, visibility, reviewed)
   } catch (error) {
     fail(error, 'visibility')
   }

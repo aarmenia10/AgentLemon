@@ -30,6 +30,11 @@ import type { ItemRef } from '@/types/skill'
 const PAGE = SKILL_PAGE_MAX
 
 /** What blocks sharing: any script, or any Blocked linter finding. */
+import {
+  NeedsFilesBadge,
+  usePublishingReview,
+} from '@/components/me/PublishingReview'
+
 export function skillBlockers(record: SkillRecord): {
   scripts: number
   blocked: boolean
@@ -179,13 +184,18 @@ export function SkillRow({
   > | null>(null)
   const panel = useId()
   const { scripts, blocked } = skillBlockers(record)
+  const { reviewBeforeSharing, publishingReview } =
+    usePublishingReview<SkillRecord>()
   const memberRef: ItemRef = {
     kind: 'skill',
     id: record.id,
     version: record.version,
   }
 
-  async function applyVisibility(visibility: SkillRecord['visibility']) {
+  async function applyVisibility(
+    visibility: SkillRecord['visibility'],
+    reviewed?: SkillRecord,
+  ) {
     setBusy(true)
     setError('')
     try {
@@ -193,6 +203,7 @@ export function SkillRow({
         skillsApi,
         record,
         visibility,
+        reviewed,
       )
       // Changing visibility removes any waiting edit.
       onEditGone()
@@ -320,6 +331,7 @@ export function SkillRow({
       </p>
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
         <StatusText tone="indigo">Skill</StatusText>
+        <NeedsFilesBadge item={record} />
         <VisibilityLabel visibility={record.visibility} />
         <SkillReviewLabel record={record} />
         {originLabel(record.origin_app, record.saved_from_chat) && (
@@ -408,9 +420,21 @@ export function SkillRow({
           initial={changing === 'any' ? null : changing}
           busy={busy}
           onCancel={() => setChanging(null)}
-          onConfirm={applyVisibility}
+          onConfirm={(visibility) => {
+            const candidate = { ...record, visibility }
+            reviewBeforeSharing(
+              candidate,
+              (shared) =>
+                void applyVisibility(
+                  visibility,
+                  shared === candidate ? undefined : shared,
+                ),
+              { editUrl: '/skills/new?edit=' + encodeURIComponent(record.id) },
+            )
+          }}
         />
       )}
+      {publishingReview}
       {councilUses && (
         <ReplaceMemberDialog
           mode="delete"
@@ -438,6 +462,7 @@ export function SkillRow({
       {open && (
         <div id={panel} className="mt-4 border-t border-line pt-4">
           <SkillDetail
+            key={record.visibility + record.stats.updated_at}
             skill={toIndexEntry(record)}
             loadFiles={() => Promise.resolve(record.files)}
             heading="h4"

@@ -21,8 +21,9 @@ export async function updateAgent(manifest: AgentManifest) {
 export async function setAgentVisibility(
   agentId: string,
   visibility: AgentManifest['visibility'],
+  reviewed?: AgentRecord,
 ) {
-  return (await store()).setAgentVisibility(agentId, visibility)
+  return (await store()).setAgentVisibility(agentId, visibility, reviewed)
 }
 export async function deleteAgent(agentId: string) {
   return (await store()).deleteAgent(agentId)

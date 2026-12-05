@@ -56,6 +56,8 @@ interface AgentDetailModalProps {
   installable?: boolean
 }
 
+import { ItemNeeds } from '@/components/me/PublishingReview'
+
 export function AgentDetailModal({
   agent,
   onClose,
@@ -261,7 +263,12 @@ export function AgentDetailModal({
           aria-labelledby={`${baseId}-tab-${tab}`}
           className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-7"
         >
-          {tab === 'overview' && <OverviewPanel agent={agent} rating={rating} />}
+          {tab === 'overview' && (
+            <div className="space-y-6">
+              <ItemNeeds item={agent} privateOwner={agent.visibility === 'private' && uid === agent.author.uid} />
+              <OverviewPanel agent={agent} rating={rating} />
+            </div>
+          )}
           {tab === 'tools' && <ToolsPanel tools={agent.tools_required} />}
           {tab === 'schema' && (
             <div className="space-y-8">

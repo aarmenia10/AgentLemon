@@ -1,4 +1,5 @@
 import { displayAuthorName } from '@/lib/authorBranding'
+import { ItemNeeds } from '@/components/me/PublishingReview'
 import { Loader2, X } from 'lucide-react'
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { useAuth } from '@/auth/AuthProvider'
@@ -88,6 +89,14 @@ export function SkillDetail({
 
   return (
     <div className="space-y-6 text-sm">
+      {files && (
+        <ItemNeeds
+          item={{ files }}
+          privateOwner={
+            skill.visibility === 'private' && uid === skill.author.uid
+          }
+        />
+      )}
       <div className="space-y-3">
         <div className="flex items-start justify-between gap-3">
           <p className="min-w-0 whitespace-pre-wrap break-words text-base text-fg">

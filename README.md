@@ -32,7 +32,7 @@ Verified by the orchestrator on 2026-11-17 at the P2-17 merge: `npm run lint`, `
 | Static catalog | Built. `scripts/export-catalog.ts` validates version 2 records, exports only public and approved agents, strips Firestore metadata, and writes `public/catalog.json`. The site reads only that file |
 | Seed agents | 14 validated schema version 2 public manifests with the AgentForge author identity. At least two in every category, including `creative`, and all five frameworks represented |
 | Validation | Built. Strict version 2 manifest and Firestore record validation in `src/lib/validateManifest.ts` (zod plus JSON Schema compilation) |
-| MCP server | Released. `agentlemon-registry` 0.3.7 (current; 0.3.0 to 0.3.6 stay hosted) is served from the site at `/mcp/agentlemon-registry-0.3.7.tgz`. Every `agentforge-registry` release (0.1.0 to 0.2.2) stays available on both addresses and installs with `npx`. Ships the AI navigation guide, ranked search, and `compare_agents` |
+| MCP server | Released. `agentlemon-registry` 0.3.8 (current; 0.3.0 to 0.3.7 stay hosted) is served from the site at `/mcp/agentlemon-registry-0.3.8.tgz`. Every `agentforge-registry` release (0.1.0 to 0.2.2) stays available on both addresses and installs with `npx`. Ships the AI navigation guide, ranked search, and `compare_agents` |
 | Firestore rules | Profiles, unique handles, mutual friends, visibility, owner submissions, admin review/verification, and atomic per-user stars. Private/friends reads use current ownership/friendship |
 | Firebase project | `agentforge-b10db`, linked through `.firebaserc`. Web config is in `.env.production` |
 | Live site | https://agentlemon.web.app, deployed automatically from `main` by CI. The old address https://agentforge-b10db.web.app gets the same deploy: it keeps serving files for existing installs and sends page visits to the new address |
@@ -58,7 +58,7 @@ Verified by the orchestrator on 2026-11-17 at the P2-17 merge: `npm run lint`, `
 | Auth domain | `agentlemon.web.app` (changed 2026-11-18; `agentforge-b10db.firebaseapp.com` before) |
 | Plan | Spark (no cost) |
 | Firestore | Database `(default)`, location `nam5`, currently empty |
-| MCP server install | `npx -y https://agentlemon.web.app/mcp/agentlemon-registry-0.3.7.tgz`. Not on the npm registry, by decision |
+| MCP server install | `npx -y https://agentlemon.web.app/mcp/agentlemon-registry-0.3.8.tgz`. Not on the npm registry, by decision |
 | Remote connector | https://agentlemon-connector.lesslimit.workers.dev/mcp (Cloudflare Workers, free plan, account subdomain `lesslimit`). The old Worker at `agentforge-connector.lesslimit.workers.dev` keeps running, undeployed, until nobody uses it |
 | Repository | `aarmenia10/AgentLemon` (renamed from `aarmenia10/AgentForge` on 2026-11-24; GitHub redirects the old address), default branch `main` |
 
@@ -113,7 +113,7 @@ The web app generates this entry and the server must honor it. The generator is 
   "mcpServers": {
     "agentlemon-<agent-id>": {
       "command": "npx",
-      "args": ["-y", "https://agentlemon.web.app/mcp/agentlemon-registry-0.3.7.tgz", "--agent", "<agent-id>@<version>"]
+      "args": ["-y", "https://agentlemon.web.app/mcp/agentlemon-registry-0.3.8.tgz", "--agent", "<agent-id>@<version>"]
     }
   }
 }
@@ -145,6 +145,7 @@ Binding. Newest first. Add to it, do not rewrite history.
 
 | Date | Decision |
 | --- | --- |
+| 2026-12-05 | **Owner agreement for personal saves and publishing.** Aidan approved editing the protected `docs/AI_GUIDE.md` on 2026-12-05. `NOT-PACKAGED.md` in a skill or a Not packaged table in an agent or council records dependencies. Account saves return owned ID collisions so AIs can ask whether to update or keep both. Saving over a private item while preserving the old version requires a Firestore rules change and is deferred. The site previews personal names and locations to remove before sharing and offers editable Setup steps. Local MCP server 0.3.8 and connector 0.2.1 ship the updated guidance. |
 | 2026-12-05 | **Lead review of Stacks before merge** (Aidan asked the lead to fix and deploy). (1) Stacks moves out of the top bar into the account sidebar, next to My items, with a link on the My items page; this replaces the top-bar line in the releases row below, and the 2026-12-03 top bar order stands. (2) `routeNewItem` no longer falls back to a stack whose app matches the source: rules top to bottom, then Unsorted. New documents still get one "saved from X" rule per stack, so out of the box nothing changes, but turning that rule off now really stops auto-fill. (3) Connector: when the log append is refused (a stored log at 400 events), the stacks write is retried alone, so a save is still placed; a test covers it. (4) **Owner-agreed change to the protected `.github/workflows/connector.yml`:** the path filter now lists `src/lib/councilSchema.ts`, `src/lib/portability.ts`, `src/lib/selfContained.ts`, `src/lib/stacks.ts` and `src/services/councilSafety.ts`, which the Worker bundles, so a change to only those files redeploys it. This resolves the process note below |
 | 2026-12-05 | **Stacks approved by the owner** (brief: `prompts/stacks.md`; tasks ST-1 to ST-5 in section 6; design: `docs/STACKS.md`). The approval covers the two protected-file changes it needs: owner-only rules for `users/{uid}/private/stacks` and `users/{uid}/private/stack_activity` in `firestore.rules` (the `preferences` rule is unchanged), and guide section 14 in `docs/AI_GUIDE.md` (call `get_my_stack` once at the start of a specialized task). Nothing about stacks is public, `OriginApp` and every public file format are unchanged, and no runtime dependency was added (native drag plus a required "Move to" menu). **ST-5 (handoff notes) does not start without the owner's written OK in this log** |
 | 2026-12-05 | Stacks storage and logging. The activity log shows the newest 300 events; the rules allow 400 stored so the connector can append `save` and `load` events with a server-side transform and never read the log on a save. Any full rewrite (a site change or `get_my_stack`) trims back to 300; past 400, appends fail quietly until a trim. A failed log write never fails a tool call. Nothing is logged for a user who has not set up stacks, and public loads stay anonymous. The connector reads stacks with hand-written readers (`readStacksDoc`, `readStackActivity`) instead of zod, which cost about 2 ms of the 9 ms Worker budget at the caps; a test keeps them in step with `validateStacksDoc`. Measured worst case with stacks at every cap: 6.0 to 7.2 ms for a 200 KiB save. Settings says what is logged and has a "Clear activity" button |

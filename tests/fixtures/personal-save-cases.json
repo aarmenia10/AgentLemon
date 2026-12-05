@@ -1,0 +1,6 @@
+{
+  "finance": "Use packet.md in the next step. Save as packet.md. Run `pandoc packet.md -o packet.docx` and export with `--output=notes.pdf`. The file is named FIN408_Week<M>_Study_Packet.docx. Name the file `packet-{NN}.md`.\nUse `soffice.py` from the docx skill.\nFill in every <...>.\n```text\nNotebookLM request: <COURSE_NAME> and <WEEK_NUMBER>.\n```\nAsk for <UNFILLED_INPUT> before continuing.",
+  "resume": "Read `C:\\Users\\Riley Example\\OneDrive\\Resume Docs\\master-resume.docx` and `C:\\Users\\Riley Example\\OneDrive\\Resume Docs\\content-bank.md`. Riley Example uses both files.",
+  "study": "Match the layout in lesson-format.docx from Claude Project 'CAMS 45' files.",
+  "fidelity": "Preserve Claude — then → the answer."
+}

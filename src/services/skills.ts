@@ -29,8 +29,9 @@ export async function updateSkill(manifest: SkillManifest) {
 export async function setSkillVisibility(
   skillId: string,
   visibility: SkillManifest['visibility'],
+  reviewed?: SkillRecord,
 ) {
-  return (await store()).setSkillVisibility(skillId, visibility)
+  return (await store()).setSkillVisibility(skillId, visibility, reviewed)
 }
 export async function deleteSkill(skillId: string) {
   return (await store()).deleteSkill(skillId)
