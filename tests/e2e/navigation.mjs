@@ -14,7 +14,7 @@ test('the not-found page links directly to the agent catalog', async (t) => {
   await page.goto(preview + '/missing-practice-route')
   await page.getByRole('link', { name: 'Browse agents' }).click()
   await page
-    .getByRole('heading', { name: 'Agents', level: 1, exact: true })
+    .getByRole('heading', { name: 'Explore agents', level: 1, exact: true })
     .waitFor()
   assert.equal(new URL(page.url()).pathname, '/agents')
 })
