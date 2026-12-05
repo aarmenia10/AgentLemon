@@ -79,6 +79,19 @@ export function isStale(
   return incoming.updated_at < current.updated_at
 }
 
+/** Run optimistic writes in order, so a rollback cannot undo another write. */
+export function createStackWriteQueue() {
+  let tail = Promise.resolve()
+  return <T>(write: () => Promise<T>): Promise<T> => {
+    const result = tail.then(write)
+    tail = result.then(
+      () => {},
+      () => {},
+    )
+    return result
+  }
+}
+
 /** Wait before listening again after an error: 5, 10, 20, 40, then 60 s. */
 export function retryDelay(attempt: number): number {
   return Math.min(60, 5 * 2 ** Math.max(0, attempt)) * 1000

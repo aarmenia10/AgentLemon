@@ -308,3 +308,29 @@ test('the pre-paint script paints /stacks dark only from the map cache', () => {
   // It never writes the saved mode.
   assert.doesNotMatch(html, /setItem/)
 })
+
+test('optimistic stack writes wait for a failed earlier write to roll back', async () => {
+  const { createStackWriteQueue } =
+    await import('../src/components/stacks/live')
+  const write = createStackWriteQueue()
+  const calls: string[] = []
+  let finish!: () => void
+  const hold = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+  const first = write(async () => {
+    calls.push('first preview')
+    await hold
+    calls.push('first rollback')
+    throw new Error('write rejected')
+  })
+  const second = write(async () => {
+    calls.push('second preview')
+  })
+  const rejected = assert.rejects(first, /write rejected/)
+  await Promise.resolve()
+  assert.deepEqual(calls, ['first preview'])
+  finish()
+  await Promise.all([rejected, second])
+  assert.deepEqual(calls, ['first preview', 'first rollback', 'second preview'])
+})
