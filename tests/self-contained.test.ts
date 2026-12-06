@@ -323,14 +323,8 @@ test('an account save records declared needs only in the original file and retur
   assert.equal(again.existing.version, item.version)
   assert.match(
     again.next_step,
-    /^Update your existing .* as a new version, or keep both\?$/,
+    /^Update your existing .* in place, or keep both\? Earlier text is not kept/,
   )
-  const blocked = await call('save_skill', {
-    skill: item,
-    as_new_version: true,
-  })
-  assert.equal(blocked.saved, false)
-  assert.match(blocked.next_step, /Private version history/)
   const list = await call('list_my_items', { kind: 'skill' })
   for (const key of [
     'id',
@@ -647,6 +641,9 @@ test('F8 and R5: the full and condensed guides explain personal saves and the ac
     'NOT-PACKAGED.md',
     'Copy every file exactly as written.',
     'save_anyway: true',
+    'as_new_version: true',
+    'earlier text is not kept',
+    'pinned_councils',
     'ready_for_other_ais',
     'needs_from_user',
   ])
@@ -856,6 +853,8 @@ test('R2: save tools tell the AI to check, fix, and retry without a separate con
     assert.match(description, /Copy files exactly/)
     assert.match(description, /NOT-PACKAGED.md/)
     assert.match(description, /update or keep both/)
+    assert.match(description, /as_new_version: true/)
+    assert.match(description, /Earlier text is not kept/)
     assert.deepEqual(inputSchema.properties.as_new_version, { type: 'boolean' })
     assert.deepEqual(inputSchema.properties.save_anyway, { type: 'boolean' })
     assert.ok(!inputSchema.required.includes('save_anyway'))
@@ -872,7 +871,7 @@ test('R2: save tools tell the AI to check, fix, and retry without a separate con
   const duplicate = await send('save_skill', { skill: corrected })
   assert.equal(duplicate.saved, false)
   assert.equal(duplicate.existing.id, corrected.id)
-  assert.match(duplicate.next_step, /as a new version, or keep both/)
+  assert.match(duplicate.next_step, /in place, or keep both/)
 })
 
 test('R3: save_council checks its own instructions and every supplied member before writing anything', async () => {

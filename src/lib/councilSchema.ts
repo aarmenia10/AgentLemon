@@ -521,3 +521,39 @@ export function parseCouncilRef(textRef: string): {
   }
   return { kind: 'council', id: idCheck.data, version: verCheck.data }
 }
+
+type CouncilWithMembers = {
+  id: string
+  name: string
+  members: CouncilMember[]
+}
+
+export type CouncilMemberUse<T extends CouncilWithMembers> = {
+  council: T
+  members: CouncilMember[]
+}
+
+export function pinsTarget(
+  ref: ItemRef,
+  target: ItemRef,
+  version?: string,
+): boolean {
+  return (
+    ref.kind === target.kind &&
+    ref.id === target.id &&
+    (version === undefined || ref.version === version)
+  )
+}
+
+export function findCouncilsPinningItem<T extends CouncilWithMembers>(
+  councils: readonly T[],
+  target: ItemRef,
+  version?: string,
+): CouncilMemberUse<T>[] {
+  return councils.flatMap((council) => {
+    const members = council.members.filter(({ ref }) =>
+      pinsTarget(ref, target, version),
+    )
+    return members.length ? [{ council, members }] : []
+  })
+}

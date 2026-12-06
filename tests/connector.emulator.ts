@@ -115,7 +115,7 @@ test('grant rules allow only the owner to get and write a bounded map with a non
   }
 })
 
-test('real Auth and Firestore REST enforce account isolation, private create-only saves and Settings revocation', async () => {
+test('real Auth and Firestore REST enforce account isolation, private saves, in-place updates and Settings revocation', async () => {
   assert.ok(process.env.FIREBASE_AUTH_EMULATOR_HOST)
   assert.ok(process.env.FIRESTORE_EMULATOR_HOST)
   const env = await rules()
@@ -401,18 +401,103 @@ test('real Auth and Firestore REST enforce account isolation, private create-onl
     assert.equal(chatCouncil.saved_from_chat, true)
     assert.equal(chatCouncil.origin_app, existing.origin_app)
 
-    // R1 (deferred by decision D4, documented in docs/COUNCILS.md 9.2): a
-    // private member keeps only its current version. After the owner edits
-    // it to a new version, the council's pin no longer resolves, and get_item
-    // says which version is current. Nothing warns at edit time yet.
     assert.match(savedCouncil.next_step, /can break this council/)
-    await assertSucceeds(
-      setDoc(doc(aliceDb, 'skills', privateSkill.id), {
-        ...skillRecord,
-        version: '1.1.0',
-        stats: { updated_at: new Date().toISOString() },
+    assert.match(
+      duplicate.next_step,
+      /in place, or keep both.*Earlier text is not kept/,
+    )
+    const replacement = {
+      ...manifest,
+      version: '1.1.0',
+      description: 'Replacement agent.',
+    }
+    for (const [id, message] of [
+      ['alice-public', /AgentLemon site.*Public versions go through review/],
+      ['alice-friends', /AgentLemon site.*Public versions go through review/],
+      ['bob-private', /This ID cannot be saved/],
+      ['never-saved', /This ID cannot be saved/],
+    ] as const) {
+      await assert.rejects(
+        toolBody(
+          await call(aliceTokens.access_token, 'save_agent', {
+            manifest: { ...replacement, id },
+            as_new_version: true,
+            save_anyway: true,
+          }),
+        ),
+        message,
+      )
+    }
+    const savedUpdate = await toolBody(
+      await call(aliceTokens.access_token, 'save_agent', {
+        manifest: replacement,
+        as_new_version: true,
+        save_anyway: true,
       }),
     )
+    assert.equal(savedUpdate.saved, true)
+    const updatedAgent = (
+      await getDoc(doc(aliceDb, 'agents/saved-agent'))
+    ).data()!
+    assert.equal(updatedAgent.description, replacement.description)
+    assert.equal(updatedAgent.version, replacement.version)
+    assert.equal(updatedAgent.origin_app, existing.origin_app)
+    assert.deepEqual(updatedAgent.author, existing.author)
+
+    await env.withSecurityRulesDisabled(async (admin) => {
+      const adminDb = admin.firestore()
+      await setDoc(
+        doc(adminDb, 'skills', privateSkill.id),
+        {
+          stats: { ...skillRecord.stats, thumbs_up: 3, thumbs_down: 2 },
+        },
+        { merge: true },
+      )
+      await setDoc(doc(adminDb, 'skill_edits', privateSkill.id), skillRecord)
+    })
+    const updated = await toolBody(
+      await call(aliceTokens.access_token, 'save_skill', {
+        skill: {
+          ...privateSkill,
+          version: '1.1.0',
+          files: privateSkill.files.slice(0, 2),
+        },
+        as_new_version: true,
+      }),
+    )
+    assert.equal(updated.saved, true)
+    assert.deepEqual(updated.pinned_councils, [
+      { id: council.id, name: council.name, version: council.version },
+    ])
+    const updatedSkill = (
+      await getDoc(doc(aliceDb, 'skills', privateSkill.id))
+    ).data()!
+    assert.equal(updatedSkill.stats.thumbs_up, 3)
+    assert.equal(updatedSkill.stats.thumbs_down, 2)
+    assert.equal(updatedSkill.files.length, 2)
+    assert.deepEqual(
+      (await getDoc(doc(aliceDb, 'councils', council.id))).data(),
+      chatCouncil,
+    )
+    await env.withSecurityRulesDisabled(async (admin) => {
+      const adminDb = admin.firestore()
+      assert.equal(
+        (await getDoc(doc(adminDb, 'skill_edits', privateSkill.id))).exists(),
+        false,
+      )
+      assert.equal(
+        (
+          await getDoc(
+            doc(
+              adminDb,
+              'skill_versions',
+              privateSkill.id + '@' + privateSkill.version,
+            ),
+          )
+        ).exists(),
+        false,
+      )
+    })
     await assert.rejects(
       toolBody(
         await call(aliceTokens.access_token, 'get_item', {
@@ -436,9 +521,33 @@ test('real Auth and Firestore REST enforce account isolation, private create-onl
       ).council.members[1].ref.version,
       privateSkill.version,
     )
-    await assertSucceeds(
-      setDoc(doc(aliceDb, 'skills', privateSkill.id), skillRecord),
+    const councilUpdated = await toolBody(
+      await call(aliceTokens.access_token, 'save_council', {
+        manifest: {
+          ...council,
+          version: '1.1.0',
+          instructions: 'Updated coordination.',
+          members: [
+            council.members[0],
+            {
+              ...council.members[1],
+              ref: { ...council.members[1].ref, version: '1.1.0' },
+            },
+          ],
+        },
+        as_new_version: true,
+        save_anyway: true,
+      }),
     )
+    assert.equal(councilUpdated.saved, true)
+    assert.deepEqual(councilUpdated.members_saved, [])
+    const nextCouncil = (
+      await getDoc(doc(aliceDb, 'councils', council.id))
+    ).data()!
+    assert.equal(nextCouncil.instructions, 'Updated coordination.')
+    assert.equal(nextCouncil.version, '1.1.0')
+    assert.equal(nextCouncil.origin_app, chatCouncil.origin_app)
+    assert.deepEqual(nextCouncil.author, chatCouncil.author)
     const newId = 'never-created'
     const overwrite = {
       ...council,

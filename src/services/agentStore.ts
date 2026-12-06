@@ -26,6 +26,7 @@ import type { ReviewStatus } from './agents'
 import { compareVersions } from '../lib/semver'
 import { requireShareable, reviewedVisibility } from '../lib/publishingPrivacy'
 import { markExportChange } from './firestore'
+import { buildAgentRecord, type RecordIdentity } from './itemRecords'
 
 export function createAgentStore(db: Firestore, uid: string) {
   if (!uid || uid.includes('/')) throw new Error('Invalid user id')
@@ -60,28 +61,18 @@ export function createAgentStore(db: Firestore, uid: string) {
   }
   function record(
     manifest: AgentManifest,
-    identity: { handle: string; display_name: string },
+    identity: RecordIdentity,
     previous?: AgentRecord,
   ): AgentRecord {
-    const next = validateAgentRecord({
-      ...manifest,
-      author: {
+    const next = validateAgentRecord(
+      buildAgentRecord(
+        manifest,
         uid,
-        name: identity.display_name,
-        handle: identity.handle,
-        verified: previous?.author.verified ?? false,
-      },
-      owner_uid: uid,
-      shared_with: [],
-      review_status: 'pending',
-      ...(previous?.saved_from_chat && { saved_from_chat: true }),
-      ...(previous?.origin_app && { origin_app: previous.origin_app }),
-      stats: {
-        stars: previous?.stats.stars ?? 0,
-        views: previous?.stats.views ?? 0,
-        updated_at: new Date().toISOString(),
-      },
-    })
+        identity,
+        new Date().toISOString(),
+        previous,
+      ),
+    )
     requireShareable(next)
     return next
   }

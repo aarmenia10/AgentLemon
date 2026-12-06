@@ -218,7 +218,7 @@ Council instructions are what a fresh AI follows to run the members together. A 
 
 ### 9.2 Private pins can break (deferred, decision D4)
 
-Private and friends agents and skills keep only their current version: immutable version snapshots are written only when a public item is approved. A private council pins exact versions, and `save_council` checks those pins only at save time. If the owner later edits a private member (giving it a new version) or deletes it, the council's pin no longer resolves. `get_item` then says the item is at a different version, or is not found. Nothing warns at edit or delete time yet. Private version history is a later task. Until then, the guide tells the exporting AI to remind the user of this, and the `save_council` response says it.
+Private and friends agents and skills keep only their current version: immutable version snapshots are written only when a public item is approved. A private council pins exact versions, and `save_council` checks those pins only at save time. If the owner later edits a private member (giving it a new version) or deletes it, the council's pin no longer resolves. `get_item` then says the item is at a different version, or is not found. When an account save updates a private agent or skill in place, the response lists councils that pin the previous version. The pins stay as they were. The `save_council` response also reminds the user that later edits can break a pin.
 
 ---
 
@@ -226,11 +226,11 @@ Private and friends agents and skills keep only their current version: immutable
 
 Three tools on the connector (`/account/mcp` and `/mcp` where applicable):
 
-| Tool                                                      | Scope         | Annotations                    | What it does                                                                                                                                          |
-| --------------------------------------------------------- | ------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `search_councils({ query?, tag?, limit? })`               | none          | read-only                      | Searches public approved councils on Hosting, or user's councils on account URL. Returns ranked candidates with member rosters                        |
-| `get_council({ council_id, version?, resolve_members? })` | none          | read-only                      | Loads a council manifest by slug or `council:<id>@<version>`. Returns notice, instructions, member roster, and optionally resolved member descriptors |
-| `save_council({ manifest })`                              | `items:write` | not read-only, not destructive | Saves a new council, always `visibility: 'private'`, `review_status: 'pending'`. Precondition `exists: false`. Saves missing members private first    |
+| Tool                                                      | Scope         | Annotations                | What it does                                                                                                                                                                                                                                       |
+| --------------------------------------------------------- | ------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search_councils({ query?, tag?, limit? })`               | none          | read-only                  | Searches public approved councils on Hosting, or user's councils on account URL. Returns ranked candidates with member rosters                                                                                                                     |
+| `get_council({ council_id, version?, resolve_members? })` | none          | read-only                  | Loads a council manifest by slug or `council:<id>@<version>`. Returns notice, instructions, member roster, and optionally resolved member descriptors                                                                                              |
+| `save_council({ manifest, as_new_version? })`             | `items:write` | write, can replace content | Saves a private council with its missing private members. With `as_new_version: true`, replaces an owned private council in place. Earlier text is not kept. Edit public and friends councils on the site, where public versions go through review |
 
 ### What `get_council` returns
 

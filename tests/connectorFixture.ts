@@ -293,7 +293,8 @@ export function accountFixture(verified = true) {
         const { writes } = JSON.parse(init!.body as string) as {
           writes: {
             currentDocument?: { exists?: boolean; updateTime?: string }
-            update: { name: string; fields: object }
+            update?: { name: string; fields: object }
+            delete?: string
             updateMask?: { fieldPaths: string[] }
             updateTransforms?: {
               fieldPath: string
@@ -302,8 +303,8 @@ export function accountFixture(verified = true) {
           }[]
         }
         for (const { currentDocument, update } of writes) {
+          if (!currentDocument || !update) continue
           const existing = documents.get(update.name)
-          if (!currentDocument) continue
           if (
             existing
               ? existing.updateTime !== currentDocument.updateTime
@@ -322,7 +323,8 @@ export function accountFixture(verified = true) {
             )
         }
         const results = writes.map(
-          ({ update, updateMask, updateTransforms }) => {
+          ({ update, delete: deletePath, updateMask, updateTransforms }) => {
+            if (!update) return { name: deletePath!, fields: undefined }
             const fields = (
               updateMask
                 ? applyMask(
@@ -352,6 +354,7 @@ export function accountFixture(verified = true) {
         )
         // The stacks rules the fake models: the size caps.
         for (const { name, fields } of results) {
+          if (!fields) continue
           const size = (field: string) => {
             const value = (
               fields as Record<
@@ -372,19 +375,16 @@ export function accountFixture(verified = true) {
               { status: 403 },
             )
         }
-        for (const { name, fields } of results)
-          documents.set(name, { fields, updateTime: String(++version) })
+        for (const { name, fields } of results) {
+          if (fields)
+            documents.set(name, { fields, updateTime: String(++version) })
+          else documents.delete(name)
+        }
         return Response.json({})
       }
       if (path.endsWith(':runQuery')) {
         calls.push('query')
         const { structuredQuery: query } = JSON.parse(init!.body as string)
-        assert.ok(
-          query.select.fields.some(
-            ({ fieldPath }: { fieldPath: string }) =>
-              fieldPath === 'review_status',
-          ),
-        )
         assert.equal(query.where.fieldFilter.value.stringValue, 'alice')
         // Owner's documents in the collection, in id order, after the cursor.
         const prefix = projectRoot + query.from[0].collectionId + '/'

@@ -67,7 +67,7 @@ That table is the local server (`npx agentlemon-registry`). On the remote connec
 | `account_status`, `list_my_items` | Account connector only. Check the signed-in account and list the user's own items |
 | `get_item` | Account connector only. Read any agent, skill, or council the user can access, including their own private and friends items |
 | `get_my_stack` | Account connector only. Which of the user's own items this AI covers, as a short brief (section 14) |
-| `save_agent`, `save_skill`, `save_council` | Account connector only. Save a new private item from the chat (section 13) |
+| `save_agent`, `save_skill`, `save_council` | Account connector only. Save a private item from the chat or update a private item you own in place (section 13) |
 
 **Public tools read only the public registry.** `search_registry`, `compare_agents`, `get_agent`, `switch_agent`, `search_skills`, `get_skill`, `get_skill_file`, `search_councils`, and `get_council` never see private or friends items. When the user asks for their own item, or a public tool says an ID is not in the public registry, use `get_item` on the account connector (the address that ends in `/account/mcp`). If you have no `get_item`, tell the user they need the account connector to read their own items. Do not tell them the item is private, missing, or broken unless `get_item` says so, and do not mistake "AgentLemon is unreachable" for "not public".
 
@@ -178,7 +178,7 @@ To load a private or friends-visible council in a connected chat, use `get_item`
 
 ## 13. Exporting a skill, agent, or council
 
-When the user asks to save or export, that request is confirmation. Call `list_my_items` first and follow its pages. Check the user’s items by name and description as well as ID. If you find the same item, ask whether to update the existing item as a new version or keep both. Use its existing ID for an update. Never add suffixes such as `-claude` or `-v2` to dodge an existing ID. Private version history is unavailable. Open the existing item from My items for edits, and use the site’s review flow to propose a new public version.
+When the user asks to save or export, that request is confirmation. Call `list_my_items` first and follow its pages. Check the user’s items by name and description as well as ID. If you find the same item, ask whether to update it in place or keep both, and tell the user that earlier text is not kept when they update. If they choose to update a private item they own, use its existing ID and pass `as_new_version: true` to the save tool on the account connector. Never add suffixes such as `-claude` or `-v2` to dodge an existing ID. If the response includes `pinned_councils` for an agent or skill, tell the user which councils pin the previous version. Their pins stay as they were, so a pin can fail to resolve after the member's version changes. Edit public and friends items from My items on the site, where public versions go through review.
 
 Copy every file exactly as written. Keep the wording, product names, punctuation, characters, and file names. Bundle every reference you can reach. The only additions are `NOT-PACKAGED.md` (or a Not packaged table in agent or council instructions) and, when publishing, a Setup section. For a reference available only as a .docx or PDF, supply a separate Markdown description of its layout and a short excerpt. Files the workflow creates are outputs.
 
