@@ -4,7 +4,9 @@ These apply to Claude Code, Codex, Copilot, Antigravity, Cursor and any other ag
 
 ## Where you may work
 
-1. **Never work in, clone into, or create a worktree inside a OneDrive folder** (or any other synced folder: Dropbox, iCloud Drive, Google Drive). Sync clients treat a branch switch, a worktree removal or `git clean` as hundreds of deleted files. On the owner's computer the only working copy is `C:\dev\AgentLemon`. Worktrees go outside every synced folder too, for example `C:\dev\AgentLemon-worktrees\<branch>`.
+1. **Every AgentLemon file on the owner's computer lives inside `C:\dev\AgentLemon`. Nothing goes anywhere else** (owner rule, 2026-12-06). That covers clones, worktrees, scratch scripts, logs, test output, downloaded tarballs and archives. Never put AgentLemon files in OneDrive or any other synced folder, the Desktop, Documents, Downloads, the home folder, or a tool's default project folder (`Documents\Codex`, `Documents\ChatGPT`, `.codex\worktrees`, `.gemini\antigravity\scratch`, `copilot-worktrees`). Sync clients treat a branch switch, a worktree removal or `git clean` as hundreds of deleted files.
+   - Do not create worktrees on the owner's computer. Work on one branch at a time in `C:\dev\AgentLemon` (in Codex, choose Local, not Worktree). Run parallel work as cloud sessions (Copilot coding agent on GitHub, Codex cloud, Claude Code on the web), which leave nothing on the computer.
+   - Scratch files and logs go in the git-ignored `logs\` folder inside `C:\dev\AgentLemon`. Delete scratch scripts before the session ends.
 2. **GitHub (`aarmenia10/AgentLemon`) is the source of truth.** Commit and push before any branch switch, worktree removal, `git clean`, `git reset`, `git stash drop`, or folder move.
 
 ## Before deleting or moving files
