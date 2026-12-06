@@ -580,6 +580,7 @@ What is being built right now. One row per claim. Add yours before you start and
 
 | Task | Who | AI | Branch | Files or areas it touches | Claimed |
 | --- | --- | --- | --- | --- | --- |
+| SL-06 upload-direction false positive | Aidan | Copilot | `task/sl06-upload-direction` | `src/lib/safetyLinter.ts`, SL-06 tests and spec, README decision log | 2026-12-06 |
 
 ### 8.2 Ideas inbox
 
