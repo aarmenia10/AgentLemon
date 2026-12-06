@@ -1,6 +1,6 @@
 {
   "name": "agentlemon-registry",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "description": "Local MCP registry: discover and load AgentLemon prompt blueprints",
   "type": "module",
   "license": "MIT",

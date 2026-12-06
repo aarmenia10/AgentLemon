@@ -10,6 +10,7 @@ import { hostedCouncilReader } from '../../mcp-server/src/councils'
  * See README section 7.6 for the rules this file must keep.
  */
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
+import { parsePublicCouncilIndex } from '../../../src/lib/councilSchema'
 import { parsePublicCatalog } from '../../../src/lib/manifestSchema'
 import type { AgentManifest } from '../../../src/types/agent'
 import {
@@ -298,6 +299,12 @@ export function createConnector(options: ConnectorOptions = {}) {
                     ? resolve(version ? `${id}@${version}` : id)
                     : Promise.resolve(null),
                 publicSkill,
+                publicCouncils: async () => {
+                  const url = new URL('councils.json', CATALOG_URL).href
+                  return parsePublicCouncilIndex(
+                    await readPublicResponse(await fetchCatalog(url), url),
+                  ).councils
+                },
                 publicOrigins: loadOrigins,
               })
             }

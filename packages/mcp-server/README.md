@@ -1,9 +1,9 @@
 # agentlemon-registry
 
-Version 0.3.8. Node 22+ local stdio MCP server. No inference service, API key, or Firestore reads.
+Version 0.3.9. Node 22+ local stdio MCP server. No inference service, API key, or Firestore reads.
 
 ```sh
-npx -y https://agentlemon.web.app/mcp/agentlemon-registry-0.3.8.tgz --agent postgres-index-tuner@1.0.0
+npx -y https://agentlemon.web.app/mcp/agentlemon-registry-0.3.9.tgz --agent postgres-index-tuner@1.0.0
 ```
 
 The server is distributed as a tarball on the AgentLemon site, not through the npm
@@ -16,7 +16,7 @@ fetches `https://agentlemon.web.app/catalog.json` with a 10-second timeout and
 falls back to its bundled snapshot on network, HTTP, parsing, or validation failure.
 The 0.2.x and 0.3.x servers validates schema version 2 manifests: author is `{ uid, name, handle, verified }`, with `visibility` and `schema_version: 2`. The catalog contains only public, approved agents and no Firestore storage metadata. Search and comparison results keep author as `{ name, verified_author }`. "Verified author" means identity confirmed, not safety reviewed.
 
-This server reads only the public registry. Your own private and friends agents, skills, and councils need the AgentLemon account connector (`https://agentlemon-connector.lesslimit.workers.dev/account/mcp`) and its `get_item` tool; when an ID is not public, the error says so and gives that address.
+This server reads only the public registry. Your own private and friends agents, skills, and councils need the AgentLemon account connector (`https://agentlemon-connector.lesslimit.workers.dev/account/mcp`) and its `get_item` tool for reads. The account connector also saves private items and updates an owned private item in place when called with `as_new_version: true`. Earlier text is not kept. Use the site to edit public or friends items. For public tools, when an ID is not public, the error says so and gives that address.
 
 The default never reads a catalog from the working directory. An explicit source
 fails closed on any error, even when it names the default URL. An unavailable pinned
@@ -25,7 +25,7 @@ version always fails closed; it never silently substitutes another version. When
 For OpenAI Codex, install the pinned agent using the documented stdio command:
 
 ```sh
-codex mcp add agentlemon-postgres-index-tuner -- npx -y https://agentlemon.web.app/mcp/agentlemon-registry-0.3.8.tgz --agent postgres-index-tuner@1.0.0
+codex mcp add agentlemon-postgres-index-tuner -- npx -y https://agentlemon.web.app/mcp/agentlemon-registry-0.3.9.tgz --agent postgres-index-tuner@1.0.0
 ```
 
 See [OpenAI's MCP configuration documentation](https://learn.chatgpt.com/docs/extend/mcp?surface=cli).

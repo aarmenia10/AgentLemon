@@ -23,7 +23,13 @@ import {
   type Transaction,
 } from 'firebase/firestore'
 import { agentIdSchema, storedAgentRecordSchema } from '../lib/manifestSchema'
-import { validateCouncilRecord } from '../lib/councilSchema'
+import {
+  findCouncilsPinningItem,
+  pinsTarget,
+  validateCouncilRecord,
+  type CouncilMemberUse,
+} from '../lib/councilSchema'
+import { buildCouncilEdit } from './itemRecords'
 import { compareVersions } from '../lib/semver'
 import { nextPatch } from '../lib/studioManifest'
 import { formatItemRef, skillRecordSchema } from '../lib/skillSchema'
@@ -32,7 +38,6 @@ import type {
   CouncilIndexEntry,
   CouncilManifest,
   CouncilRecord,
-  CouncilMember,
 } from '../types/council'
 import type { ItemRef } from '../types/skill'
 import { lintCouncil } from './councilSafety'
@@ -42,37 +47,10 @@ const editSource = 'council_edits'
 type ReviewStatus = CouncilRecord['review_status']
 type Source = typeof liveSource | typeof editSource
 type CouncilInput = Omit<CouncilManifest, 'author' | 'stats'>
-type CouncilWithMembers = {
-  id: string
-  name: string
-  members: CouncilMember[]
-}
-
-export type CouncilMemberUse<T extends CouncilWithMembers> = {
-  council: T
-  members: CouncilMember[]
-}
-
-function pinsTarget(ref: ItemRef, target: ItemRef, version?: string): boolean {
-  return (
-    ref.kind === target.kind &&
-    ref.id === target.id &&
-    (version === undefined || ref.version === version)
-  )
-}
-
-export function findCouncilsPinningItem<T extends CouncilWithMembers>(
-  councils: readonly T[],
-  target: ItemRef,
-  version?: string,
-): CouncilMemberUse<T>[] {
-  return councils.flatMap((council) => {
-    const members = council.members.filter(({ ref }) =>
-      pinsTarget(ref, target, version),
-    )
-    return members.length ? [{ council, members }] : []
-  })
-}
+export {
+  findCouncilsPinningItem,
+  type CouncilMemberUse,
+} from '../lib/councilSchema'
 
 export function buildCouncilReplacementInput(
   council: CouncilRecord,
@@ -281,19 +259,17 @@ export function createCouncilStore(db: Firestore, uid: string) {
     const content = typeof input !== 'string'
     const visibility = content ? input.visibility : input
     const pending = checked(
-      {
-        ...current,
-        ...(content
-          ? input
-          : reviewedVisibility(current, visibility, reviewed)),
-        id,
-        owner_uid: uid,
-        author: current.author,
-        review_status: 'pending',
-        stats: content
-          ? { updated_at: new Date().toISOString() }
-          : current.stats,
-      },
+      content
+        ? buildCouncilEdit(input, current, new Date().toISOString())
+        : {
+            ...current,
+            ...reviewedVisibility(current, visibility, reviewed),
+            id,
+            owner_uid: uid,
+            author: current.author,
+            review_status: 'pending',
+            stats: current.stats,
+          },
       id,
     )
     const publicLive = isApproved(current)

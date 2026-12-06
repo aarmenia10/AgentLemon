@@ -694,3 +694,137 @@ test("ChatGPT's pinned client and callback are allowed when chatgpt.com cannot b
   assert.equal(crossed.status, 400)
   assert.equal(crossed.headers.get('Location'), null)
 })
+
+test('confirmed private saves replace skills and agents, preserve metadata, and report exact council pins', async () => {
+  const client = accountFixture()
+  const { access_token } = await client.connect()
+  const call = (name: string, args: object) =>
+    client.send(rpc(name, args), '/account/mcp', access_token).then(toolBody)
+  const manifest = { ...SEED_AGENTS[0], id: 'update-agent' }
+  const original = skill()
+  await call('save_agent', { manifest, save_anyway: true })
+  await call('save_skill', { skill: original, save_anyway: true })
+  const council = {
+    id: 'pinned-council',
+    version: '1.0.0',
+    council_schema_version: 1,
+    name: 'Pinned council',
+    description: 'Check the result.',
+    tags: ['testing'],
+    instructions: 'Check the result and pass it to the next member.',
+    members: [
+      {
+        ref: { kind: 'agent', id: manifest.id, version: manifest.version },
+        role: 'Check',
+        order: 1,
+      },
+      {
+        ref: { kind: 'skill', id: original.id, version: original.version },
+        role: 'Review',
+        order: 2,
+      },
+    ],
+  }
+  await call('save_council', { manifest: council, save_anyway: true })
+  const councilPath = client.projectRoot + 'councils/' + council.id
+  const savedCouncil = structuredClone(client.documents.get(councilPath))
+  const pins = [
+    { id: council.id, name: council.name, version: council.version },
+  ]
+  const version = '2.0.0'
+  const agentResult = await call('save_agent', {
+    manifest: { ...manifest, version, description: 'Replacement agent.' },
+    as_new_version: true,
+    save_anyway: true,
+  })
+  assert.equal(agentResult.saved, true)
+  assert.equal(agentResult.version, version)
+  assert.deepEqual(agentResult.pinned_councils, pins)
+  const agent = await call('get_item', {
+    kind: 'agent',
+    id: manifest.id,
+    version,
+  })
+  assert.equal(agent.agent.description, 'Replacement agent.')
+  const nextSkill = { ...original, version, files: original.files.slice(0, 1) }
+  const needsFixes = await call('save_skill', {
+    skill: nextSkill,
+    as_new_version: true,
+  })
+  assert.equal(needsFixes.saved, false)
+  const skillResult = await call('save_skill', {
+    skill: nextSkill,
+    as_new_version: true,
+    save_anyway: true,
+  })
+  assert.equal(skillResult.saved, true)
+  assert.match(skillResult.next_step, /Earlier text is not kept/)
+  assert.deepEqual(skillResult.pinned_councils, pins)
+  const loaded = await call('get_item', {
+    kind: 'skill',
+    id: original.id,
+    version,
+  })
+  assert.deepEqual(loaded.skill.files, nextSkill.files)
+  assert.deepEqual(client.documents.get(councilPath), savedCouncil)
+  assert.equal(
+    [...client.documents.keys()].some((path) => path.includes('_versions/')),
+    false,
+  )
+  const councilResult = await call('save_council', {
+    manifest: {
+      ...council,
+      version,
+      instructions: 'Updated coordination.',
+      members: council.members.map((member) => ({
+        ...member,
+        ref: { ...member.ref, version },
+      })),
+    },
+    as_new_version: true,
+    save_anyway: true,
+  })
+  assert.equal(councilResult.saved, true)
+  assert.deepEqual(councilResult.members_saved, [])
+  const updated = await call('get_item', {
+    kind: 'council',
+    id: council.id,
+    version,
+  })
+  assert.equal(updated.council.instructions, 'Updated coordination.')
+})
+
+for (const visibility of ['public', 'friends', 'private'] as const) {
+  test(`save_skill with as_new_version refuses an item that is ${visibility === 'private' ? 'owned by someone else' : visibility}`, async () => {
+    const client = accountFixture()
+    const { access_token } = await client.connect()
+    const original = skill()
+    const call = (args: object) =>
+      client
+        .send(rpc('save_skill', args), '/account/mcp', access_token)
+        .then(toolBody)
+    assert.equal((await call({ skill: original })).saved, true)
+    const path = client.projectRoot + 'skills/' + original.id
+    const stored = client.documents.get(path)!
+    const fields = {
+      ...stored.fields,
+      visibility: { stringValue: visibility },
+      owner_uid: { stringValue: visibility === 'private' ? 'bob' : 'alice' },
+    }
+    client.documents.set(path, { ...stored, fields })
+    const before = structuredClone(client.documents.get(path))
+    if (visibility !== 'private') {
+      const collision = await call({ skill: original })
+      assert.equal(collision.saved, false)
+      assert.equal(collision.existing.id, original.id)
+      assert.match(collision.next_step, /on the AgentLemon site, or keep both/)
+    }
+    await assert.rejects(
+      call({ skill: { ...original, version: '2.0.0' }, as_new_version: true }),
+      visibility === 'private'
+        ? /This ID cannot be saved/
+        : /AgentLemon site.*Public versions go through review/,
+    )
+    assert.deepEqual(client.documents.get(path), before)
+  })
+}

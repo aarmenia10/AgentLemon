@@ -1,5 +1,6 @@
 import {
   councilManifestSchema,
+  findCouncilsPinningItem,
   formatCouncilRef as formatCouncilItem,
   validateCouncilRecord,
 } from '../../../src/lib/councilSchema'
@@ -19,8 +20,17 @@ import {
 } from '../../../src/lib/skillSchema'
 import { lintManifest, lintSkill } from '../../../src/lib/safetyLinter'
 import { READ, SITE_ORIGIN, WRITE } from '../../../src/services/connectorConfig'
-import type { AgentManifest } from '../../../src/types/agent'
-import type { SkillManifest } from '../../../src/types/skill'
+import type { AgentManifest, AgentRecord } from '../../../src/types/agent'
+import type {
+  CouncilIndexEntry,
+  CouncilRecord,
+} from '../../../src/types/council'
+import type { SkillManifest, SkillRecord } from '../../../src/types/skill'
+import {
+  buildAgentRecord,
+  buildCouncilEdit,
+  buildSkillRecord,
+} from '../../../src/services/itemRecords'
 import {
   BLUEPRINT_NOTICE,
   jsonResult,
@@ -133,7 +143,7 @@ function tool(
     annotations: {
       title,
       readOnlyHint: !writes,
-      destructiveHint: false,
+      destructiveHint: writes,
       openWorldHint: false,
       idempotentHint: !writes,
     },
@@ -143,7 +153,7 @@ function tool(
 }
 
 const saveDescription =
-  'The user’s save request is confirmation. First call list_my_items and compare names and descriptions as well as IDs. Ask whether to update or keep both when an item already exists. Copy files exactly and declare anything you cannot reach in NOT-PACKAGED.md or the Not packaged instructions section. Save privately and tell the user how to supply declared needs later. The site handles edits and publishing.'
+  'The user’s save request is confirmation. First call list_my_items and compare names and descriptions as well as IDs. Ask whether to update or keep both when an item already exists. Use as_new_version: true with the same ID to update a private item you own in place. Earlier text is not kept. Tell the user about any pinned_councils returned for an agent or skill. Edit public or friends items on the site, where public versions go through review. Copy files exactly and declare anything you cannot reach in NOT-PACKAGED.md or the Not packaged instructions section. Save privately and tell the user how to supply declared needs later.'
 export const accountTools = [
   tool(
     'account_status',
@@ -209,6 +219,7 @@ interface Context {
   now: () => number
   publicAgent: (id: string, version?: string) => Promise<AgentManifest | null>
   publicSkill: (id: string, version?: string) => Promise<SkillManifest | null>
+  publicCouncils: () => Promise<CouncilIndexEntry[]>
   grant?: Grant
   publicOrigins?:
     Record<string, OriginApp> | (() => Promise<Record<string, OriginApp>>)
@@ -468,6 +479,8 @@ export function prepareChatSave(
     const manifest = manifestSchema.parse(normalized)
     return {
       record: { ...manifest, ...metadata, shared_with: [] },
+      manifest,
+      asNewVersion: args.as_new_version,
       findings: skipLint ? null : lintManifest(manifest).findings,
       saveAnyway: args.save_anyway,
       // Unlike the linter, always run, whatever the size (R4).
@@ -483,6 +496,8 @@ export function prepareChatSave(
     )
   return {
     record: { ...validated.value, ...metadata },
+    manifest: validated.value,
+    asNewVersion: args.as_new_version,
     findings: skipLint ? null : lintSkill(validated.value).findings,
     saveAnyway: args.save_anyway,
     ...assessReadiness(validated.value, 'skill'),
@@ -523,26 +538,30 @@ function savedStatus(
   }
 }
 
-async function existingItem(
+async function ownedItem(
   { db, access }: Context,
   path: string,
-  asNewVersion?: boolean,
+  forUpdate = false,
 ) {
   const doc = await db
     .getFields(path, [
       'owner_uid',
       'id',
       'version',
+      'visibility',
       'origin_app',
-      'stats.updated_at',
+      forUpdate ? 'stats' : 'stats.updated_at',
       'name',
+      ...(forUpdate ? ['author', 'saved_from_chat'] : []),
     ])
     .catch((error: unknown) => {
       if (error instanceof FirestoreError && error.status === 403) return null
       throw error
     })
-  const fields = doc?.fields
-  if (!fields || fields.owner_uid !== access.uid) return null
+  return doc?.fields.owner_uid === access.uid ? doc : null
+}
+
+function collision(fields: Record<string, unknown>) {
   return jsonResult({
     saved: false,
     existing: {
@@ -554,16 +573,72 @@ async function existingItem(
         null,
       name: fields.name,
     },
-    next_step: asNewVersion
-      ? 'Open this item in My items to edit it. Private version history is unavailable, and public edits require review on the site.'
-      : 'Update your existing ' +
-        fields.name +
-        ' as a new version, or keep both?',
+    next_step:
+      fields.visibility === 'private'
+        ? `Update your existing ${fields.name} in place, or keep both? Earlier text is not kept when you update.`
+        : `Update your existing ${fields.name} on the AgentLemon site, or keep both? Public versions go through review there.`,
   })
 }
 
 const unavailableSave = () =>
   new Error('This ID cannot be saved. Check your own IDs with list_my_items.')
+
+function requirePrivateUpdate(current: Awaited<ReturnType<typeof ownedItem>>) {
+  if (!current?.updateTime) throw unavailableSave()
+  if (current.fields.visibility !== 'private')
+    throw new Error(
+      'Edit this public or friends item from My items on the AgentLemon site. Public versions go through review there.',
+    )
+  return current
+}
+
+async function councilsPinning(context: Context, target: ItemRef) {
+  const { db, access } = context
+  const publicLookup = context.publicCouncils().catch(() => null)
+  const pinned = []
+  let after: string | undefined
+  for (;;) {
+    const limit = 20
+    const rows = (await db.list(
+      'councils',
+      access.uid,
+      ['id', 'name', 'version', 'members'],
+      limit,
+      undefined,
+      after,
+    )) as Pick<CouncilRecord, 'id' | 'name' | 'version' | 'members'>[]
+    for (const {
+      council: { id, name, version },
+    } of findCouncilsPinningItem(rows, target, target.version)) {
+      pinned.push({ id, name, version })
+    }
+    if (rows.length < limit) break
+    after = rows.at(-1)!.id
+  }
+  const publicCouncils = await publicLookup
+  if (publicCouncils) {
+    for (const {
+      council: { id, name, version },
+    } of findCouncilsPinningItem(
+      publicCouncils.filter(({ author }) => author.uid !== access.uid),
+      target,
+      target.version,
+    )) {
+      pinned.push({ id, name, version })
+    }
+  }
+  return {
+    pinned_councils: pinned,
+    ...(!publicCouncils && {
+      pinned_councils_note: 'The public council catalog could not be checked.',
+    }),
+  }
+}
+
+const changedDuringSave = () =>
+  new Error(
+    'This item changed while you were saving it. Reload it from My items before retrying.',
+  )
 
 async function saveItem(
   kind: 'agent' | 'skill',
@@ -581,40 +656,87 @@ async function saveItem(
       `Choose your username at ${SITE_ORIGIN}/settings before saving items.`,
     )
   const originApp = clientOriginApp(context.grant?.app)
-  const { record, findings, warnings, saveAnyway, ...readiness } =
-    prepareChatSave(kind, input, access.uid, person, context.now(), originApp)
+  const {
+    record,
+    manifest,
+    asNewVersion,
+    findings,
+    warnings,
+    saveAnyway,
+    ...readiness
+  } = prepareChatSave(kind, input, access.uid, person, context.now(), originApp)
   const path = itemCollection(kind) + '/' + record.id
-  const { as_new_version: asNewVersion } = z
-    .object({ as_new_version })
-    .parse(input)
-  if (asNewVersion || (warnings.length && saveAnyway !== true)) {
-    const duplicate = await existingItem(context, path, asNewVersion)
-    if (duplicate) return duplicate
-    if (asNewVersion) throw unavailableSave()
-    return needsRevision(warnings, readiness)
-  }
-  try {
-    await db.put(path, record)
-  } catch (error) {
-    if (error instanceof FirestoreError && error.conflict) {
-      const duplicate = await existingItem(context, path)
-      if (duplicate) return duplicate
-      throw unavailableSave()
+  const needsFixes = warnings.length > 0 && saveAnyway !== true
+  let pins: Awaited<ReturnType<typeof councilsPinning>> | undefined
+  if (asNewVersion) {
+    const current = requirePrivateUpdate(await ownedItem(context, path, true))
+    if (needsFixes) return needsRevision(warnings, readiness)
+    const { updated_at } = manifest.stats
+    let next
+    if ('schema_version' in manifest) {
+      next = buildAgentRecord(
+        manifest,
+        access.uid,
+        person,
+        updated_at,
+        current.fields as unknown as AgentRecord,
+      )
+    } else {
+      delete manifest.origin_app
+      next = buildSkillRecord(
+        manifest,
+        access.uid,
+        person,
+        updated_at,
+        current.fields as unknown as SkillRecord,
+      )
     }
-    throw error
-  }
-  const placed = await placeSavedItems(context, [
-    {
+    pins = await councilsPinning(context, {
       kind,
       id: record.id,
-      tags: record.tags,
-      text: () => extractItemText(record),
-    },
-  ])
+      version: String(current.fields.version),
+    })
+    try {
+      await db.writeItems(
+        [{ path, fields: next, updateTime: current.updateTime }],
+        kind + '_edits/' + record.id,
+      )
+    } catch (error) {
+      if (error instanceof FirestoreError && error.conflict)
+        throw changedDuringSave()
+      throw error
+    }
+  } else if (needsFixes) {
+    const duplicate = await ownedItem(context, path)
+    if (duplicate) return collision(duplicate.fields)
+    return needsRevision(warnings, readiness)
+  } else {
+    try {
+      await db.put(path, record)
+    } catch (error) {
+      if (error instanceof FirestoreError && error.conflict) {
+        const duplicate = await ownedItem(context, path)
+        if (duplicate) return collision(duplicate.fields)
+        throw unavailableSave()
+      }
+      throw error
+    }
+  }
+  const placed = asNewVersion
+    ? undefined
+    : await placeSavedItems(context, [
+        {
+          kind,
+          id: record.id,
+          tags: record.tags,
+          text: () => extractItemText(record),
+        },
+      ])
   return jsonResult({
     id: record.id,
     kind,
     visibility: record.visibility,
+    ...(asNewVersion && { version: record.version, ...pins }),
     ...(placed && { stack_note: placed.note }),
     review: 'Not needed: private items are visible only to you.',
     url: `${SITE_ORIGIN}/me`,
@@ -625,7 +747,11 @@ async function saveItem(
     ...savedStatus(
       warnings,
       readiness,
-      'To make this item public, open My items and submit it for review.',
+      (asNewVersion ? 'Updated in place. Earlier text is not kept. ' : '') +
+        (pins?.pinned_councils.length
+          ? 'Tell the user which councils pin the previous version. '
+          : '') +
+        'To make this item public, open My items and submit it for review.',
     ),
   })
 }
@@ -654,21 +780,33 @@ async function saveCouncil(input: unknown, context: Context) {
   } = saveCouncilArgs.parse(input)
   const time = context.now()
   const origin = clientOriginApp(context.grant?.app)
-  const result = validateCouncilRecord({
-    ...manifest,
-    visibility: 'private',
-    owner_uid: access.uid,
-    author: {
-      uid: access.uid,
-      name: person.display_name,
-      handle: person.handle,
-      verified: false,
-    },
-    review_status: 'pending',
-    saved_from_chat: true,
-    origin_app: origin,
-    stats: { updated_at: new Date(time).toISOString() },
-  })
+  const path = 'councils/' + manifest.id
+  const existing = await ownedItem(context, path, asNewVersion)
+  const current = asNewVersion ? requirePrivateUpdate(existing) : null
+  const updatedAt = new Date(time).toISOString()
+  const result = validateCouncilRecord(
+    current
+      ? buildCouncilEdit(
+          { ...manifest, visibility: 'private' },
+          current.fields as unknown as CouncilRecord,
+          updatedAt,
+        )
+      : {
+          ...manifest,
+          visibility: 'private',
+          owner_uid: access.uid,
+          author: {
+            uid: access.uid,
+            name: person.display_name,
+            handle: person.handle,
+            verified: false,
+          },
+          review_status: 'pending',
+          saved_from_chat: true,
+          origin_app: origin,
+          stats: { updated_at: updatedAt },
+        },
+  )
   if (!result.ok)
     throw new Error(
       result.issues
@@ -676,10 +814,7 @@ async function saveCouncil(input: unknown, context: Context) {
         .join(', '),
     )
   const council = result.value
-  const path = 'councils/' + council.id
-  const duplicate = await existingItem(context, path, asNewVersion)
-  if (duplicate) return duplicate
-  if (asNewVersion) throw unavailableSave()
+  if (!current && existing) return collision(existing.fields)
   const pins = new Set(council.members.map(({ ref }) => formatItemRef(ref)))
   const supplied = new Map<string, (typeof member_items)[number]>()
   for (const { kind, ...input } of member_items) {
@@ -793,40 +928,49 @@ async function saveCouncil(input: unknown, context: Context) {
     )
   }
   try {
-    await db.createItems([
-      ...writes,
-      { path: 'councils/' + council.id, fields: council },
-    ])
+    await db.writeItems(
+      [...writes, { path, fields: council, updateTime: current?.updateTime }],
+      current ? 'council_edits/' + council.id : undefined,
+    )
   } catch (error) {
     if (error instanceof FirestoreError && error.conflict) {
-      const raced = await existingItem(context, path)
-      if (raced) return raced
+      if (current) throw changedDuringSave()
+      const raced = await ownedItem(context, path)
+      if (raced) return collision(raced.fields)
       throw unavailableSave()
     }
     throw error
   }
-  const placed = await placeSavedItems(context, [
-    ...writes.map(({ path, fields }) => {
-      const record = fields as { id: string; tags?: string[] }
-      return {
-        kind: path.startsWith('agents/')
-          ? ('agent' as const)
-          : ('skill' as const),
-        id: record.id,
-        tags: record.tags,
-        text: () => extractItemText(record),
-      }
-    }),
-    {
-      kind: 'council',
-      id: council.id,
-      tags: council.tags,
-      text: council.instructions,
-    },
-  ])
+  const placed =
+    current && writes.length === 0
+      ? undefined
+      : await placeSavedItems(context, [
+          ...writes.map(({ path, fields }) => {
+            const record = fields as { id: string; tags?: string[] }
+            return {
+              kind: path.startsWith('agents/')
+                ? ('agent' as const)
+                : ('skill' as const),
+              id: record.id,
+              tags: record.tags,
+              text: () => extractItemText(record),
+            }
+          }),
+          ...(current
+            ? []
+            : [
+                {
+                  kind: 'council' as const,
+                  id: council.id,
+                  tags: council.tags,
+                  text: council.instructions,
+                },
+              ]),
+        ])
   return jsonResult({
     id: council.id,
     kind: 'council',
+    ...(current && { version: council.version }),
     ...(placed && { stack_note: placed.note }),
     visibility: 'private',
     url: SITE_ORIGIN + '/me',
@@ -838,7 +982,8 @@ async function saveCouncil(input: unknown, context: Context) {
     ...savedStatus(
       warnings,
       readiness,
-      'Editing or deleting a private member later can break this council, because private items keep only their current version. To share the council, open My items and choose its visibility.',
+      (current ? 'Updated in place. Earlier text is not kept. ' : '') +
+        'Editing or deleting a private member later can break this council, because private items keep only their current version. To share the council, open My items and choose its visibility.',
     ),
   })
 }

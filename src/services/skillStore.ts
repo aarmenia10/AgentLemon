@@ -26,6 +26,7 @@ import type { Page } from './profiles'
 import { compareVersions } from '../lib/semver'
 import { requireShareable, reviewedVisibility } from '../lib/publishingPrivacy'
 import { markExportChange } from './firestore'
+import { buildSkillRecord, type RecordIdentity } from './itemRecords'
 
 type ReviewStatus = SkillRecord['review_status']
 
@@ -117,34 +118,18 @@ export function createSkillStore(db: Firestore, uid: string): SkillStore {
   }
   function record(
     manifest: SkillManifest,
-    identity: { handle: string; display_name: string },
+    identity: RecordIdentity,
     previous?: SkillRecord,
   ): SkillRecord {
     return checkSharing(
       checked(
-        {
-          ...manifest,
-          author: {
-            uid,
-            name: identity.display_name,
-            handle: identity.handle,
-            verified: previous?.author.verified ?? false,
-          },
-          owner_uid: uid,
-          review_status: 'pending',
-          ...(previous?.saved_from_chat && { saved_from_chat: true }),
-          ...(previous?.origin_app && { origin_app: previous.origin_app }),
-          // Vote counts belong to the live skill; an edit carries them over.
-          stats: {
-            updated_at: new Date().toISOString(),
-            ...(previous?.stats.thumbs_up !== undefined && {
-              thumbs_up: previous.stats.thumbs_up,
-            }),
-            ...(previous?.stats.thumbs_down !== undefined && {
-              thumbs_down: previous.stats.thumbs_down,
-            }),
-          },
-        },
+        buildSkillRecord(
+          manifest,
+          uid,
+          identity,
+          new Date().toISOString(),
+          previous,
+        ),
         manifest.id,
       ),
     )

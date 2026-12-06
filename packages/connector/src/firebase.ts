@@ -203,12 +203,18 @@ export function firestore(fetcher: Fetch, idToken: string, project = PROJECT) {
         })),
       })
     },
-    async createItems(items: readonly { path: string; fields: object }[]) {
+    async writeItems(
+      items: readonly { path: string; fields: object; updateTime?: string }[],
+      deletePath?: string,
+    ) {
       await call(':commit', {
-        writes: items.map(({ path, fields }) => ({
-          update: { name: root + '/' + path, fields: encodeFields(fields) },
-          currentDocument: { exists: false },
-        })),
+        writes: [
+          ...items.map(({ path, fields, updateTime }) => ({
+            update: { name: root + '/' + path, fields: encodeFields(fields) },
+            currentDocument: updateTime ? { updateTime } : { exists: false },
+          })),
+          ...(deletePath ? [{ delete: root + '/' + deletePath }] : []),
+        ],
       })
     },
     async list(
