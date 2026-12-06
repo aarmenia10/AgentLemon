@@ -188,7 +188,7 @@ export function PhoneStacks({
       <div
         role="tablist"
         aria-label="Stacks"
-        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2"
+        className="-mx-4 flex flex-wrap gap-2 px-4 pb-2"
       >
         {pills.map((pill) => (
           <button
@@ -219,7 +219,7 @@ export function PhoneStacks({
               document.getElementById(`phone-tab-${pills[next].id}`)?.focus()
             }}
             className={cn(
-              'inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold',
+              'inline-flex h-auto min-h-11 max-w-full min-w-0 items-center gap-2 rounded-full px-4 py-2 text-left text-sm font-semibold',
               active === pill.id ? 'bg-fg text-page' : 'bg-surface text-fg',
               !pill.stack && 'border-2 border-dashed border-line',
             )}
@@ -231,8 +231,10 @@ export function PhoneStacks({
                 className="size-5 text-[9px]"
               />
             )}
-            {pill.label}
-            <span className="tabular-nums opacity-70">{pill.count}</span>
+            <span className="min-w-0 break-words">{pill.label}</span>
+            <span className="shrink-0 tabular-nums opacity-70">
+              {pill.count}
+            </span>
           </button>
         ))}
       </div>

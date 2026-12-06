@@ -580,7 +580,6 @@ What is being built right now. One row per claim. Add yours before you start and
 
 | Task | Who | AI | Branch | Files or areas it touches | Claimed |
 | --- | --- | --- | --- | --- | --- |
-| Skill text editing and phone stack tabs | Aidan | Copilot | `task/skill-edit-stack-tabs` | `src/components/skills/SkillUpload.tsx`, skill draft tests, `src/components/stacks/` | 2026-12-06 |
 
 ### 8.2 Ideas inbox
 
