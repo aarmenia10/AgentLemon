@@ -157,6 +157,18 @@ const skillMetadata: Record<string, { version: string; tags: string[] }> = {
     version: '1.0.0',
     tags: ['finance', 'loans', 'financial-modeling'],
   },
+  'bond-pricing-duration-convexity': {
+    version: '1.0.0',
+    tags: ['finance', 'fixed-income', 'valuation'],
+  },
+  'black-scholes-option-pricing': {
+    version: '1.0.0',
+    tags: ['finance', 'options', 'education'],
+  },
+  'binomial-option-pricing': {
+    version: '1.0.0',
+    tags: ['finance', 'options', 'financial-modeling'],
+  },
 }
 
 export function assertPortable(item: SkillManifest | CouncilManifest) {

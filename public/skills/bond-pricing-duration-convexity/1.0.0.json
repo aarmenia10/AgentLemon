@@ -1,0 +1,29 @@
+{
+  "skill_schema_version": 1,
+  "visibility": "public",
+  "id": "bond-pricing-duration-convexity",
+  "version": "1.0.0",
+  "name": "bond-pricing-duration-convexity",
+  "description": "Prices a user-specified bond and calculates duration and convexity from explicit cash flows, yield convention, and settlement assumptions.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": [
+    "finance",
+    "fixed-income",
+    "valuation"
+  ],
+  "stats": {
+    "updated_at": "2026-12-06T00:00:00.000Z"
+  },
+  "files": [
+    {
+      "path": "SKILL.md",
+      "kind": "instructions",
+      "content": "---\r\nname: bond-pricing-duration-convexity\r\ndescription: \"Prices a user-specified bond and calculates duration and convexity from explicit cash flows, yield convention, and settlement assumptions.\"\r\n---\r\n\r\n# Bond Pricing, Duration, and Convexity\r\n\r\nUse this skill to calculate a bond's modeled price sensitivity under clearly stated assumptions.\r\n\r\n## Ask first\r\n\r\nAsk for face value, coupon rate and frequency, maturity, settlement date, yield, compounding convention, day-count rule, currency, and whether the price should include accrued interest. Ask for the source and date of each input. If a feature such as a call or floating coupon is relevant, ask for its terms before modeling.\r\n\r\n## Steps\r\n\r\n1. Establish coupon dates, settlement timing, day-count convention, compounding, and clean or dirty price basis.\r\n2. Keep user-supplied terms and yield inputs separate from formulas.\r\n3. Discount each remaining coupon and principal cash flow to settlement to calculate price.\r\n4. Calculate Macaulay duration, modified duration, and convexity using the stated yield convention and cash-flow timing.\r\n5. Estimate a price change for a user-selected yield shift using duration and convexity, and compare with a direct repricing when possible.\r\n6. Disclose conventions, accrued interest, optionality, and any bond features not modeled.\r\n\r\n## Output format\r\n\r\nDeliver a spreadsheet or runnable code when possible, with:\r\n\r\n- **Bond inputs:** terms, settlement, currency, yield convention, and sources\r\n- **Cash flows:** dates, coupon, principal, discount factor, and present value\r\n- **Price:** clean price, accrued interest, and dirty price when applicable\r\n- **Risk measures:** Macaulay duration, modified duration, and convexity\r\n- **Scenario:** user-selected yield change and estimated or repriced result\r\n- **Checks and limits:** cash-flow tie-out, convention, and omitted features\r\n\r\nIf executable output cannot be created, provide the formulas and state no file was produced.\r\n\r\n## Quality check\r\n\r\nVerify dates, coupon schedule, day-count and compounding conventions, discount factors, accrued interest, and units. Compare duration-convexity approximation with direct repricing and disclose differences. This is educational, not investment advice; check all terms and numbers against the user's sources.\r\n"
+    }
+  ]
+}

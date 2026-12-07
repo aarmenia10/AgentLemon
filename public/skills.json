@@ -4,6 +4,99 @@
     {
       "skill_schema_version": 1,
       "visibility": "public",
+      "id": "binomial-option-pricing",
+      "version": "1.0.0",
+      "name": "binomial-option-pricing",
+      "description": "Builds a discrete-time option valuation tree from user-approved inputs, exercise rules, and model assumptions.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "options",
+        "financial-modeling"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2286
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "black-scholes-option-pricing",
+      "version": "1.0.0",
+      "name": "black-scholes-option-pricing",
+      "description": "Calculates a European option value and sensitivities from user-supplied inputs, stating assumptions and model limitations.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "options",
+        "education"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2165
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "bond-pricing-duration-convexity",
+      "version": "1.0.0",
+      "name": "bond-pricing-duration-convexity",
+      "description": "Prices a user-specified bond and calculates duration and convexity from explicit cash flows, yield convention, and settlement assumptions.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "fixed-income",
+        "valuation"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2311
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
       "id": "capital-budgeting-npv-irr",
       "version": "1.0.0",
       "name": "capital-budgeting-npv-irr",
