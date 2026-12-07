@@ -97,6 +97,37 @@
     {
       "skill_schema_version": 1,
       "visibility": "public",
+      "id": "break-even-analysis",
+      "version": "1.0.0",
+      "name": "break-even-analysis",
+      "description": "Calculates a user-defined operating, cash, or accounting break-even point from sourced fixed costs, variable costs, prices, and product mix.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "planning",
+        "analysis"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2508
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
       "id": "capital-budgeting-npv-irr",
       "version": "1.0.0",
       "name": "capital-budgeting-npv-irr",
@@ -643,7 +674,7 @@
         {
           "path": "SKILL.md",
           "kind": "instructions",
-          "bytes": 2296
+          "bytes": 2297
         }
       ],
       "thumbs_up": 0,

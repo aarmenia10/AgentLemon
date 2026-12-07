@@ -1,0 +1,29 @@
+{
+  "skill_schema_version": 1,
+  "visibility": "public",
+  "id": "break-even-analysis",
+  "version": "1.0.0",
+  "name": "break-even-analysis",
+  "description": "Calculates a user-defined operating, cash, or accounting break-even point from sourced fixed costs, variable costs, prices, and product mix.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": [
+    "finance",
+    "planning",
+    "analysis"
+  ],
+  "stats": {
+    "updated_at": "2026-12-06T00:00:00.000Z"
+  },
+  "files": [
+    {
+      "path": "SKILL.md",
+      "kind": "instructions",
+      "content": "---\r\nname: break-even-analysis\r\ndescription: \"Calculates a user-defined operating, cash, or accounting break-even point from sourced fixed costs, variable costs, prices, and product mix.\"\r\n---\r\n\r\n# Break-Even Analysis\r\n\r\nUse this skill to calculate a break-even threshold from explicit user-provided cost and revenue assumptions.\r\n\r\n## Ask first\r\n\r\nAsk whether the user wants operating, cash, or accounting break-even; identify the period, currency and units, fixed costs, price and variable cost per unit, product mix if applicable, and source for each value. Ask whether the output should include units, revenue, or both. If a cost or mix assumption is missing, ask for it rather than inventing a value.\r\n\r\n## Steps\r\n\r\n1. Define the break-even measure, period, unit of sale, and scope of costs included.\r\n2. Keep sourced inputs and user-approved assumptions separate from formulas.\r\n3. For a single product, calculate contribution per unit and break-even units as fixed costs divided by positive contribution per unit. Calculate revenue break-even using the contribution margin ratio when valid.\r\n4. For multiple products, use only a user-provided sales mix to calculate a weighted contribution margin and explain that a changed mix changes the result.\r\n5. Distinguish operating, cash, and accounting break-even treatments, including depreciation, financing, or taxes only when requested and sourced.\r\n6. Add sensitivity to user-selected prices, costs, or mix and check the result against zero contribution, capacity, and whole-unit constraints.\r\n\r\n## Output format\r\n\r\nDeliver a spreadsheet or runnable code when possible, with:\r\n\r\n- **Scope:** break-even definition, period, and product mix\r\n- **Inputs:** price, costs, volume assumptions, units, and sources\r\n- **Formulas:** contribution margin, break-even units, and break-even revenue\r\n- **Results:** relevant thresholds with units and rounding method\r\n- **Sensitivity:** user-approved changes in key drivers\r\n- **Sanity checks:** contribution sign, cost coverage, capacity, and rounding\r\n- **Limitations:** excluded costs and assumptions\r\n\r\nIf an executable file cannot be produced, provide the formula table and state that no file was created.\r\n\r\n## Quality check\r\n\r\nCheck that fixed and variable costs use the same period and scope, contribution margin is positive, product mix is user-supplied, units are consistent, and rounded units cover the threshold. This is educational, not investment advice; verify all numbers against the user's sources.\r\n"
+    }
+  ]
+}

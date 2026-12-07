@@ -31,9 +31,9 @@ Verified by the orchestrator on 2026-11-17 at the P2-17 merge: `npm run lint`, `
 | Web catalog | Built. Search, category pills, framework filter, sort, four-tab detail view, `?agent=<id>` deep links, light and dark themes |
 | Static catalog | Built. `scripts/export-catalog.ts` validates and exports public approved agents, skills, and councils to `catalog.json`, `skills.json`, `councils.json`, and pinned version files. Source-controlled official seeds override live ID collisions; Firestore metadata is stripped |
 | Seed agents | 17 validated schema version 2 public manifests with the AgentLemon brand identity (`agentforge` uid retained); existing seed versions are patched for the author change. At least two in every category, including `creative`, and all five frameworks represented |
-| Official skills and councils | Thirty-eight source-controlled official seed skills and five four-stage seed councils are validated, linted, checked for portability, and exported with pinned version files. Council members must resolve to published official seeds; seed content overrides ID squatters |
+| Official skills and councils | Forty-two source-controlled official seed skills and five four-stage seed councils are validated, linted, checked for portability, and exported with pinned version files. Council members must resolve to published official seeds; seed content overrides ID squatters |
 | Validation | Built. Strict version 2 manifest and Firestore record validation in `src/lib/validateManifest.ts` (zod plus JSON Schema compilation) |
-| MCP server | Released. `agentlemon-registry` 0.3.10 (current; 0.3.0 to 0.3.9 stay hosted) is served from the site at `/mcp/agentlemon-registry-0.3.10.tgz`. Every `agentforge-registry` release (0.1.0 to 0.2.2) stays available on both addresses and installs with `npx`. Ships the AI navigation guide, ranked search, and `compare_agents` |
+| MCP server | Released. `agentlemon-registry` 0.3.11 (current; 0.3.0 to 0.3.10 stay hosted) is served from the site at `/mcp/agentlemon-registry-0.3.11.tgz`. Every `agentforge-registry` release (0.1.0 to 0.2.2) stays available on both addresses and installs with `npx`. Ships the AI navigation guide, ranked search, and `compare_agents` |
 | Firestore rules | Profiles, unique handles, mutual friends, visibility, owner submissions, admin review/verification, and atomic per-user stars. Private/friends reads use current ownership/friendship |
 | Firebase project | `agentforge-b10db`, linked through `.firebaserc`. Web config is in `.env.production` |
 | Live site | https://agentlemon.web.app, deployed automatically from `main` by CI. The old address https://agentforge-b10db.web.app gets the same deploy: it keeps serving files for existing installs and sends page visits to the new address |
@@ -60,7 +60,7 @@ Verified by the orchestrator on 2026-11-17 at the P2-17 merge: `npm run lint`, `
 | Auth domain | `agentlemon.web.app` (changed 2026-11-18; `agentforge-b10db.firebaseapp.com` before) |
 | Plan | Spark (no cost) |
 | Firestore | Database `(default)`, location `nam5`, currently empty |
-| MCP server install | `npx -y https://agentlemon.web.app/mcp/agentlemon-registry-0.3.10.tgz`. Not on the npm registry, by decision |
+| MCP server install | `npx -y https://agentlemon.web.app/mcp/agentlemon-registry-0.3.11.tgz`. Not on the npm registry, by decision |
 | Remote connector | 0.2.2 at https://agentlemon-connector.lesslimit.workers.dev/mcp (Cloudflare Workers, free plan, account subdomain `lesslimit`). The old Worker at `agentforge-connector.lesslimit.workers.dev` keeps running, undeployed, until nobody uses it |
 | Repository | `aarmenia10/AgentLemon` (renamed from `aarmenia10/AgentForge` on 2026-11-24; GitHub redirects the old address), default branch `main` |
 
@@ -115,7 +115,7 @@ The web app generates this entry and the server must honor it. The generator is 
   "mcpServers": {
     "agentlemon-<agent-id>": {
       "command": "npx",
-      "args": ["-y", "https://agentlemon.web.app/mcp/agentlemon-registry-0.3.10.tgz", "--agent", "<agent-id>@<version>"]
+      "args": ["-y", "https://agentlemon.web.app/mcp/agentlemon-registry-0.3.11.tgz", "--agent", "<agent-id>@<version>"]
     }
   }
 }
@@ -583,7 +583,6 @@ What is being built right now. One row per claim. Add yours before you start and
 
 | Task | Who | AI | Branch | Files or areas it touches | Claimed |
 | --- | --- | --- | --- | --- | --- |
-| Official registry items | Aidan | Copilot | `copilot/official-registry` | Seed agents, skills, councils, catalog export, tests, README | 2026-12-06 |
 
 ### 8.2 Ideas inbox
 

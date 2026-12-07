@@ -181,6 +181,10 @@ const skillMetadata: Record<string, { version: string; tags: string[] }> = {
     version: '1.0.0',
     tags: ['finance', 'risk', 'regression'],
   },
+  'break-even-analysis': {
+    version: '1.0.0',
+    tags: ['finance', 'planning', 'analysis'],
+  },
 }
 
 export function assertPortable(item: SkillManifest | CouncilManifest) {

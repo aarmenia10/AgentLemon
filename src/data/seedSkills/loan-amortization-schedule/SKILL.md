@@ -35,4 +35,4 @@ If a file or code cannot be created, show the formula and schedule structure and
 
 ## Quality check
 
-Verify rate conversion, compounding, payment frequency, dates, fee treatment, and balance roll-forward against the supplied terms. Do not infer a lender's fees or promise a payoff amount. This is educational, not financial advice; check every number against the user's loan documents.
+Verify rate conversion, compounding, payment frequency, dates, fee treatment, and balance roll-forward against the supplied terms. Do not infer a lender's fees or promise a payoff amount. This is educational, not investment advice; check every number against the user's loan documents.
