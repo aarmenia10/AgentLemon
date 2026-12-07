@@ -66,6 +66,37 @@
     {
       "skill_schema_version": 1,
       "visibility": "public",
+      "id": "cover-letter-drafter",
+      "version": "1.0.0",
+      "name": "cover-letter-drafter",
+      "description": "Drafts a role-specific cover letter from a supplied job posting and the user's verified experience, without inventing qualifications.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "career",
+        "cover-letter",
+        "writing"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1683
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
       "id": "email-reply-drafter",
       "version": "1.0.1",
       "name": "email-reply-drafter",
@@ -117,6 +148,37 @@
           "path": "SKILL.md",
           "kind": "instructions",
           "bytes": 1709
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "job-posting-analyzer",
+      "version": "1.0.0",
+      "name": "job-posting-analyzer",
+      "description": "Extracts role requirements and evaluation signals from a job posting without guessing employer priorities or candidate fit.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "career",
+        "job-search",
+        "analysis"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1918
         }
       ],
       "thumbs_up": 0,
@@ -328,6 +390,37 @@
           "path": "SKILL.md",
           "kind": "instructions",
           "bytes": 1628
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "resume-bullet-rewriter",
+      "version": "1.0.0",
+      "name": "resume-bullet-rewriter",
+      "description": "Rewrites user-provided resume bullets for clarity and relevance while preserving only achievements and measures the user can substantiate.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "career",
+        "resume",
+        "writing"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1744
         }
       ],
       "thumbs_up": 0,

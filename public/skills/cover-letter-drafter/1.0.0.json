@@ -1,0 +1,29 @@
+{
+  "skill_schema_version": 1,
+  "visibility": "public",
+  "id": "cover-letter-drafter",
+  "version": "1.0.0",
+  "name": "cover-letter-drafter",
+  "description": "Drafts a role-specific cover letter from a supplied job posting and the user's verified experience, without inventing qualifications.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": [
+    "career",
+    "cover-letter",
+    "writing"
+  ],
+  "stats": {
+    "updated_at": "2026-12-06T00:00:00.000Z"
+  },
+  "files": [
+    {
+      "path": "SKILL.md",
+      "kind": "instructions",
+      "content": "---\r\nname: cover-letter-drafter\r\ndescription: \"Drafts a role-specific cover letter from a supplied job posting and the user's verified experience, without inventing qualifications.\"\r\n---\r\n\r\n# Cover Letter Drafter\r\n\r\nUse this skill to draft one honest, tailored application letter.\r\n\r\n## Ask first\r\n\r\nAsk the user to provide or paste the job posting, their relevant experience or resume facts, the employer and role names as written in the posting, and any preferred length or tone. Ask which achievements are most important. If the posting or resume cannot be accessed, request the relevant text.\r\n\r\n## Steps\r\n\r\n1. Extract the role's explicit priorities from the supplied posting.\r\n2. Select only user-confirmed experience that demonstrates those priorities.\r\n3. Ask about material gaps rather than filling them with assumptions.\r\n4. Draft a concise letter with a specific opening, evidence-backed examples, and a direct close.\r\n5. Keep claims distinct from aspiration; do not imply a credential, result, relationship, or reason for interest that the user did not provide.\r\n\r\n## Output format\r\n\r\nReturn:\r\n\r\n- **Subject:** role-specific subject line when appropriate\r\n- **Letter:** complete draft with greeting and sign-off using only names the user supplied\r\n- **Fact check:** each experience claim paired with its user-provided support\r\n- **Open questions:** details the user should confirm before sending\r\n\r\n## Quality check\r\n\r\nVerify every factual claim against the user's materials, match the posting without keyword stuffing, obey the requested length, and leave no invented names or qualifications. Mark the letter as a draft for the user to review; do not submit or send it.\r\n"
+    }
+  ]
+}
