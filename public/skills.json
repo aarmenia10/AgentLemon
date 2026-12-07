@@ -4,6 +4,37 @@
     {
       "skill_schema_version": 1,
       "visibility": "public",
+      "id": "capital-budgeting-npv-irr",
+      "version": "1.0.0",
+      "name": "capital-budgeting-npv-irr",
+      "description": "Evaluates user-provided project cash flows with NPV, IRR, and related checks using explicit timing and discount-rate assumptions.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "capital-budgeting",
+        "education"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2291
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
       "id": "cheat-sheet-builder",
       "version": "1.0.0",
       "name": "cheat-sheet-builder",
@@ -466,6 +497,37 @@
     {
       "skill_schema_version": 1,
       "visibility": "public",
+      "id": "loan-amortization-schedule",
+      "version": "1.0.0",
+      "name": "loan-amortization-schedule",
+      "description": "Builds a loan repayment schedule from user-provided principal, rate, payment timing, and term, with balance and interest checks.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "loans",
+        "financial-modeling"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2296
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
       "id": "market-close-brief",
       "version": "1.0.0",
       "name": "market-close-brief",
@@ -916,6 +978,37 @@
           "path": "SKILL.md",
           "kind": "instructions",
           "bytes": 2385
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "wacc-calculator",
+      "version": "1.0.0",
+      "name": "wacc-calculator",
+      "description": "Calculates a transparent weighted average cost of capital from user-supplied capital structure, financing costs, tax rate, and sources.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "valuation",
+        "financial-modeling"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2303
         }
       ],
       "thumbs_up": 0,

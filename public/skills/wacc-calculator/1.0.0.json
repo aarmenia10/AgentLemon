@@ -1,0 +1,29 @@
+{
+  "skill_schema_version": 1,
+  "visibility": "public",
+  "id": "wacc-calculator",
+  "version": "1.0.0",
+  "name": "wacc-calculator",
+  "description": "Calculates a transparent weighted average cost of capital from user-supplied capital structure, financing costs, tax rate, and sources.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": [
+    "finance",
+    "valuation",
+    "financial-modeling"
+  ],
+  "stats": {
+    "updated_at": "2026-12-06T00:00:00.000Z"
+  },
+  "files": [
+    {
+      "path": "SKILL.md",
+      "kind": "instructions",
+      "content": "---\r\nname: wacc-calculator\r\ndescription: \"Calculates a transparent weighted average cost of capital from user-supplied capital structure, financing costs, tax rate, and sources.\"\r\n---\r\n\r\n# WACC Calculator\r\n\r\nUse this skill to calculate a weighted average cost of capital for an educational model.\r\n\r\n## Ask first\r\n\r\nAsk for the valuation date, currency, market or book basis for capital weights, market value of equity and debt, cost of equity, pre-tax cost of debt, marginal tax rate, and any preferred financing. Ask for the source and date of each input. If an input is missing, request it or ask whether the user wants a clearly labeled assumption for approval before calculating.\r\n\r\n## Steps\r\n\r\n1. Define the capital components included and the basis for each weight. Do not mix market and book values without explaining the choice.\r\n2. Record user-provided costs, tax treatment, and sources in an input section separate from formulas.\r\n3. Calculate component weights and after-tax cost of debt using the user's stated tax convention.\r\n4. Compute the weighted average using the appropriate capital components. Show the formula and percentage units.\r\n5. Test that weights sum to 100%, the tax adjustment is applied once, and the result is consistent with component costs.\r\n6. If the WACC is intended for a valuation, identify which cash flows and currency it must match and ask the user to confirm the alignment.\r\n\r\n## Output format\r\n\r\nDeliver a spreadsheet or runnable code when possible, with:\r\n\r\n- **Inputs:** capital values, financing costs, tax rate, valuation date, and sources\r\n- **Weights:** formula and percentage by component\r\n- **Calculation:** weighted component costs and final WACC\r\n- **Assumptions:** capital basis, tax convention, and any user-approved estimates\r\n- **Sanity checks:** weight total, units, and rate comparisons\r\n- **Limitations:** missing sources and method choices\r\n\r\nIf no executable file can be created, show the formula and input table and say no file was produced.\r\n\r\n## Quality check\r\n\r\nVerify each rate and capital value against the user's sources, confirm compatible dates and currency, check weights and tax treatment, and disclose unresolved assumptions. This is educational, not investment advice; users must check every number against their own sources.\r\n"
+    }
+  ]
+}

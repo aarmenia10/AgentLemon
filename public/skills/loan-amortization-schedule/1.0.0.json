@@ -1,0 +1,29 @@
+{
+  "skill_schema_version": 1,
+  "visibility": "public",
+  "id": "loan-amortization-schedule",
+  "version": "1.0.0",
+  "name": "loan-amortization-schedule",
+  "description": "Builds a loan repayment schedule from user-provided principal, rate, payment timing, and term, with balance and interest checks.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": [
+    "finance",
+    "loans",
+    "financial-modeling"
+  ],
+  "stats": {
+    "updated_at": "2026-12-06T00:00:00.000Z"
+  },
+  "files": [
+    {
+      "path": "SKILL.md",
+      "kind": "instructions",
+      "content": "---\r\nname: loan-amortization-schedule\r\ndescription: \"Builds a loan repayment schedule from user-provided principal, rate, payment timing, and term, with balance and interest checks.\"\r\n---\r\n\r\n# Loan Amortization Schedule\r\n\r\nUse this skill to model scheduled loan payments from explicit contract terms.\r\n\r\n## Ask first\r\n\r\nAsk for principal, currency, annual or periodic interest rate, rate type, compounding and payment frequencies, term, first payment date, payment timing, and any fees or balloon payment. Ask whether payments are fixed or variable. If terms are missing, request the contract details or paste the relevant clauses.\r\n\r\n## Steps\r\n\r\n1. Normalize the rate and payment periods without changing the contract's stated convention.\r\n2. Separate loan terms and any user-approved assumptions from formulas.\r\n3. Calculate each period's opening balance, interest, payment, principal reduction, and closing balance.\r\n4. Account for irregular first or final periods, extra payments, fees, and variable-rate changes only when the user supplies their rules.\r\n5. Summarize total payments and interest over the modeled period, distinguishing principal from fees.\r\n6. Check that the schedule reaches the expected ending balance and reconcile total principal paid to the original balance, adjusted for any balloon or remaining amount.\r\n\r\n## Output format\r\n\r\nDeliver a spreadsheet or runnable code when possible, with:\r\n\r\n- **Loan inputs:** terms, dates, rate convention, and source\r\n- **Payment schedule:** date, opening balance, payment, interest, principal, fees, and closing balance\r\n- **Summary:** scheduled payment, total principal, total interest, fees, and ending balance\r\n- **Assumptions:** timing or contract details the user approved\r\n- **Sanity checks:** balance roll-forward and payment reconciliation\r\n- **Limitations:** variable terms or fees not included\r\n\r\nIf a file or code cannot be created, show the formula and schedule structure and say no executable file was produced.\r\n\r\n## Quality check\r\n\r\nVerify rate conversion, compounding, payment frequency, dates, fee treatment, and balance roll-forward against the supplied terms. Do not infer a lender's fees or promise a payoff amount. This is educational, not financial advice; check every number against the user's loan documents.\r\n"
+    }
+  ]
+}

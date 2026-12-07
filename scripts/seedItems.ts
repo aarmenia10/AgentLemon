@@ -145,6 +145,18 @@ const skillMetadata: Record<string, { version: string; tags: string[] }> = {
     version: '1.0.0',
     tags: ['finance', 'financial-modeling', 'education'],
   },
+  'wacc-calculator': {
+    version: '1.0.0',
+    tags: ['finance', 'valuation', 'financial-modeling'],
+  },
+  'capital-budgeting-npv-irr': {
+    version: '1.0.0',
+    tags: ['finance', 'capital-budgeting', 'education'],
+  },
+  'loan-amortization-schedule': {
+    version: '1.0.0',
+    tags: ['finance', 'loans', 'financial-modeling'],
+  },
 }
 
 export function assertPortable(item: SkillManifest | CouncilManifest) {
