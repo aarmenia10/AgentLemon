@@ -67,7 +67,7 @@
       "council_schema_version": 1,
       "visibility": "public",
       "id": "financial-model-council",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "Financial Model Council",
       "description": "Interviews for a financial model, obtains user approval for assumptions, builds and independently reviews the model, then delivers sensitivity tables and a concise summary.",
       "author": {
@@ -95,7 +95,7 @@
           "ref": {
             "kind": "skill",
             "id": "three-statement-model",
-            "version": "1.0.0"
+            "version": "1.0.1"
           },
           "role": "Model builder; output the approved integrated statements with formula and balance checks",
           "order": 2
@@ -113,14 +113,14 @@
           "ref": {
             "kind": "skill",
             "id": "sensitivity-and-scenario-tables",
-            "version": "1.0.0"
+            "version": "1.0.1"
           },
           "role": "Sensitivity analyst; output user-approved scenario tables and the final one-page summary",
           "order": 4
         }
       ],
       "stats": {
-        "updated_at": "2026-12-07T00:00:00.000Z"
+        "updated_at": "2026-12-07T12:00:00.000Z"
       },
       "instructions_bytes": 1657,
       "member_count": 4

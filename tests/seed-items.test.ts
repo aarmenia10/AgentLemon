@@ -39,6 +39,32 @@ const parse = (result: unknown) =>
     candidates: { id: string }[]
   }
 
+// The 2026-12-07 depth pass rewrote these official skills as new versions.
+const DEPTH_PASS_SKILLS = [
+  'binomial-option-pricing',
+  'black-scholes-option-pricing',
+  'bond-pricing-duration-convexity',
+  'break-even-analysis',
+  'capital-budgeting-npv-irr',
+  'capm-beta-regression',
+  'comparable-companies-analysis',
+  'dcf-valuation-model',
+  'earnings-report-summary',
+  'economic-calendar-brief',
+  'fed-decision-explainer',
+  'lbo-model',
+  'loan-amortization-schedule',
+  'market-close-brief',
+  'market-open-brief',
+  'monte-carlo-simulation',
+  'portfolio-optimization-efficient-frontier',
+  'sensitivity-and-scenario-tables',
+  'stock-snapshot',
+  'three-statement-model',
+  'value-at-risk',
+  'wacc-calculator',
+]
+
 test('official skills preserve sample text, validate, lint clean, and pass portability checks', async () => {
   const [skills, councils, fixtureText] = await Promise.all([
     loadSeedSkills(),
@@ -82,7 +108,11 @@ test('official skills preserve sample text, validate, lint clean, and pass porta
           .find(({ path }) => path === 'SKILL.md')
           ?.content.replaceAll('Sample: ', ''),
       )
-    } else assert.equal(seed.version, '1.0.0')
+    } else
+      assert.equal(
+        seed.version,
+        DEPTH_PASS_SKILLS.includes(seed.id) ? '1.0.1' : '1.0.0',
+      )
     assert.deepEqual(seed.author, {
       uid: 'agentforge',
       name: 'AgentLemon',
