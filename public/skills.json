@@ -159,6 +159,68 @@
     {
       "skill_schema_version": 1,
       "visibility": "public",
+      "id": "earnings-report-summary",
+      "version": "1.0.0",
+      "name": "earnings-report-summary",
+      "description": "Summarizes a specified company's earnings release and filing using dated sources, separating reported results from interpretation.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "markets",
+        "earnings",
+        "education"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2372
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "economic-calendar-brief",
+      "version": "1.0.0",
+      "name": "economic-calendar-brief",
+      "description": "Builds a dated brief of requested economic releases and central-bank events, distinguishing scheduled, expected, and reported data.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "markets",
+        "economics",
+        "briefing"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2037
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
       "id": "email-reply-drafter",
       "version": "1.0.1",
       "name": "email-reply-drafter",
@@ -669,6 +731,37 @@
           "path": "SKILL.md",
           "kind": "instructions",
           "bytes": 2008
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "stock-snapshot",
+      "version": "1.0.0",
+      "name": "stock-snapshot",
+      "description": "Creates a dated, source-linked snapshot of a user-specified listed company without making a buy or sell recommendation.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "markets",
+        "equities",
+        "education"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2200
         }
       ],
       "thumbs_up": 0,

@@ -121,6 +121,18 @@ const skillMetadata: Record<string, { version: string; tags: string[] }> = {
     version: '1.0.0',
     tags: ['markets', 'briefing', 'education'],
   },
+  'earnings-report-summary': {
+    version: '1.0.0',
+    tags: ['markets', 'earnings', 'education'],
+  },
+  'economic-calendar-brief': {
+    version: '1.0.0',
+    tags: ['markets', 'economics', 'briefing'],
+  },
+  'stock-snapshot': {
+    version: '1.0.0',
+    tags: ['markets', 'equities', 'education'],
+  },
 }
 
 export function assertPortable(item: SkillManifest | CouncilManifest) {

@@ -1,0 +1,29 @@
+{
+  "skill_schema_version": 1,
+  "visibility": "public",
+  "id": "stock-snapshot",
+  "version": "1.0.0",
+  "name": "stock-snapshot",
+  "description": "Creates a dated, source-linked snapshot of a user-specified listed company without making a buy or sell recommendation.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": [
+    "markets",
+    "equities",
+    "education"
+  ],
+  "stats": {
+    "updated_at": "2026-12-06T00:00:00.000Z"
+  },
+  "files": [
+    {
+      "path": "SKILL.md",
+      "kind": "instructions",
+      "content": "---\r\nname: stock-snapshot\r\ndescription: \"Creates a dated, source-linked snapshot of a user-specified listed company without making a buy or sell recommendation.\"\r\n---\r\n\r\n# Stock Snapshot\r\n\r\nUse this skill to summarize a listed company and its reported metrics as of a clearly stated date.\r\n\r\n## Ask first\r\n\r\nAsk for the ticker or company name, listing exchange, valuation date, currency, and topics the user wants included. Ask whether they have preferred filings or sources. If current web research is available, retrieve dated primary filings and market data; otherwise ask the user to paste values and source links. Do not assume a current quote is available.\r\n\r\n## Steps\r\n\r\n1. Confirm the issuer and listing so similarly named securities are not confused.\r\n2. Record the timestamp and source for market values, and the reporting period and source for financial values.\r\n3. Summarize business description, recent reported results, balance-sheet context, and valuation measures only when source data supports them.\r\n4. Calculate ratios only from compatible, sourced values. Show the formula, units, date, and any annualization or adjustment.\r\n5. Summarize material risks from official disclosures and separate them from interpretation.\r\n6. Disclose stale, missing, delayed, or conflicting figures; do not forecast a price or issue a trade signal.\r\n\r\n## Output format\r\n\r\nReturn:\r\n\r\n- **Security:** issuer, ticker, exchange, and currency\r\n- **As-of date:** market-data timestamp and financial reporting period\r\n- **Business overview:** sourced description\r\n- **Market and financial snapshot:** metric, value, units, period, and source\r\n- **Valuation measures:** formula, inputs, calculation date, and limitations\r\n- **Risks and uncertainties:** disclosure source and date\r\n- **Data gaps:** unavailable or stale values\r\n- **Educational note:** not investment advice\r\n\r\n## Quality check\r\n\r\nVerify the security identity, time stamp every market value, match financial periods and units, show the basis for derived ratios, and check all figures against dated sources. This is educational, not investment advice; users should verify numbers against their own sources. Do not recommend buying or selling.\r\n"
+    }
+  ]
+}
