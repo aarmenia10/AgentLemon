@@ -33,6 +33,36 @@
     {
       "skill_schema_version": 1,
       "visibility": "public",
+      "id": "flashcard-maker",
+      "version": "1.0.0",
+      "name": "flashcard-maker",
+      "description": "Creates concise retrieval-practice flashcards from material the learner provides, with answers traceable to the source.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "study",
+        "retrieval-practice"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1709
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
       "id": "meeting-notes-cleanup",
       "version": "1.0.1",
       "name": "meeting-notes-cleanup",
@@ -112,6 +142,37 @@
           "path": "SKILL.md",
           "kind": "instructions",
           "bytes": 1628
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "weak-spot-finder",
+      "version": "1.0.0",
+      "name": "weak-spot-finder",
+      "description": "Finds and ranks learning gaps by comparing the learner's answers and confidence with supplied lesson material.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "study",
+        "exam-prep",
+        "diagnosis"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2178
         }
       ],
       "thumbs_up": 0,

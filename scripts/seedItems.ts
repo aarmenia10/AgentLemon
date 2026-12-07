@@ -31,12 +31,20 @@ export function isOfficialAuthor(value: AgentAuthor) {
   )
 }
 const updatedAt = '2026-12-06T00:00:00.000Z'
-const skillTags: Record<string, string[]> = {
-  'email-reply-drafter': ['sample'],
-  'meeting-notes-cleanup': ['sample'],
-  'morning-news-brief': ['sample'],
-  'research-source-check': ['sample'],
-  'weekly-plan': ['sample'],
+const skillMetadata: Record<string, { version: string; tags: string[] }> = {
+  'email-reply-drafter': { version: '1.0.1', tags: ['sample'] },
+  'meeting-notes-cleanup': { version: '1.0.1', tags: ['sample'] },
+  'morning-news-brief': { version: '1.0.1', tags: ['sample'] },
+  'research-source-check': { version: '1.0.1', tags: ['sample'] },
+  'weekly-plan': { version: '1.0.1', tags: ['sample'] },
+  'weak-spot-finder': {
+    version: '1.0.0',
+    tags: ['study', 'exam-prep', 'diagnosis'],
+  },
+  'flashcard-maker': {
+    version: '1.0.0',
+    tags: ['study', 'retrieval-practice'],
+  },
 }
 
 export function assertPortable(item: SkillManifest | CouncilManifest) {
@@ -99,7 +107,7 @@ export async function loadSeedSkills(): Promise<SkillManifest[]> {
     .map((entry) => entry.name)
     .sort((a, b) => a.localeCompare(b, 'en'))
   for (const id of directories)
-    if (!Object.hasOwn(skillTags, id))
+    if (!Object.hasOwn(skillMetadata, id))
       throw new Error(`Seed skill has no metadata: ${id}`)
   return Promise.all(
     directories.map(async (id) => {
@@ -113,11 +121,11 @@ export async function loadSeedSkills(): Promise<SkillManifest[]> {
         skill_schema_version: 1,
         visibility: 'public',
         id,
-        version: '1.0.1',
+        version: skillMetadata[id].version,
         name: frontmatter.value.name,
         description: frontmatter.value.description,
         author: OFFICIAL_AUTHOR,
-        tags: skillTags[id],
+        tags: skillMetadata[id].tags,
         files,
         stats: { updated_at: updatedAt },
       }

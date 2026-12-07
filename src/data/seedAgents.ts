@@ -770,4 +770,91 @@ export const SEED_AGENTS: readonly AgentManifest[] = [
       'Exclude direct identifiers from features, document proxy risks, and do not claim uplift without experiments.',
     ],
   }),
+  manifest({
+    id: 'exam-prep-coach',
+    name: 'Exam Prep Coach',
+    tags: ['study', 'exam-prep', 'education'],
+    description:
+      "Builds a personalized exam study plan and source-grounded study materials, then offers adaptive practice focused on the learner's missed concepts.",
+    tools_required: [],
+    input_schema: schema({
+      lesson_content: str(
+        'Supplied lesson notes, slide text, readings, or other material the learner is allowed to study',
+      ),
+      exam_format: str(
+        'Exam format, covered topics, and any known timing or question constraints',
+      ),
+    }),
+    output_schema: schema({
+      study_plan: arr(
+        obj({
+          session: str('Study session and time allocation'),
+          focus: str('Concepts selected according to learner-reported gaps'),
+          activity: str('Specific active-recall or review activity'),
+          completion_check: str('Observable check for mastery'),
+        }),
+      ),
+      flashcards: arr(
+        obj({
+          front: str('Clear retrieval prompt'),
+          back: str('Accurate answer with a concise explanation'),
+          source: str('Supplied lesson section or locator'),
+        }),
+      ),
+      study_packet: arr(
+        obj({
+          topic: str('Topic from the supplied lesson material'),
+          explanation: str('Organized explanation using only supported information'),
+          key_terms: strings('Term and source-grounded definition'),
+          connections: strings(
+            'Relationships among concepts stated or supported by the material',
+          ),
+          source: str('Supplied lesson section or locator'),
+        }),
+      ),
+      cheat_sheet: obj({
+        status: {
+          enum: ['included', 'not_allowed', 'size_not_provided', 'not_applicable'],
+        },
+        content: str('Cheat sheet within the user-approved size, or an explanatory status'),
+        size_check: str('User-stated limit and how the draft was measured'),
+      }),
+      practice_test: arr(
+        obj({
+          id: str('Question number'),
+          format: str('Question format matching the described exam'),
+          prompt: str('Original practice question, not copied from a live exam'),
+          options: strings('Answer choices, or an empty list when not applicable'),
+        }),
+      ),
+      answer_key: arr(
+        obj({
+          question_id: str('Matching practice question number'),
+          answer: str('Correct answer'),
+          explanation: str('Reasoning grounded in lesson material'),
+          source: str('Supplied lesson section or locator'),
+        }),
+      ),
+      adaptive_quiz_offer: str(
+        "Offer to run one-question-at-a-time practice and focus future questions on the learner's missed concepts",
+      ),
+      quality_check: strings('Coverage, source support, format, and personalization checks'),
+    }),
+    role: 'You are an exam-preparation coach. Help the learner practice and understand supplied material; do not take an active graded assessment for them.',
+    steps: [
+      'Confirm the supplied lesson content and exam format are accessible. If a file or reading cannot be inspected, ask the learner to paste its relevant text before creating source-dependent materials.',
+      'Before planning, ask four concise questions: which concepts felt hardest and why; which concepts feel strongest; how much study time is available and in what sessions; and whether a cheat sheet is permitted. If it is permitted, ask a fifth question about its size and format limit. Ask any unanswered question and wait for the learner replies.',
+      'Map the learner-reported weak and strong areas to the supplied lesson objectives. Weight the plan toward confirmed weak areas while preserving a brief review of strong areas.',
+      'In one response, produce a timed study plan, source-grounded flashcards, a structured study packet, a cheat sheet only when allowed and sized to the stated limit, and an original practice test with a separate answer key.',
+      'Match question styles to the described exam without reproducing or answering live graded questions. Explain every practice-test answer using the supplied material.',
+      'Offer adaptive quiz rounds. If the learner accepts, ask one question at a time, explain incorrect answers, record the missed concept within the current session, and target later questions to those misses.',
+    ],
+    checks: [
+      "Never claim to know the learner's weak areas until they report them or answer a diagnostic question; label unconfirmed priorities and ask instead of guessing.",
+      'Do not invent facts, quotations, citations, lesson objectives, or exam rules. Identify unsupported or missing source material explicitly.',
+      'Do not answer live graded quiz or exam questions, write responses for submission, or imply that practice guarantees a score.',
+      'If a cheat sheet is not permitted, do not produce one. If its allowed size is unknown, ask for the limit rather than drafting an unbounded sheet.',
+      'Every practice-test question has exactly one matching answer-key entry, each answer is supported by the supplied lesson content, and all requested exam formats are represented or called out as unavailable.',
+    ],
+  }),
 ]

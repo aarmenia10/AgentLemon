@@ -43,7 +43,9 @@ test('official skills preserve sample text, validate, lint clean, and pass porta
   ])
   const fixtures = JSON.parse(fixtureText) as SkillManifest[]
   assert.deepEqual(
-    skills.map(({ id }) => id),
+    skills
+      .filter(({ id }) => fixtures.some((fixture) => fixture.id === id))
+      .map(({ id }) => id),
     [
       'email-reply-drafter',
       'meeting-notes-cleanup',
@@ -54,19 +56,21 @@ test('official skills preserve sample text, validate, lint clean, and pass porta
   )
   assert.deepEqual(councils, [])
   for (const seed of skills) {
-    const previous = fixtures.find(({ id }) => id === seed.id)!
-    assert.equal(seed.version, '1.0.1')
+    const previous = fixtures.find(({ id }) => id === seed.id)
+    if (previous) {
+      assert.equal(seed.version, '1.0.1')
+      assert.equal(seed.description, previous.description.replace('Sample: ', ''))
+      assert.equal(
+        seed.files.find(({ path }) => path === 'SKILL.md')?.content,
+        previous.files.find(({ path }) => path === 'SKILL.md')?.content.replaceAll('Sample: ', ''),
+      )
+    } else assert.equal(seed.version, '1.0.0')
     assert.deepEqual(seed.author, {
       uid: 'agentforge',
       name: 'AgentLemon',
       handle: 'agentlemon',
       verified: true,
     })
-    assert.equal(seed.description, previous.description.replace('Sample: ', ''))
-    assert.equal(
-      seed.files.find(({ path }) => path === 'SKILL.md')?.content,
-      previous.files.find(({ path }) => path === 'SKILL.md')?.content.replaceAll('Sample: ', ''),
-    )
     assert.equal(validateSkillManifest(seed).ok, true)
     assert.deepEqual(lintSkill(seed).findings, [])
     assert.doesNotThrow(() => assertPortable(seed))
