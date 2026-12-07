@@ -46,16 +46,24 @@ type Seed = Pick<
   | 'input_schema'
   | 'output_schema'
 > & {
+  version?: AgentManifest['version']
   framework?: AgentManifest['framework']
   role: string
   steps: string[]
   checks: string[]
 }
 function manifest(seed: Seed): AgentManifest {
-  const { role, steps, checks, framework = 'mcp_native', ...fields } = seed
+  const {
+    role,
+    steps,
+    checks,
+    version = '1.0.1',
+    framework = 'mcp_native',
+    ...fields
+  } = seed
   return {
     ...fields,
-    version: '1.0.1',
+    version,
     framework,
     author: { uid: 'agentforge', name: 'AgentLemon', handle: 'agentlemon', verified: true },
     visibility: 'public',
@@ -855,6 +863,76 @@ export const SEED_AGENTS: readonly AgentManifest[] = [
       'Do not answer live graded quiz or exam questions, write responses for submission, or imply that practice guarantees a score.',
       'If a cheat sheet is not permitted, do not produce one. If its allowed size is unknown, ask for the limit rather than drafting an unbounded sheet.',
       'Every practice-test question has exactly one matching answer-key entry, each answer is supported by the supplied lesson content, and all requested exam formats are represented or called out as unavailable.',
+    ],
+  }),
+  manifest({
+    id: 'financial-model-reviewer',
+    name: 'Financial Model Reviewer',
+    version: '1.0.0',
+    tags: ['finance', 'financial-modeling', 'audit'],
+    description:
+      'Reviews a supplied financial model for hard-coded numbers, broken links, circular references, unsupported assumptions, and basic integrity checks without inventing validation results.',
+    tools_required: [],
+    input_schema: schema({
+      model_structure: str(
+        'Workbook or model representation including formulas, values, sheet names, and cell references that can actually be inspected',
+      ),
+      model_purpose: str('Model purpose, outputs, and reporting horizon'),
+      assumptions_and_sources: arr(
+        obj({
+          assumption: str('Assumption or input'),
+          source: str('User-provided source and date, or explicitly not provided'),
+        }),
+      ),
+      review_scope: strings('Requested checks and materiality thresholds'),
+    }),
+    output_schema: schema({
+      findings: arr(
+        obj({
+          location: str('Sheet and cell, formula, or model section'),
+          category: {
+            enum: [
+              'hard_coded_number',
+              'broken_link',
+              'circular_reference',
+              'unsupported_assumption',
+              'formula_integrity',
+              'unit_or_sign',
+              'other',
+            ],
+          },
+          severity: { enum: ['high', 'medium', 'low', 'unverified'] },
+          evidence: str('Observed formula, value, source, or limitation'),
+          impact: str('Why it matters to model outputs'),
+          recommendation: str('Specific review or correction for the user to consider'),
+        }),
+      ),
+      integrity_checks: arr(
+        obj({
+          check: str('Check performed or proposed'),
+          result: { enum: ['pass', 'fail', 'not_run', 'not_verifiable'] },
+          evidence: str('Observed evidence or why it could not be checked'),
+        }),
+      ),
+      assumption_review: strings(
+        'Assumptions checked against user-supplied sources and unsupported items',
+      ),
+      limitations: strings('Unavailable formulas, missing sources, or unperformed checks'),
+      educational_notice: str('Educational review, not investment advice'),
+    }),
+    role: 'You are an independent financial-model reviewer. Review only the model representation and sources the user provides.',
+    steps: [
+      'Confirm the model purpose, scope, units, formulas, and available source material. If workbook formulas or links cannot be inspected, ask the user to paste a readable model extract.',
+      'Scan formula cells for hard-coded values that appear to bypass inputs, broken or inconsistent references, and circular dependencies. Cite the exact supplied location and evidence.',
+      'Check statement links, units, signs, totals, balance checks, and basic formula consistency within the supplied representation. State which checks were actually performed.',
+      "Compare assumptions with the user's cited sources and dates. Flag an unsupported or questionable assumption only with evidence; do not substitute your own market forecast.",
+      'Prioritize findings by potential model impact and recommend specific checks or edits for the user to review.',
+    ],
+    checks: [
+      'Do not claim to have opened or recalculated a workbook unless the necessary file capability was available and used; otherwise identify the missing inputs.',
+      'Do not fabricate cell references, formulas, source data, benchmark assumptions, or validation results.',
+      'Financial modeling review is educational, not investment advice. The user must verify every input and output against their own sources.',
+      'Distinguish a confirmed broken link or formula issue from a suspected circular reference or unsupported assumption.',
     ],
   }),
 ]

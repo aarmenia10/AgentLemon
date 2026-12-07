@@ -97,6 +97,37 @@
     {
       "skill_schema_version": 1,
       "visibility": "public",
+      "id": "dcf-valuation-model",
+      "version": "1.0.0",
+      "name": "dcf-valuation-model",
+      "description": "Builds an educational discounted cash flow model using user-supplied financial data and explicit, reviewable assumptions.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "valuation",
+        "education"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2622
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
       "id": "email-reply-drafter",
       "version": "1.0.1",
       "name": "email-reply-drafter",
@@ -491,6 +522,37 @@
     {
       "skill_schema_version": 1,
       "visibility": "public",
+      "id": "sensitivity-and-scenario-tables",
+      "version": "1.0.0",
+      "name": "sensitivity-and-scenario-tables",
+      "description": "Creates formula-driven sensitivity and scenario tables from a supplied model, with inputs separate from formulas and explicit sanity checks.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "financial-modeling",
+        "sensitivity"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2295
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
       "id": "spaced-review-planner",
       "version": "1.0.0",
       "name": "spaced-review-planner",
@@ -544,6 +606,37 @@
           "path": "SKILL.md",
           "kind": "instructions",
           "bytes": 1979
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "three-statement-model",
+      "version": "1.0.0",
+      "name": "three-statement-model",
+      "description": "Builds an integrated income statement, balance sheet, and cash flow model from user-provided financials and assumptions.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "financial-modeling",
+        "education"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2385
         }
       ],
       "thumbs_up": 0,

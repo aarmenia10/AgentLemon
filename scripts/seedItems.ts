@@ -97,6 +97,18 @@ const skillMetadata: Record<string, { version: string; tags: string[] }> = {
     version: '1.0.0',
     tags: ['productivity', 'email', 'planning'],
   },
+  'three-statement-model': {
+    version: '1.0.0',
+    tags: ['finance', 'financial-modeling', 'education'],
+  },
+  'dcf-valuation-model': {
+    version: '1.0.0',
+    tags: ['finance', 'valuation', 'education'],
+  },
+  'sensitivity-and-scenario-tables': {
+    version: '1.0.0',
+    tags: ['finance', 'financial-modeling', 'sensitivity'],
+  },
 }
 
 export function assertPortable(item: SkillManifest | CouncilManifest) {
