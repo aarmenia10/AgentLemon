@@ -5,34 +5,21 @@ description: "Creates a dated, source-linked snapshot of a user-specified listed
 
 # Stock Snapshot
 
-Use this skill to summarize a listed company and its reported metrics as of a clearly stated date.
+Summarize a listed company's business, recent reported performance, market valuation and disclosed risks at a stated time.
 
-## Ask first
+## Default and source rules
 
-Ask for the ticker or company name, listing exchange, valuation date, currency, and topics the user wants included. Ask whether they have preferred filings or sources. If current web research is available, retrieve dated primary filings and market data; otherwise ask the user to paste values and source links. Do not assume a current quote is available.
+**Default:** primary listing when the issuer is unambiguous, latest verified regular-session close, reporting currency for financials, latest available reported period and trailing 12 months (LTM) when supportable. Start when the security is clear. Ask at most two material questions, such as listing or share class when ticker resolution would change the answer.
 
-## Steps
+Current data must come from the user or a browsing tool you actually have. Prefer exchange or dated market data for prices and issuer filings for financials and share counts. Give the date and source of every figure, including the input dates for calculated ratios. Never invent or estimate a price, rate or headline. If there are no current data, say so and ask for the ticker or exchange as needed and a dated quote and financial source. Label missing, delayed, stale or incompatible inputs.
 
-1. Confirm the issuer and listing so similarly named securities are not confused.
-2. Record the timestamp and source for market values, and the reporting period and source for financial values.
-3. Summarize business description, recent reported results, balance-sheet context, and valuation measures only when source data supports them.
-4. Calculate ratios only from compatible, sourced values. Show the formula, units, date, and any annualization or adjustment.
-5. Summarize material risks from official disclosures and separate them from interpretation.
-6. Disclose stale, missing, delayed, or conflicting figures; do not forecast a price or issue a trade signal.
+## Build the snapshot
 
-## Output format
+1. Verify ticker, exchange, security class, trading currency and any depositary receipt ratio. A cross-listed receipt may represent multiple or fractional ordinary shares. State the quote timestamp and dates for the most recent financials and share count. Use a fiscal period published by the as-of date.
+2. Describe how the company earns revenue, its most material segments, and results versus a comparable prior period. Include revenue, operating margin, diluted EPS and cash flow where available, with accounting and currency basis. Identify material cash, debt, and maturities or liquidity constraints using the latest supported filings. Explain an unusual change in terms grounded in company disclosures.
+3. Calculate only supported multiples. Market cap = price × outstanding shares on a compatible basis. For multiple share classes, value each class or disclose any approximation used to combine them. EV = market cap + debt + preferred and minority claims − excess cash, using a stated cash/lease/claims convention. Report trailing P/E only with positive, comparable trailing earnings and adequate share/receipt alignment. Match EV/EBITDA to the same operations and lease treatment. Label any forward measure with forecast period, source and date separately. Convert quote and financial currency on a dated, disclosed basis when needed.
+4. Show recent material events and distinguish verified facts from implications. Name company-specific risks from dated disclosures and confirmed upcoming events that could affect the next reported period. Avoid buy/sell calls or price forecasts.
 
-Return:
+## Deliver
 
-- **Security:** issuer, ticker, exchange, and currency
-- **As-of date:** market-data timestamp and financial reporting period
-- **Business overview:** sourced description
-- **Market and financial snapshot:** metric, value, units, period, and source
-- **Valuation measures:** formula, inputs, calculation date, and limitations
-- **Risks and uncertainties:** disclosure source and date
-- **Data gaps:** unavailable or stale values
-- **Educational note:** not investment advice
-
-## Quality check
-
-Verify the security identity, time stamp every market value, match financial periods and units, show the basis for derived ratios, and check all figures against dated sources. This is educational, not investment advice; users should verify numbers against their own sources. Do not recommend buying or selling.
+Provide a security and as-of header, brief business summary, and table with metric, value, unit, fiscal period or timestamp, and source. Add a valuation table with method, inputs, basis and result, then material developments, risks and watch points. Check quote identity and session, period alignment, currency, comparable share basis and marked invalid ratios.

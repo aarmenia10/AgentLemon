@@ -98,91 +98,91 @@ const skillMetadata: Record<string, { version: string; tags: string[] }> = {
     tags: ['productivity', 'email', 'planning'],
   },
   'three-statement-model': {
-    version: '1.0.0',
+    version: '1.0.1',
     tags: ['finance', 'financial-modeling', 'education'],
   },
   'dcf-valuation-model': {
-    version: '1.0.0',
+    version: '1.0.1',
     tags: ['finance', 'valuation', 'education'],
   },
   'sensitivity-and-scenario-tables': {
-    version: '1.0.0',
+    version: '1.0.1',
     tags: ['finance', 'financial-modeling', 'sensitivity'],
   },
   'comparable-companies-analysis': {
-    version: '1.0.0',
+    version: '1.0.1',
     tags: ['finance', 'valuation', 'comparables'],
   },
   'market-close-brief': {
-    version: '1.0.0',
+    version: '1.0.1',
     tags: ['markets', 'briefing', 'education'],
   },
   'market-open-brief': {
-    version: '1.0.0',
+    version: '1.0.1',
     tags: ['markets', 'briefing', 'education'],
   },
   'earnings-report-summary': {
-    version: '1.0.0',
+    version: '1.0.1',
     tags: ['markets', 'earnings', 'education'],
   },
   'economic-calendar-brief': {
-    version: '1.0.0',
+    version: '1.0.1',
     tags: ['markets', 'economics', 'briefing'],
   },
   'stock-snapshot': {
-    version: '1.0.0',
+    version: '1.0.1',
     tags: ['markets', 'equities', 'education'],
   },
   'fed-decision-explainer': {
-    version: '1.0.0',
+    version: '1.0.1',
     tags: ['markets', 'central-banks', 'education'],
   },
   'monte-carlo-simulation': {
-    version: '1.0.0',
+    version: '1.0.1',
     tags: ['finance', 'financial-modeling', 'simulation'],
   },
   'lbo-model': {
-    version: '1.0.0',
+    version: '1.0.1',
     tags: ['finance', 'financial-modeling', 'education'],
   },
   'wacc-calculator': {
-    version: '1.0.0',
+    version: '1.0.1',
     tags: ['finance', 'valuation', 'financial-modeling'],
   },
   'capital-budgeting-npv-irr': {
-    version: '1.0.0',
+    version: '1.0.1',
     tags: ['finance', 'capital-budgeting', 'education'],
   },
   'loan-amortization-schedule': {
-    version: '1.0.0',
+    version: '1.0.1',
     tags: ['finance', 'loans', 'financial-modeling'],
   },
   'bond-pricing-duration-convexity': {
-    version: '1.0.0',
+    version: '1.0.1',
     tags: ['finance', 'fixed-income', 'valuation'],
   },
   'black-scholes-option-pricing': {
-    version: '1.0.0',
+    version: '1.0.1',
     tags: ['finance', 'options', 'education'],
   },
   'binomial-option-pricing': {
-    version: '1.0.0',
+    version: '1.0.1',
     tags: ['finance', 'options', 'financial-modeling'],
   },
   'portfolio-optimization-efficient-frontier': {
-    version: '1.0.0',
+    version: '1.0.1',
     tags: ['finance', 'portfolio', 'optimization'],
   },
   'value-at-risk': {
-    version: '1.0.0',
+    version: '1.0.1',
     tags: ['finance', 'risk', 'financial-modeling'],
   },
   'capm-beta-regression': {
-    version: '1.0.0',
+    version: '1.0.1',
     tags: ['finance', 'risk', 'regression'],
   },
   'break-even-analysis': {
-    version: '1.0.0',
+    version: '1.0.1',
     tags: ['finance', 'planning', 'analysis'],
   },
 }

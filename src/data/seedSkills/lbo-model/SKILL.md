@@ -5,35 +5,39 @@ description: "Builds an educational leveraged buyout model from user-provided tr
 
 # Leveraged Buyout Model
 
-Use this skill to model a hypothetical transaction from explicit user-supplied data and assumptions.
+Model acquisition funding, debt paydown and sponsor returns from specified transaction and operating assumptions.
 
-## Ask first
+## Inputs and conventions
 
-Ask for the target's financial statements, entry valuation and date, proposed debt tranches and terms, fees, forecast horizon, operating assumptions, exit assumptions, currency and units, and source for each value. Ask whether the user wants a spreadsheet or runnable code. If financial data cannot be inspected, ask the user to paste the relevant figures and sources.
+**Default:** annual year-end cash flows, stated currency scale, debt interest on opening balances, cash sweep only after minimum cash and mandatory amortization, no interim dividends unless supplied. Use the contractual day-count, reset dates, spreads, floors and principal base when given. Start with the available entry and operating inputs. Ask at most two material questions, such as the financing terms or exit assumption. Leave a missing material assumption parameterized rather than inventing leverage or an exit multiple.
 
-## Steps
+Use the same EBITDA definition at entry and exit. Specify whether sources and uses are built on a cash-free, debt-free basis or from equity purchase price with legacy claims refinanced separately. Distinguish sponsor cash, seller rollover and management dilution. Compute taxes from taxable earnings and actual deductible interest, or identify supplied cash taxes used as an input. Use opening-debt interest to avoid a circular sweep calculation unless solving the circularity explicitly.
 
-1. Separate historical inputs, transaction assumptions, financing terms, and formulas. Record the source, date, and units for every material number.
-2. Calculate uses and sources, sponsor equity contribution, and transaction fees using only supplied assumptions.
-3. Forecast operating cash flow and debt repayment, including interest, mandatory amortization, cash sweep, and any user-specified covenants.
-4. Calculate exit enterprise value from the user's exit assumption, bridge to equity proceeds using the debt schedule, and derive sponsor return metrics over the stated horizon.
-5. Add checks for sources and uses, debt balances, cash flows, interest calculations, and formula links.
-6. Include sensitivity tables for entry price, leverage, operating performance, and exit valuation only when the user supplies defensible ranges.
+## Formulas
 
-## Output format
+Money values use one currency scale, multiples are in turns, and rates are decimals per year. t is a year index.
 
-Deliver a spreadsheet or runnable code when possible, with:
+- Entry EV = entry EBITDA × entry EV/EBITDA multiple. On an equity-purchase basis, seller equity price = entry EV − legacy debt and other senior claims + acquired excess cash and other non-operating assets. Uses = seller equity price + debt refinanced + fees + required funding at close. Sources = new debt + usable target cash applied at close + seller rollover + sponsor equity. Sponsor equity is uses less other sources. Include legacy cash and debt once in the act of funding the transaction.
+- For each tranche, cash interest = opening principal × contractual annual rate × accrual year fraction on its stated basis. Pre-sweep cash = EBITDA − cash taxes − CapEx − increase in operating NWC − cash interest − other operating cash uses. Cash available for a sweep = max(0, opening cash + pre-sweep cash − mandatory principal − minimum cash), assuming no interim financing or restricted cash. Apply the contractual sweep percentage and repayment priority, capped by eligible principal.
+- Ending debt = opening debt + draws + paid-in-kind interest − mandatory principal − sweep repayments. Ending cash = opening cash + pre-sweep cash + cash draws − principal repayments − distributions, after any other modeled cash items. Flag a funding shortfall when cash falls below its minimum without committed funding.
+- Exit EV = exit EBITDA × exit multiple. Exit common equity proceeds = exit EV + distributable excess cash − outstanding debt − senior claims − exit fees. Use the sponsor's contractual share after any dilution or distribution waterfall. Sponsor MOIC = total sponsor proceeds divided by total sponsor contributions, a dimensionless multiple. Sponsor IRR solves Σ CFₜ/(1 + IRR)ᵗ = 0 with sponsor contributions negative and receipts positive. With one contribution and exit, IRR = MOIC^(1/H) − 1 for holding period H in years.
 
-- **Inputs:** transaction, operating, financing, and exit assumptions separated from formulas
-- **Sources and uses:** amounts, fees, and sponsor equity
-- **Operating forecast:** financial statements or cash-flow bridge
-- **Debt schedule:** opening balance, draws, amortization, interest, and closing balance by tranche
-- **Returns:** exit bridge, sponsor proceeds, and return measures with dates
-- **Sensitivities:** user-approved assumptions and resulting returns
-- **Checks and limitations:** tie-outs, missing sources, and unmodeled terms
+## Worked example
 
-If a file or code cannot be created, provide formulas and a clearly labeled model specification instead of claiming an executable model.
+In $m, a debt-free, cash-free target costs EV $100m plus $4m fees. New debt is $60m and sponsor equity is $44m. Cash available before interest is $6m in year 1 and $8m in year 2, with no minimum cash or mandatory amortization. Interest is 10% on opening debt and the full residual is swept. Interest is $6m in both years, sweeps are $0m and $2m, and ending debt is $60m and $58m. Year 2 EBITDA is $22m and a 6× exit gives EV of $132m and sponsor proceeds of $74m. MOIC is 1.6818× and annual IRR is 29.6849%.
 
-## Quality check
+## Pitfalls
 
-Reconcile transaction sources and uses, cash flow and debt balances, interest and return formulas, dates, currency, and units. Do not invent financing terms, operating forecasts, or market data. This is educational, not investment advice; the user must check numbers against their own sources.
+- Starting from entry EV and adding legacy debt repayment again when EV already funds it.
+- Applying a sweep to EBITDA before cash interest, taxes, capex and working capital.
+- Letting a sweep exceed outstanding debt or silently assuming new funding in a downside case.
+- Double-counting mandatory amortization or treating paid-in-kind interest as a cash interest payment.
+- Confusing two investors' ownership at exit or using MOIC as annual IRR.
+
+## Deliver and verify
+
+Show inputs and formulas first. Give a closing sources-and-uses table, operating cash flow and tranche schedules by year (opening debt, interest, mandatory principal, sweep, draws and ending debt), and a cash roll-forward. Show the exit bridge, dated sponsor contributions and receipts, MOIC and IRR. Show a sensitivity to exit multiple and EBITDA or hold period, with funding gaps visible.
+
+1. Balance closing sources and uses and reconcile legacy debt and excess cash.
+2. Tie each tranche and cash roll-forward to opening balances and enforce repayment caps and minimum cash.
+3. Reconcile exit equity to sponsor proceeds and substitute the reported IRR into the sponsor NPV equation.

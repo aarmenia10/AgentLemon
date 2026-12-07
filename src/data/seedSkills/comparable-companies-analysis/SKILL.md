@@ -5,35 +5,38 @@ description: "Builds a transparent comparable-company valuation from user-provid
 
 # Comparable Companies Analysis
 
-Use this skill to compare a company with a carefully justified peer set using consistent metrics.
+Estimate a subject's implied value from public peers, with an auditable peer selection and a bridge from enterprise value to common equity.
 
-## Ask first
+## Inputs and conventions
 
-Ask for the subject company, valuation date, reporting currency and units, candidate peers or peer-selection rules, financial statements, and the valuation metric the user wants to examine. Ask for dated market data and source links or pasted values. If browsing is available and current data is needed, use dated sources; otherwise ask the user to provide the data.
+**Default:** median of valid comparable peer multiples, using market inputs from one valuation date, LTM operating metrics available on that date, and a common currency when comparing absolute amounts. Use EV/EBITDA for suitable operating companies with positive comparable EBITDA. Consider P/E or P/B for financial institutions where debt is part of operations, and EV/revenue for loss-making operating companies with comparable margins or a clear path to comparable margins. Start with the supplied peer data. Ask at most two material questions, such as valuation date or an unresolved definition of EBITDA.
 
-## Steps
+Screen for business model, customers, geography, size, growth, margins and capital intensity. Record a reason for each inclusion and exclusion before inspecting the valuation result. Align lease treatment, noncontrolling interests, one-off adjustments, fiscal periods and GAAP versus adjusted measures. Use NTM estimates only with comparable forecast horizons and dated sources. No compounding applies to a multiple.
 
-1. Define the peer-selection criteria using business model, scale, geography, growth, and available data. Explain exclusions and do not choose peers solely to reach a desired multiple.
-2. Record enterprise value or equity value inputs and consistent financial metrics for the same date and reporting period.
-3. Calculate only metrics supported by data, such as enterprise value to revenue or EBITDA, or price to earnings. Explain why a metric is unsuitable when its denominator is negative, zero, or unavailable.
-4. Summarize the peer distribution using transparent statistics and apply a justified range to the subject company's corresponding metric.
-5. Bridge enterprise value to equity value only when cash, debt, and share-count inputs are sourced.
-6. Keep raw inputs separate from formulas and include sensitivity to the chosen peer range or subject metric.
+## Formulas
 
-## Output format
+P is share price in local currency per share, N is corresponding current shares outstanding, and M = P × N is common market capitalization. D is debt, Pr preferred equity, MI noncontrolling interest, and C excess cash and other non-operating liquid assets, in currency. Define the treatment of leases, investments and other claims explicitly.
 
-Deliver a spreadsheet or runnable code when the available capability supports it, with:
+- EV = M + D + Pr + MI − C. Use a consistent debt and cash basis across peers and the subject. LTM metric = most recent full-year metric + current year-to-date metric − prior comparable year-to-date metric, all as reported or consistently normalized.
+- EV/EBITDA = EV divided by EBITDA, and P/E = M divided by earnings attributable to common shareholders. Both are in turns (×). Exclude invalid denominators from the relevant multiple and retain the peer with a reason. Present an economically unusable multiple as not meaningful.
+- For enterprise-value multiple m, implied EV = m × the subject's matched operating metric. Implied common equity = implied EV − D − Pr − MI + C using subject amounts. Equivalently, a common-equity multiple times its matched metric produces equity directly. Price per share = implied common equity/Nₛ, with Nₛ the subject's current dilution-adjusted shares on the same equity basis. Reconcile any option or convertibles adjustment separately.
 
-- **Peer criteria:** inclusion logic and exclusions
-- **Inputs:** subject and peer values with date, unit, and source
-- **Formulas:** valuation metrics and enterprise-to-equity bridge
-- **Peer distribution:** individual multiples and summary statistics
-- **Valuation range:** selected multiple and resulting values
-- **Sensitivity and checks:** peer-range effects, units, periods, and denominator checks
-- **Limitations:** missing sources, comparability differences, and excluded metrics
+## Worked example
 
-If a file or code output cannot be created, provide the formula and table structure and say no executable model was produced.
+All balances are in $m. Three peers have (market cap, debt, excess cash, LTM EBITDA) of (210, 70, 10, 30), (340, 120, 20, 40), and (400, 130, 30, 50). With no preferred or minority claims, EVs are $270m, $440m and $500m, giving 9×, 11× and 10×. The 10× median on subject EBITDA of $35m gives EV of $350m. Subtract $80m debt and add $15m excess cash to get $285m of common equity, or $14.25 on 20m shares.
 
-## Quality check
+## Pitfalls
 
-Check source dates, currencies, units, fiscal periods, peer fit, denominator signs, and bridge arithmetic. Identify outliers and explain treatment rather than silently removing them. This is educational, not investment advice; verify all numbers against the user's sources.
+- Multiplying an EV multiple by net income or interpreting EV as equity.
+- Comparing forward peer EBITDA with the subject's trailing metric.
+- Including negative EBITDA multiples in the median as though they ranked normally.
+- Counting lease liabilities on one side of the comparison without aligning EBITDA's lease expense.
+- Dividing by weighted-average historical EPS shares when the bridge uses current fully diluted economics.
+
+## Deliver and verify
+
+Show a peer table with inclusion rationale, quote and fiscal dates, capitalization components, metric basis, multiples and exclusions. Show formulas separately, then median and range (or specified percentiles and estimator), subject metric, implied EV/equity, bridge items and per-share values at each selected multiple. Label thin samples and show the effect of a material peer exclusion.
+
+1. Tie each EV bridge and multiple back to dated inputs and recompute the median of the valid rows.
+2. Verify numerator and denominator match claimholders, periods and accounting treatment.
+3. Reconcile the subject equity bridge and share-count basis so claims are counted once.
