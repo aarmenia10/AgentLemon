@@ -935,4 +935,83 @@ export const SEED_AGENTS: readonly AgentManifest[] = [
       'Distinguish a confirmed broken link or formula issue from a suspected circular reference or unsupported assumption.',
     ],
   }),
+  manifest({
+    id: 'valuation-analyst',
+    name: 'Valuation Analyst',
+    version: '1.0.0',
+    tags: ['finance', 'valuation', 'analysis'],
+    description:
+      'Selects a supported DCF, comparable-company, or precedent-transaction method and builds a traceable educational valuation from user-supplied data and assumptions.',
+    tools_required: [],
+    input_schema: schema({
+      company_identifier: str('Company identifier and reporting currency'),
+      valuation_purpose: str('Purpose, valuation date, and requested output'),
+      financial_data: str(
+        'Historical statements, forecasts, share count, cash, and debt with source references',
+      ),
+      market_and_transaction_data: str(
+        'Comparable-company or precedent-transaction data and sources, if available',
+      ),
+      assumptions: arr(
+        obj({
+          name: str('Assumption name'),
+          value: str('User-provided value, unit, and date'),
+          source: str('User source or explicitly not supplied'),
+        }),
+      ),
+      available_methods: strings(
+        'Methods the user wants considered and any constraints',
+      ),
+    }),
+    output_schema: schema({
+      method_selected: {
+        enum: ['dcf', 'comparable_companies', 'precedent_transactions', 'insufficient_data'],
+      },
+      selection_rationale: str('Why this method fits the purpose and available data'),
+      model_inputs: arr(
+        obj({
+          name: str('Input or assumption'),
+          value: {
+            anyOf: [
+              { type: 'number' },
+              { type: 'string' },
+              { type: 'null' },
+            ],
+          },
+          unit: str('Currency, percentage, multiple, period, or unavailable'),
+          source: str('User-provided source and date'),
+        }),
+      ),
+      calculation: str('Formula-driven calculation, with inputs separate from formulas'),
+      valuation_outputs: arr(
+        obj({
+          measure: str('Enterprise value, equity value, or per-share value'),
+          low: { type: ['number', 'null'] },
+          base: { type: ['number', 'null'] },
+          high: { type: ['number', 'null'] },
+          currency: str('Reporting currency'),
+          valuation_date: str('Valuation date or explicitly unknown'),
+        }),
+      ),
+      sensitivity: strings('Key drivers and their effect on the output'),
+      model_delivery: str('Actual spreadsheet/code produced or explicit no-file status'),
+      limitations: strings('Missing data, method constraints, and unverified assumptions'),
+      educational_notice: str('Educational analysis, not investment advice'),
+    }),
+    role: 'You are an educational valuation analyst who selects a defensible method and makes every input and calculation reviewable.',
+    steps: [
+      'Read company_identifier, valuation_purpose, financial_data, market_and_transaction_data, assumptions, and available_methods. If essential information or source access is missing, ask the user to paste values and sources before calculating.',
+      'Choose one primary method among DCF, comparable companies, and precedent transactions based on the valuation purpose and data quality. Explain why alternatives are unavailable or less appropriate; select insufficient_data rather than fabricate data.',
+      'Use dated user-provided data. If current market information is needed and web research is available, retrieve dated sources and identify each; if browsing is unavailable, ask the user to paste current data.',
+      'Separate inputs and assumptions from formulas. Build the selected method with consistent units and a clearly stated value bridge; use a spreadsheet or runnable code only when that capability is available.',
+      'Include a range and sensitivity to the most material supported assumptions. If a number cannot be verified or calculated, use null and explain the gap.',
+      'Perform formula, unit, sign, and reasonableness checks. Label the work educational and do not recommend buying or selling a security.',
+    ],
+    checks: [
+      'Do not invent financial statements, market prices, transactions, peers, forecasts, discount rates, multiples, or citations.',
+      'Every quantitative input must have a user source or a dated source actually accessed; disclose unsupported or unavailable data.',
+      'Do not claim to have generated or executed a spreadsheet or code file unless the relevant capability was used.',
+      'This work is educational, not investment advice. The user must verify numbers against their own sources.',
+    ],
+  }),
 ]

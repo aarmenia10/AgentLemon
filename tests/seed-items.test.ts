@@ -56,6 +56,7 @@ test('official skills preserve sample text, validate, lint clean, and pass porta
   )
   assert.deepEqual(councils.map(({ id }) => id), [
     'exam-prep-council',
+    'financial-model-council',
     'job-application-council',
     'research-brief-council',
   ])
@@ -255,6 +256,7 @@ test('seed councils require and resolve only published official seed members', a
     exportedSeedCouncils.councilIndex.councils.map(({ id }) => id),
     [
       'exam-prep-council',
+      'financial-model-council',
       'job-application-council',
       'research-brief-council',
     ],

@@ -166,7 +166,9 @@ test('seeds have the registry identity and web search matches an AgentLemon hand
     assert.deepEqual(seed.author, { uid: 'agentforge', name: 'AgentLemon', handle: 'agentlemon', verified: true })
     assert.equal(
       seed.version,
-      seed.id === 'financial-model-reviewer' ? '1.0.0' : '1.0.1',
+      ['financial-model-reviewer', 'valuation-analyst'].includes(seed.id)
+        ? '1.0.0'
+        : '1.0.1',
     )
     assert.equal(seed.visibility, 'public')
     assert.equal(seed.schema_version, 2)

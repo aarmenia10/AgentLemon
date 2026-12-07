@@ -35,6 +35,37 @@
     {
       "skill_schema_version": 1,
       "visibility": "public",
+      "id": "comparable-companies-analysis",
+      "version": "1.0.0",
+      "name": "comparable-companies-analysis",
+      "description": "Builds a transparent comparable-company valuation from user-provided company, peer, and dated market data.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "valuation",
+        "comparables"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2609
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
       "id": "concept-explainer",
       "version": "1.0.0",
       "name": "concept-explainer",

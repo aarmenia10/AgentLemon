@@ -109,6 +109,10 @@ const skillMetadata: Record<string, { version: string; tags: string[] }> = {
     version: '1.0.0',
     tags: ['finance', 'financial-modeling', 'sensitivity'],
   },
+  'comparable-companies-analysis': {
+    version: '1.0.0',
+    tags: ['finance', 'valuation', 'comparables'],
+  },
 }
 
 export function assertPortable(item: SkillManifest | CouncilManifest) {
