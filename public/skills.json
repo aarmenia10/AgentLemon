@@ -35,6 +35,37 @@
     {
       "skill_schema_version": 1,
       "visibility": "public",
+      "id": "concept-explainer",
+      "version": "1.0.0",
+      "name": "concept-explainer",
+      "description": "Explains one learner-selected concept at the requested level using supplied material and checks understanding with a short recall prompt.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "study",
+        "learning-materials",
+        "explanations"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1972
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
       "id": "email-reply-drafter",
       "version": "1.0.1",
       "name": "email-reply-drafter",
@@ -94,6 +125,37 @@
     {
       "skill_schema_version": 1,
       "visibility": "public",
+      "id": "lecture-notes-cleanup",
+      "version": "1.0.0",
+      "name": "lecture-notes-cleanup",
+      "description": "Organizes learner-provided lecture notes for readability while preserving their meaning and marking gaps instead of filling them in.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "study",
+        "notes",
+        "organization"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1961
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
       "id": "meeting-notes-cleanup",
       "version": "1.0.1",
       "name": "meeting-notes-cleanup",
@@ -115,6 +177,37 @@
           "path": "SKILL.md",
           "kind": "instructions",
           "bytes": 1305
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "mistake-log-review",
+      "version": "1.0.0",
+      "name": "mistake-log-review",
+      "description": "Reviews a learner's recorded mistakes to identify evidence-backed error patterns and select one focused next practice step.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "study",
+        "reflection",
+        "exam-prep"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2002
         }
       ],
       "thumbs_up": 0,

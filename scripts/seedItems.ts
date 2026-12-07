@@ -57,6 +57,18 @@ const skillMetadata: Record<string, { version: string; tags: string[] }> = {
     version: '1.0.0',
     tags: ['study', 'retrieval-practice', 'adaptive-learning'],
   },
+  'mistake-log-review': {
+    version: '1.0.0',
+    tags: ['study', 'reflection', 'exam-prep'],
+  },
+  'concept-explainer': {
+    version: '1.0.0',
+    tags: ['study', 'learning-materials', 'explanations'],
+  },
+  'lecture-notes-cleanup': {
+    version: '1.0.0',
+    tags: ['study', 'notes', 'organization'],
+  },
 }
 
 export function assertPortable(item: SkillManifest | CouncilManifest) {

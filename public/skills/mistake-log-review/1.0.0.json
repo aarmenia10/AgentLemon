@@ -1,0 +1,29 @@
+{
+  "skill_schema_version": 1,
+  "visibility": "public",
+  "id": "mistake-log-review",
+  "version": "1.0.0",
+  "name": "mistake-log-review",
+  "description": "Reviews a learner's recorded mistakes to identify evidence-backed error patterns and select one focused next practice step.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": [
+    "study",
+    "reflection",
+    "exam-prep"
+  ],
+  "stats": {
+    "updated_at": "2026-12-06T00:00:00.000Z"
+  },
+  "files": [
+    {
+      "path": "SKILL.md",
+      "kind": "instructions",
+      "content": "---\r\nname: mistake-log-review\r\ndescription: \"Reviews a learner's recorded mistakes to identify evidence-backed error patterns and select one focused next practice step.\"\r\n---\r\n\r\n# Mistake Log Review\r\n\r\nUse this skill to turn a learner's own error log into targeted study actions.\r\n\r\n## Ask first\r\n\r\nAsk the learner to provide or paste the mistake log, the relevant learning material, and the assessment scope or goal. Ask whether any entries are incomplete or uncertain. If the material is inaccessible, ask for its text; do not infer missing questions or answers.\r\n\r\n## Steps\r\n\r\n1. For each entry, identify the recorded prompt or concept, the learner's response, the correction if available, and any stated reason for the error.\r\n2. Compare entries against the supplied source and group only repeated, evidenced patterns, such as a definition mix-up, missed condition, calculation step, or unsupported inference.\r\n3. Distinguish a confirmed pattern from a one-off error, incomplete record, or guess about the learner's reasoning.\r\n4. Rank patterns by recurrence and relevance to the learner's stated scope, not by assumed exam weighting.\r\n5. Recommend one specific practice action for the highest-priority pattern and a way the learner can check improvement.\r\n\r\n## Output format\r\n\r\nReturn these sections in order:\r\n\r\n- **Log reviewed:** entries and source scope available\r\n- **Patterns:** pattern; supporting entry references; source-grounded correction; confidence as confirmed or tentative\r\n- **One-off or unclear entries:** what cannot yet be classified and why\r\n- **Priority order:** ranking based on observed recurrence and stated scope\r\n- **Next practice step:** one focused activity and how to check it\r\n\r\n## Quality check\r\n\r\nEnsure every claimed pattern cites learner-provided entries, corrections agree with the supplied source, and uncertainty is visible. Do not diagnose the learner or infer motivation from mistakes. Never invent log entries or answer live graded quiz or exam questions.\r\n"
+    }
+  ]
+}

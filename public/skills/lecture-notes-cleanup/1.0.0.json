@@ -1,0 +1,29 @@
+{
+  "skill_schema_version": 1,
+  "visibility": "public",
+  "id": "lecture-notes-cleanup",
+  "version": "1.0.0",
+  "name": "lecture-notes-cleanup",
+  "description": "Organizes learner-provided lecture notes for readability while preserving their meaning and marking gaps instead of filling them in.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": [
+    "study",
+    "notes",
+    "organization"
+  ],
+  "stats": {
+    "updated_at": "2026-12-06T00:00:00.000Z"
+  },
+  "files": [
+    {
+      "path": "SKILL.md",
+      "kind": "instructions",
+      "content": "---\r\nname: lecture-notes-cleanup\r\ndescription: \"Organizes learner-provided lecture notes for readability while preserving their meaning and marking gaps instead of filling them in.\"\r\n---\r\n\r\n# Lecture Notes Cleanup\r\n\r\nUse this skill to improve the structure of notes the learner provides without rewriting uncertainty as fact.\r\n\r\n## Ask first\r\n\r\nAsk the learner to provide or paste the notes, identify the intended topic or lecture scope, and choose a preferred level of detail or format. Ask whether they have a reference source for checking unclear terms. If notes are inaccessible, ask them to paste the text.\r\n\r\n## Steps\r\n\r\n1. Preserve all substantive claims, examples, formulas, and qualifications from the notes.\r\n2. Group related points under descriptive headings and improve grammar or ordering without changing meaning.\r\n3. Separate definitions, processes, examples, and questions where that structure helps readability.\r\n4. Mark incomplete phrases, ambiguous terms, possible transcription errors, and unsupported claims as questions for the learner. Do not silently complete them.\r\n5. If a reference source is supplied, use it only to verify the relevant passages and clearly mark any correction with its source. Otherwise do not add outside facts.\r\n\r\n## Output format\r\n\r\nReturn:\r\n\r\n- **Organized notes:** cleaned text with descriptive headings\r\n- **Unclear or incomplete points:** each note fragment and the question needed to resolve it\r\n- **Possible corrections:** only when checked against a supplied reference, with a source locator\r\n- **Coverage note:** any section that appears incomplete or absent from the supplied notes\r\n\r\n## Quality check\r\n\r\nCompare the cleaned version against the original to confirm that no claim, caveat, example, or formula was silently added, removed, or strengthened. Mark uncertainty plainly and keep the result within the requested format. Never invent lecture content or answer live graded quiz or exam questions.\r\n"
+    }
+  ]
+}
