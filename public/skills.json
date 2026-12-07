@@ -342,6 +342,68 @@
     {
       "skill_schema_version": 1,
       "visibility": "public",
+      "id": "market-close-brief",
+      "version": "1.0.0",
+      "name": "market-close-brief",
+      "description": "Summarizes a specified market session using dated, attributable sources and separates observed moves from interpretation.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "markets",
+        "briefing",
+        "education"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2408
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "market-open-brief",
+      "version": "1.0.0",
+      "name": "market-open-brief",
+      "description": "Prepares a dated opening-market overview from current sources or user-provided data without making trading recommendations.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "markets",
+        "briefing",
+        "education"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2253
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
       "id": "meeting-notes-cleanup",
       "version": "1.0.1",
       "name": "meeting-notes-cleanup",

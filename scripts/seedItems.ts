@@ -113,6 +113,14 @@ const skillMetadata: Record<string, { version: string; tags: string[] }> = {
     version: '1.0.0',
     tags: ['finance', 'valuation', 'comparables'],
   },
+  'market-close-brief': {
+    version: '1.0.0',
+    tags: ['markets', 'briefing', 'education'],
+  },
+  'market-open-brief': {
+    version: '1.0.0',
+    tags: ['markets', 'briefing', 'education'],
+  },
 }
 
 export function assertPortable(item: SkillManifest | CouncilManifest) {

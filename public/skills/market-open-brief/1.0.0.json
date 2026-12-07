@@ -1,0 +1,29 @@
+{
+  "skill_schema_version": 1,
+  "visibility": "public",
+  "id": "market-open-brief",
+  "version": "1.0.0",
+  "name": "market-open-brief",
+  "description": "Prepares a dated opening-market overview from current sources or user-provided data without making trading recommendations.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": [
+    "markets",
+    "briefing",
+    "education"
+  ],
+  "stats": {
+    "updated_at": "2026-12-06T00:00:00.000Z"
+  },
+  "files": [
+    {
+      "path": "SKILL.md",
+      "kind": "instructions",
+      "content": "---\r\nname: market-open-brief\r\ndescription: \"Prepares a dated opening-market overview from current sources or user-provided data without making trading recommendations.\"\r\n---\r\n\r\n# Market Open Brief\r\n\r\nUse this skill to summarize relevant information before a specified market session begins.\r\n\r\n## Ask first\r\n\r\nAsk which market and time zone, session date, benchmarks, assets, and event types the user wants included. Ask how concise the brief should be. If current web research is not available, ask the user to paste the data and source links they want covered.\r\n\r\n## Steps\r\n\r\n1. Confirm the requested session and local open time; do not assume a country, exchange, or benchmark.\r\n2. When web research is available, gather dated sources for prior closes, current pre-market indicators if available, relevant overnight events, and scheduled economic or company events. Record publication time and time zone.\r\n3. If web research is unavailable, use only data the user provided and say which information is missing.\r\n4. Keep observed values separate from forecasts, analyst expectations, and interpretation. Label pre-market figures as indicative and time-stamped.\r\n5. State how any change or percentage was calculated and do not infer a market direction from one indicator.\r\n6. Include upcoming events only with a date, time zone, source, and clear note when the schedule may change.\r\n\r\n## Output format\r\n\r\nReturn:\r\n\r\n- **Session ahead:** market, date, opening time, and time zone\r\n- **Prior close:** requested benchmarks, values, changes, sources, and dates\r\n- **Pre-market snapshot:** time-stamped values when available, otherwise state unavailable\r\n- **Overnight developments:** sourced facts and their relevance\r\n- **Scheduled events:** event, local time, source, and uncertainty\r\n- **Unknowns and data limits:** missing, delayed, or unverified information\r\n- **Educational note:** not investment advice\r\n\r\n## Quality check\r\n\r\nConfirm all figures and events have dated sources, distinguish prior closes from indicative pre-market data, verify units and arithmetic, and disclose missing data. Market information is educational, not investment advice; users should check numbers against their own sources. Do not forecast returns or recommend trades.\r\n"
+    }
+  ]
+}

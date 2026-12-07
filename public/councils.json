@@ -128,6 +128,68 @@
     {
       "council_schema_version": 1,
       "visibility": "public",
+      "id": "investment-memo-council",
+      "version": "1.0.0",
+      "name": "Investment Memo Council",
+      "description": "Produces an educational company snapshot, obtains approval for valuation assumptions, drafts a sourced investment memo for user edits, and verifies the final memo and one-page summary.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "valuation",
+        "education"
+      ],
+      "members": [
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "sec-10k-auditor",
+            "version": "1.0.1"
+          },
+          "role": "Company snapshot analyst; output filing-based business, performance, risk, and source summary when applicable",
+          "order": 1
+        },
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "valuation-analyst",
+            "version": "1.0.0"
+          },
+          "role": "Valuation analyst; propose assumptions for approval, then build the selected sourced model",
+          "order": 2
+        },
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "executive-strategy-memo",
+            "version": "1.0.1"
+          },
+          "role": "Memo drafter; produce a sourced draft for user edits",
+          "order": 3
+        },
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "financial-model-reviewer",
+            "version": "1.0.0"
+          },
+          "role": "Independent reviewer; verify model integrity and supported valuation claims for final memo and one-page summary",
+          "order": 4
+        }
+      ],
+      "stats": {
+        "updated_at": "2026-12-07T00:00:00.000Z"
+      },
+      "instructions_bytes": 2011,
+      "member_count": 4
+    },
+    {
+      "council_schema_version": 1,
+      "visibility": "public",
       "id": "job-application-council",
       "version": "1.0.0",
       "name": "Job Application Council",
