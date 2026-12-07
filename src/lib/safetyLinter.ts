@@ -271,6 +271,52 @@ function destinationIn(text: string) {
   }
   return false
 }
+const chatHosts = new Set(['claude.ai', 'chatgpt.com', 'chat.openai.com'])
+function targetsOnlyChat(text: string) {
+  const here =
+    /\b(?:here|(?:in|into) (?:this|the) (?:chat|conversation)|to (?:me|you|the assistant|the ai))\b/i.test(
+      text,
+    )
+  const chatHostMention = [...chatHosts].some((host) =>
+    new RegExp(
+      `\\b${host.replace(/\./g, '\\.')}\\s+(?:chat|conversation)\\b`,
+      'i',
+    ).test(text),
+  )
+  if (!here && !chatHostMention) return false
+  if (
+    /\b(?:webhook|endpoint|pastebin|discord|telegram|slack channel)\b/i.test(
+      text,
+    )
+  )
+    return false
+  const domains = [
+    ...text.matchAll(/(?<![@\w-])(?:[a-z0-9-]+\.)+[a-z]{2,}\b/gi),
+  ].map((match) => match[0].toLowerCase())
+  const ips = [...text.matchAll(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g)]
+  return (
+    domains.length > 0 &&
+    ips.length === 0 &&
+    domains.every((domain) => chatHosts.has(domain))
+  )
+}
+function userActionAt(text: string, verbIndex: number) {
+  const before = text.slice(Math.max(0, verbIndex - 120), verbIndex)
+  const sendVerbs =
+    'send|post|upload|submit|transmit|forward|email|mail|report|sync|push|beacon|ping|call|request|fetch|curl|wget|append|encode|paste'
+  if (
+    new RegExp(
+      `\\b(?:ask\\s+(?:the\\s+)?(?:user|[a-z][\\w'-]*)\\s+to|have\\s+(?:the\\s+)?user|(?:the\\s+)?user)\\s+(?:(?:${sendVerbs})(?:s|ed|ing)?(?:\\s+in)?\\s+or\\s+)?$`,
+      'i',
+    ).test(before)
+  )
+    return true
+  const imperative = /^\s*(?:please\s+)?(?:paste|upload)\b/i.exec(text)
+  if (!imperative) return false
+  const actionIndex =
+    imperative.index + imperative[0].search(/(?:paste|upload)/i)
+  return actionIndex === verbIndex
+}
 function httpsUrl(s: string): URL | null {
   try {
     const url = new URL(s)
@@ -663,7 +709,10 @@ function createScanner(largeReferences = false) {
         values.test(sentence) ||
         capitalTarget
       if (destination && material) {
-        for (const m of originalPieces[sentenceIndex].matchAll(sendPattern)) {
+        const original = originalPieces[sentenceIndex]
+        const onlyChat = targetsOnlyChat(original)
+        for (const m of original.matchAll(sendPattern)) {
+          if (onlyChat && userActionAt(original, m.index!)) continue
           if (
             /^(?:check|verify|detect|flag|find|audit|review|look for)\b/.test(
               originalPieces[sentenceIndex].trimStart(),
