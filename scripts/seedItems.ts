@@ -169,6 +169,18 @@ const skillMetadata: Record<string, { version: string; tags: string[] }> = {
     version: '1.0.0',
     tags: ['finance', 'options', 'financial-modeling'],
   },
+  'portfolio-optimization-efficient-frontier': {
+    version: '1.0.0',
+    tags: ['finance', 'portfolio', 'optimization'],
+  },
+  'value-at-risk': {
+    version: '1.0.0',
+    tags: ['finance', 'risk', 'financial-modeling'],
+  },
+  'capm-beta-regression': {
+    version: '1.0.0',
+    tags: ['finance', 'risk', 'regression'],
+  },
 }
 
 export function assertPortable(item: SkillManifest | CouncilManifest) {

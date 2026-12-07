@@ -1,0 +1,29 @@
+{
+  "skill_schema_version": 1,
+  "visibility": "public",
+  "id": "value-at-risk",
+  "version": "1.0.0",
+  "name": "value-at-risk",
+  "description": "Estimates value at risk from supplied positions or returns using a user-selected method, horizon, confidence level, and documented limitations.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": [
+    "finance",
+    "risk",
+    "financial-modeling"
+  ],
+  "stats": {
+    "updated_at": "2026-12-06T00:00:00.000Z"
+  },
+  "files": [
+    {
+      "path": "SKILL.md",
+      "kind": "instructions",
+      "content": "---\r\nname: value-at-risk\r\ndescription: \"Estimates value at risk from supplied positions or returns using a user-selected method, horizon, confidence level, and documented limitations.\"\r\n---\r\n\r\n# Value at Risk\r\n\r\nUse this skill to estimate a loss threshold under an explicit model, not to predict the maximum possible loss.\r\n\r\n## Ask first\r\n\r\nAsk for positions or portfolio value, dated return or risk-factor data, currency, holding horizon, confidence level, chosen method, and any required treatment of liabilities or nonlinear instruments. Ask for source dates and whether the user wants historical, parametric, or simulation-based VaR. If data is inaccessible, request it.\r\n\r\n## Steps\r\n\r\n1. Define the loss variable, portfolio scope, horizon, confidence level, and data window.\r\n2. Keep raw positions and returns separate from formulas, scaling assumptions, and distribution choices.\r\n3. Apply only the user-selected method: historical quantile, parametric distribution, or simulation from user-approved inputs.\r\n4. State how returns are scaled to the requested horizon and what assumptions are made about independence, tails, correlations, and rebalancing.\r\n5. Include expected shortfall or backtesting only when sufficient data and user approval are available; disclose sample size and limitations.\r\n6. Explain that VaR is a quantile and does not bound losses beyond that quantile.\r\n\r\n## Output format\r\n\r\nDeliver a spreadsheet or runnable code when possible, with:\r\n\r\n- **Scope:** positions, currency, horizon, confidence, and date\r\n- **Method:** formula, data window, and assumptions\r\n- **Inputs:** sources and transformations\r\n- **VaR result:** value, units, and interpretation\r\n- **Validation:** historical exceedances or other checks when performed\r\n- **Limitations:** data gaps, tail risk, and unmodeled exposures\r\n\r\nIf no executable file can be produced, provide the formula and state that no estimate was run.\r\n\r\n## Quality check\r\n\r\nVerify confidence and horizon, return alignment, units, portfolio coverage, and method assumptions. Do not imply VaR is the worst possible loss or guarantee future behavior. This is educational, not investment advice; check all numbers against the user's sources.\r\n"
+    }
+  ]
+}

@@ -128,6 +128,37 @@
     {
       "skill_schema_version": 1,
       "visibility": "public",
+      "id": "capm-beta-regression",
+      "version": "1.0.0",
+      "name": "capm-beta-regression",
+      "description": "Estimates beta and related regression statistics from aligned, dated asset and benchmark returns supplied by the user.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "risk",
+        "regression"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2209
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
       "id": "cheat-sheet-builder",
       "version": "1.0.0",
       "name": "cheat-sheet-builder",
@@ -803,6 +834,37 @@
     {
       "skill_schema_version": 1,
       "visibility": "public",
+      "id": "portfolio-optimization-efficient-frontier",
+      "version": "1.0.0",
+      "name": "portfolio-optimization-efficient-frontier",
+      "description": "Builds an educational efficient frontier from user-supplied return and covariance assumptions and explicit portfolio constraints.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "portfolio",
+        "optimization"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2492
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
       "id": "practice-exam-simulator",
       "version": "1.0.0",
       "name": "practice-exam-simulator",
@@ -1071,6 +1133,37 @@
           "path": "SKILL.md",
           "kind": "instructions",
           "bytes": 2385
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "value-at-risk",
+      "version": "1.0.0",
+      "name": "value-at-risk",
+      "description": "Estimates value at risk from supplied positions or returns using a user-selected method, horizon, confidence level, and documented limitations.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "risk",
+        "financial-modeling"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2210
         }
       ],
       "thumbs_up": 0,
