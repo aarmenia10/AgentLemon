@@ -88,6 +88,11 @@ const EXPECTED_SEED_AGENT_IDS = [
   'household-money-review-coach',
   'debt-payoff-strategy-coach',
   'thirteen-week-cash-flow-planner',
+  'job-offer-compensation-coach',
+  'research-scope-interviewer',
+  'research-claim-auditor',
+  'decision-evidence-mapper',
+  'interview-theme-synthesizer',
 ]
 
 test('official agent seed ids match the curated registry list', () => {
