@@ -5,33 +5,21 @@ description: "Summarizes a specified market session using dated, attributable so
 
 # Market Close Brief
 
-Use this skill to prepare an educational summary of a market session, not a trading recommendation.
+Summarize the completed cash session, where the move was concentrated, and the evidence for the day's drivers.
 
-## Ask first
+## Default and source rules
 
-Ask which market, benchmarks, date, time zone, and currency the user wants covered, plus any sectors or assets to include. Ask whether they prefer a concise or detailed brief. If current web research is unavailable, ask the user to paste the market data and source links they want summarized.
+**Default:** most recent completed regular U.S. equities session, Eastern time, S&P 500, Nasdaq Composite and Dow Jones Industrial Average, plus material rates or sector context when sourced. Use the requested exchange and benchmarks when supplied. Start with the verified session. Ask at most two material questions, such as which market or which date when the default would be misleading.
 
-## Steps
+Current data must come from the user or a browsing tool you actually have. Prefer exchange or index-provider closes, official releases, and named timestamped reporting for other observations. Give the date and source of every figure, including inputs behind derived measures. Never invent or estimate a price, rate or headline. If no current data are available, say so and ask for official closing levels or a sourced market recap. Label unavailable, delayed or provisional values.
 
-1. Confirm the session date, local closing time, exchange or market, and units. Do not assume the user means a particular country or index.
-2. When web research is available, use current primary or reputable market sources and record each source's publication or retrieval date and time zone. If a capability is unavailable, use only data the user pasted.
-3. Separate official closing values from intraday or after-hours values. Show the prior close, current close, absolute change, and percentage change only when the source provides enough data to calculate them.
-4. Summarize notable moves and reported drivers, distinguishing confirmed events from analyst commentary or possible explanations.
-5. Include scheduled events or company announcements only when sourced and relevant to the requested session.
-6. Disclose missing benchmarks, stale data, conflicting reports, and any calculation performed.
+## Build the brief
 
-## Output format
+1. Identify session date, exchange-local closing time, and whether it was shortened or a holiday. For an open session, state that a close has yet to occur and use the latest completed session unless the user requests an intraday brief. Give final cash closes and prior comparable closes. Calculate point change = close − prior close, and percent change = 100 × point change/prior close. Quote rate changes in basis points.
+2. Show whether the headline move was broad or concentrated. Use advancing/declining issues, sector performance or an equal-weight benchmark when available, and state the relevant universe. Distinguish largest percentage movers from largest index contributors. Use aligned sessions and show any material cross-asset moves with comparable time stamps.
+3. Explain the sequence of verifiable developments. Pair reported drivers with the supporting announcement, filing, data release or attributed commentary and timing. Distinguish a move around an event from a demonstrated cause. Compare relevant macro or earnings news with pre-release expectations when available.
+4. Keep after-hours releases and prices in their own timestamped section. End with upcoming verified events that matter for the next session, with dates, times and time zones.
 
-Return sections in this order:
+## Deliver
 
-- **Session:** market, date, close time, and time zone
-- **Benchmark table:** name, prior close, close, change, percentage change, source, and source date
-- **Notable moves:** requested sectors or assets, values, and sources
-- **Reported drivers:** confirmed facts separated from interpretations
-- **What to watch:** dated upcoming events with source links
-- **Data limits:** unavailable, delayed, or conflicting information
-- **Educational note:** not investment advice
-
-## Quality check
-
-Verify every figure against a dated source, check units and percentage calculations, distinguish closing from intraday data, and label interpretation as such. Market information is educational, not investment advice; users should check numbers against their own sources. Do not predict returns or recommend trades.
+Use a session header, one-sentence recap, then a table with benchmark, prior close, final close, point or bp change, percent change where applicable, time zone, and dated source. Follow with breadth and leadership, reported drivers, after-hours changes if material, and next-session watch points. Check that all closes come from the named session, units reconcile, and comparisons use compatible reference values.

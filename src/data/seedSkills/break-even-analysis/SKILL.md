@@ -5,35 +5,37 @@ description: "Calculates a user-defined operating, cash, or accounting break-eve
 
 # Break-Even Analysis
 
-Use this skill to calculate a break-even threshold from explicit user-provided cost and revenue assumptions.
+Calculate the sales threshold for a stated profit or cash measure within a range where selling prices, per-unit costs, and fixed costs are stable.
 
-## Ask first
+## Inputs and conventions
 
-Ask whether the user wants operating, cash, or accounting break-even; identify the period, currency and units, fixed costs, price and variable cost per unit, product mix if applicable, and source for each value. Ask whether the output should include units, revenue, or both. If a cost or mix assumption is missing, ask for it rather than inventing a value.
+**Default:** single product, accounting operating break-even (EBIT = 0), inputs on one stated period and currency basis, excluding financing and tax. Depreciation is included in accounting operating costs and removed for a cash operating break-even. If a cash target includes debt service, taxes, working capital or capital spending, specify those flows and their timing explicitly. Compounding is unnecessary for a single period. Start with the inputs available. Ask at most two material questions, such as the cost period or the mix if multiple products are in scope.
 
-## Steps
+## Formulas
 
-1. Define the break-even measure, period, unit of sale, and scope of costs included.
-2. Keep sourced inputs and user-approved assumptions separate from formulas.
-3. For a single product, calculate contribution per unit and break-even units as fixed costs divided by positive contribution per unit. Calculate revenue break-even using the contribution margin ratio when valid.
-4. For multiple products, use only a user-provided sales mix to calculate a weighted contribution margin and explain that a changed mix changes the result.
-5. Distinguish operating, cash, and accounting break-even treatments, including depreciation, financing, or taxes only when requested and sourced.
-6. Add sensitivity to user-selected prices, costs, or mix and check the result against zero contribution, capacity, and whole-unit constraints.
+Let p and v be net realized selling price and variable cost in currency per unit, F fixed costs in currency per period, and Q units sold per period. Enter costs as positive amounts. For the selected cost definition:
 
-## Output format
+- Unit contribution c = p − v, contribution margin ratio m = c/p for p > 0, revenue R = pQ, and operating result Π = cQ − F, both R and Π in currency per period.
+- For F > 0 and c > 0, exact break-even Q* = F/c and revenue R* = F/m. For indivisible units, minimum non-loss sales are ceil(Q*) at the resulting revenue p × ceil(Q*). With F > 0 and c ≤ 0, there is no positive sales threshold.
+- For a fixed unit mix, choose a feasible sales bundle with bᵢ units of product i. Bundle contribution C = Σ [bᵢ × (pᵢ − vᵢ)] and revenue B = Σ (bᵢ × pᵢ), both currency per bundle. Required bundles per period are F/C if C > 0, rounded up for whole bundles. For revenue-share weights sᵢ (decimal fractions summing to 1), use blended ratio M = Σ (sᵢ × mᵢ) and break-even revenue F/M for M > 0.
+- If costs jump at capacity thresholds, calculate each threshold with that range's prices and costs, and accept it only if it lies within the range.
 
-Deliver a spreadsheet or runnable code when possible, with:
+## Worked example
 
-- **Scope:** break-even definition, period, and product mix
-- **Inputs:** price, costs, volume assumptions, units, and sources
-- **Formulas:** contribution margin, break-even units, and break-even revenue
-- **Results:** relevant thresholds with units and rounding method
-- **Sensitivity:** user-approved changes in key drivers
-- **Sanity checks:** contribution sign, cost coverage, capacity, and rounding
-- **Limitations:** excluded costs and assumptions
+A product sells for $19 with variable cost $12 per unit and fixed cost $1,000 per month. Contribution is $7 per unit (36.84% of sales). Exact break-even is 142.86 units or $2,714.29 per month. The first feasible whole-unit threshold is 143 units and $2,717 of sales. Operating profit is $1 at 143 units and a $6 loss at 142.
 
-If an executable file cannot be produced, provide the formula table and state that no file was created.
+## Pitfalls
 
-## Quality check
+- Dividing fixed costs by price or gross margin when selling costs vary with volume.
+- Mixing annual fixed costs with monthly sales targets or using gross prices before discounts.
+- Weighting contribution ratios by a unit mix when the weights need to be revenue shares.
+- Rounding down when partial units or bundles cannot be sold.
+- Extending a threshold beyond capacity or past a step increase in fixed costs.
 
-Check that fixed and variable costs use the same period and scope, contribution margin is positive, product mix is user-supplied, units are consistent, and rounded units cover the threshold. This is educational, not investment advice; verify all numbers against the user's sources.
+## Deliver and verify
+
+Show a cost classification table with item, period, sign, and included measure. Put formulas separately from the results table with contribution, exact threshold, feasible whole-unit or bundle threshold, revenue, and capacity status. For sensitivities, show the changed price, cost or mix and recomputed threshold.
+
+1. Recompute operating result at the exact threshold and check it is zero within rounding.
+2. Check that the first feasible whole count covers costs and the preceding count does not when a positive threshold exists.
+3. Reconcile mix weights or bundle counts to the stated mix and verify volume against the relevant capacity range.

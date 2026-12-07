@@ -5,7 +5,7 @@
       "skill_schema_version": 1,
       "visibility": "public",
       "id": "binomial-option-pricing",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "binomial-option-pricing",
       "description": "Builds a discrete-time option valuation tree from user-approved inputs, exercise rules, and model assumptions.",
       "author": {
@@ -26,7 +26,7 @@
         {
           "path": "SKILL.md",
           "kind": "instructions",
-          "bytes": 2248
+          "bytes": 3936
         }
       ],
       "thumbs_up": 0,
@@ -36,7 +36,7 @@
       "skill_schema_version": 1,
       "visibility": "public",
       "id": "black-scholes-option-pricing",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "black-scholes-option-pricing",
       "description": "Calculates a European option value and sensitivities from user-supplied inputs, stating assumptions and model limitations.",
       "author": {
@@ -57,7 +57,7 @@
         {
           "path": "SKILL.md",
           "kind": "instructions",
-          "bytes": 2127
+          "bytes": 3571
         }
       ],
       "thumbs_up": 0,
@@ -67,7 +67,7 @@
       "skill_schema_version": 1,
       "visibility": "public",
       "id": "bond-pricing-duration-convexity",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "bond-pricing-duration-convexity",
       "description": "Prices a user-specified bond and calculates duration and convexity from explicit cash flows, yield convention, and settlement assumptions.",
       "author": {
@@ -88,7 +88,7 @@
         {
           "path": "SKILL.md",
           "kind": "instructions",
-          "bytes": 2273
+          "bytes": 3745
         }
       ],
       "thumbs_up": 0,
@@ -98,7 +98,7 @@
       "skill_schema_version": 1,
       "visibility": "public",
       "id": "break-even-analysis",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "break-even-analysis",
       "description": "Calculates a user-defined operating, cash, or accounting break-even point from sourced fixed costs, variable costs, prices, and product mix.",
       "author": {
@@ -119,7 +119,7 @@
         {
           "path": "SKILL.md",
           "kind": "instructions",
-          "bytes": 2469
+          "bytes": 3599
         }
       ],
       "thumbs_up": 0,
@@ -129,7 +129,7 @@
       "skill_schema_version": 1,
       "visibility": "public",
       "id": "capital-budgeting-npv-irr",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "capital-budgeting-npv-irr",
       "description": "Evaluates user-provided project cash flows with NPV, IRR, and related checks using explicit timing and discount-rate assumptions.",
       "author": {
@@ -150,7 +150,7 @@
         {
           "path": "SKILL.md",
           "kind": "instructions",
-          "bytes": 2253
+          "bytes": 3721
         }
       ],
       "thumbs_up": 0,
@@ -160,7 +160,7 @@
       "skill_schema_version": 1,
       "visibility": "public",
       "id": "capm-beta-regression",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "capm-beta-regression",
       "description": "Estimates beta and related regression statistics from aligned, dated asset and benchmark returns supplied by the user.",
       "author": {
@@ -181,7 +181,7 @@
         {
           "path": "SKILL.md",
           "kind": "instructions",
-          "bytes": 2172
+          "bytes": 4030
         }
       ],
       "thumbs_up": 0,
@@ -222,7 +222,7 @@
       "skill_schema_version": 1,
       "visibility": "public",
       "id": "comparable-companies-analysis",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "comparable-companies-analysis",
       "description": "Builds a transparent comparable-company valuation from user-provided company, peer, and dated market data.",
       "author": {
@@ -243,7 +243,7 @@
         {
           "path": "SKILL.md",
           "kind": "instructions",
-          "bytes": 2570
+          "bytes": 4314
         }
       ],
       "thumbs_up": 0,
@@ -315,7 +315,7 @@
       "skill_schema_version": 1,
       "visibility": "public",
       "id": "dcf-valuation-model",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "dcf-valuation-model",
       "description": "Builds an educational discounted cash flow model using user-supplied financial data and explicit, reviewable assumptions.",
       "author": {
@@ -336,7 +336,7 @@
         {
           "path": "SKILL.md",
           "kind": "instructions",
-          "bytes": 2584
+          "bytes": 4475
         }
       ],
       "thumbs_up": 0,
@@ -346,7 +346,7 @@
       "skill_schema_version": 1,
       "visibility": "public",
       "id": "earnings-report-summary",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "earnings-report-summary",
       "description": "Summarizes a specified company's earnings release and filing using dated sources, separating reported results from interpretation.",
       "author": {
@@ -367,7 +367,7 @@
         {
           "path": "SKILL.md",
           "kind": "instructions",
-          "bytes": 2334
+          "bytes": 3288
         }
       ],
       "thumbs_up": 0,
@@ -377,7 +377,7 @@
       "skill_schema_version": 1,
       "visibility": "public",
       "id": "economic-calendar-brief",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "economic-calendar-brief",
       "description": "Builds a dated brief of requested economic releases and central-bank events, distinguishing scheduled, expected, and reported data.",
       "author": {
@@ -398,7 +398,7 @@
         {
           "path": "SKILL.md",
           "kind": "instructions",
-          "bytes": 2003
+          "bytes": 2964
         }
       ],
       "thumbs_up": 0,
@@ -468,7 +468,7 @@
       "skill_schema_version": 1,
       "visibility": "public",
       "id": "fed-decision-explainer",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "fed-decision-explainer",
       "description": "Explains a specified Federal Reserve decision using dated official sources and distinguishes policy facts from market interpretation.",
       "author": {
@@ -489,7 +489,7 @@
         {
           "path": "SKILL.md",
           "kind": "instructions",
-          "bytes": 2352
+          "bytes": 3384
         }
       ],
       "thumbs_up": 0,
@@ -591,7 +591,7 @@
       "skill_schema_version": 1,
       "visibility": "public",
       "id": "lbo-model",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "lbo-model",
       "description": "Builds an educational leveraged buyout model from user-provided transaction, operating, financing, and exit assumptions.",
       "author": {
@@ -612,7 +612,7 @@
         {
           "path": "SKILL.md",
           "kind": "instructions",
-          "bytes": 2590
+          "bytes": 5053
         }
       ],
       "thumbs_up": 0,
@@ -653,7 +653,7 @@
       "skill_schema_version": 1,
       "visibility": "public",
       "id": "loan-amortization-schedule",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "loan-amortization-schedule",
       "description": "Builds a loan repayment schedule from user-provided principal, rate, payment timing, and term, with balance and interest checks.",
       "author": {
@@ -674,7 +674,7 @@
         {
           "path": "SKILL.md",
           "kind": "instructions",
-          "bytes": 2259
+          "bytes": 4026
         }
       ],
       "thumbs_up": 0,
@@ -684,7 +684,7 @@
       "skill_schema_version": 1,
       "visibility": "public",
       "id": "market-close-brief",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "market-close-brief",
       "description": "Summarizes a specified market session using dated, attributable sources and separates observed moves from interpretation.",
       "author": {
@@ -705,7 +705,7 @@
         {
           "path": "SKILL.md",
           "kind": "instructions",
-          "bytes": 2371
+          "bytes": 2923
         }
       ],
       "thumbs_up": 0,
@@ -715,7 +715,7 @@
       "skill_schema_version": 1,
       "visibility": "public",
       "id": "market-open-brief",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "market-open-brief",
       "description": "Prepares a dated opening-market overview from current sources or user-provided data without making trading recommendations.",
       "author": {
@@ -736,7 +736,7 @@
         {
           "path": "SKILL.md",
           "kind": "instructions",
-          "bytes": 2216
+          "bytes": 2905
         }
       ],
       "thumbs_up": 0,
@@ -806,7 +806,7 @@
       "skill_schema_version": 1,
       "visibility": "public",
       "id": "monte-carlo-simulation",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "monte-carlo-simulation",
       "description": "Builds a reproducible Monte Carlo simulation from user-selected inputs and distributions, with assumptions, separate formulas, and validation checks.",
       "author": {
@@ -827,7 +827,7 @@
         {
           "path": "SKILL.md",
           "kind": "instructions",
-          "bytes": 2393
+          "bytes": 4336
         }
       ],
       "thumbs_up": 0,
@@ -866,7 +866,7 @@
       "skill_schema_version": 1,
       "visibility": "public",
       "id": "portfolio-optimization-efficient-frontier",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "portfolio-optimization-efficient-frontier",
       "description": "Builds an educational efficient frontier from user-supplied return and covariance assumptions and explicit portfolio constraints.",
       "author": {
@@ -887,7 +887,7 @@
         {
           "path": "SKILL.md",
           "kind": "instructions",
-          "bytes": 2454
+          "bytes": 4707
         }
       ],
       "thumbs_up": 0,
@@ -1019,7 +1019,7 @@
       "skill_schema_version": 1,
       "visibility": "public",
       "id": "sensitivity-and-scenario-tables",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "sensitivity-and-scenario-tables",
       "description": "Creates formula-driven sensitivity and scenario tables from a supplied model, with inputs separate from formulas and explicit sanity checks.",
       "author": {
@@ -1040,7 +1040,7 @@
         {
           "path": "SKILL.md",
           "kind": "instructions",
-          "bytes": 2257
+          "bytes": 4070
         }
       ],
       "thumbs_up": 0,
@@ -1081,7 +1081,7 @@
       "skill_schema_version": 1,
       "visibility": "public",
       "id": "stock-snapshot",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "stock-snapshot",
       "description": "Creates a dated, source-linked snapshot of a user-specified listed company without making a buy or sell recommendation.",
       "author": {
@@ -1102,7 +1102,7 @@
         {
           "path": "SKILL.md",
           "kind": "instructions",
-          "bytes": 2162
+          "bytes": 3189
         }
       ],
       "thumbs_up": 0,
@@ -1142,7 +1142,7 @@
       "skill_schema_version": 1,
       "visibility": "public",
       "id": "three-statement-model",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "three-statement-model",
       "description": "Builds an integrated income statement, balance sheet, and cash flow model from user-provided financials and assumptions.",
       "author": {
@@ -1163,7 +1163,7 @@
         {
           "path": "SKILL.md",
           "kind": "instructions",
-          "bytes": 2350
+          "bytes": 5083
         }
       ],
       "thumbs_up": 0,
@@ -1173,7 +1173,7 @@
       "skill_schema_version": 1,
       "visibility": "public",
       "id": "value-at-risk",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "value-at-risk",
       "description": "Estimates value at risk from supplied positions or returns using a user-selected method, horizon, confidence level, and documented limitations.",
       "author": {
@@ -1194,7 +1194,7 @@
         {
           "path": "SKILL.md",
           "kind": "instructions",
-          "bytes": 2172
+          "bytes": 4445
         }
       ],
       "thumbs_up": 0,
@@ -1204,7 +1204,7 @@
       "skill_schema_version": 1,
       "visibility": "public",
       "id": "wacc-calculator",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "wacc-calculator",
       "description": "Calculates a transparent weighted average cost of capital from user-supplied capital structure, financing costs, tax rate, and sources.",
       "author": {
@@ -1225,7 +1225,7 @@
         {
           "path": "SKILL.md",
           "kind": "instructions",
-          "bytes": 2265
+          "bytes": 4245
         }
       ],
       "thumbs_up": 0,

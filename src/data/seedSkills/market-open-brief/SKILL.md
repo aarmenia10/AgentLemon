@@ -5,33 +5,21 @@ description: "Prepares a dated opening-market overview from current sources or u
 
 # Market Open Brief
 
-Use this skill to summarize relevant information before a specified market session begins.
+Brief the upcoming cash session with timestamps, the overnight developments that matter, and the scheduled catalysts that could change the picture.
 
-## Ask first
+## Default and source rules
 
-Ask which market and time zone, session date, benchmarks, assets, and event types the user wants included. Ask how concise the brief should be. If current web research is not available, ask the user to paste the data and source links they want covered.
+**Default:** next regular U.S. equities session, Eastern time, with S&P 500, Nasdaq-100 and Dow futures when verified, major relevant overseas moves, and upcoming U.S. releases. Honor any specified market or benchmarks. Start with the available sourced data. Ask at most two material questions, such as market or session date when materially ambiguous.
 
-## Steps
+Current data must come from the user or a browsing tool you actually have. Confirm trading hours with the relevant exchange and use dated sources for data and headlines. Give the date and source of every figure and the timestamp/time zone of live or delayed quotes. Never invent or estimate a price, rate or headline. If there are no current data, say so and ask for a sourced pre-market snapshot or calendar. Mark gaps or stale values.
 
-1. Confirm the requested session and local open time; do not assume a country, exchange, or benchmark.
-2. When web research is available, gather dated sources for prior closes, current pre-market indicators if available, relevant overnight events, and scheduled economic or company events. Record publication time and time zone.
-3. If web research is unavailable, use only data the user provided and say which information is missing.
-4. Keep observed values separate from forecasts, analyst expectations, and interpretation. Label pre-market figures as indicative and time-stamped.
-5. State how any change or percentage was calculated and do not infer a market direction from one indicator.
-6. Include upcoming events only with a date, time zone, source, and clear note when the schedule may change.
+## Build the brief
 
-## Output format
+1. Verify the next open, including holidays or altered hours. State the brief's as-of time. Separate prior official cash closes, overnight cash-market moves and current futures or pre-market quotes. If the cash session already opened, label the report accordingly.
+2. For futures, identify index, contract and timestamp. Compare with the same contract's stated prior settlement or quote reference and label that basis. A futures move against settlement gives context for the open and does not measure a cash index gap. Avoid rolling contracts without flagging a change in basis. Distinguish Nasdaq-100 futures from the Nasdaq Composite cash index.
+3. Identify the largest material moves or changes in expectations. For overseas markets, state whether each quote is a final close or still trading. For company news, distinguish prior after-hours moves from current pre-market quotes. Give evidence for why a development may matter rather than assuming a single price move reveals a cause.
+4. Order catalysts on today's clock with reference periods, source, and current status. Give prior and pre-release consensus only on a comparable basis. If a release is already out, show its actual and surprise. Highlight firms with confirmed earnings timing before open or after close. Name the specific metric or statement to watch without predicting the open.
 
-Return:
+## Deliver
 
-- **Session ahead:** market, date, opening time, and time zone
-- **Prior close:** requested benchmarks, values, changes, sources, and dates
-- **Pre-market snapshot:** time-stamped values when available, otherwise state unavailable
-- **Overnight developments:** sourced facts and their relevance
-- **Scheduled events:** event, local time, source, and uncertainty
-- **Unknowns and data limits:** missing, delayed, or unverified information
-- **Educational note:** not investment advice
-
-## Quality check
-
-Confirm all figures and events have dated sources, distinguish prior closes from indicative pre-market data, verify units and arithmetic, and disclose missing data. Market information is educational, not investment advice; users should check numbers against their own sources. Do not forecast returns or recommend trades.
+Use a session and as-of header, then a table with instrument, market/session, observed value, change, reference basis, quote time and dated source. Follow with overnight drivers and a chronological catalysts table with local times, status and sources. Check trade date, trading status, referent contract, comparison base, and event timing before responding.

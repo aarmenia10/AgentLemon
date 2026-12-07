@@ -5,34 +5,38 @@ description: "Evaluates user-provided project cash flows with NPV, IRR, and rela
 
 # Capital Budgeting NPV and IRR
 
-Use this skill to analyze a project cash-flow series without inventing costs, benefits, or hurdle rates.
+Evaluate a project's incremental cash flows from a stated valuation date. Use NPV at the applicable hurdle rate to compare value created by mutually exclusive projects with comparable horizons and scope.
 
-## Ask first
+## Inputs and conventions
 
-Ask for the initial investment, dated or period-based cash flows, discount rate and its source, currency, cash-flow timing, project life, and whether projects are mutually exclusive. Ask for taxes, working capital, salvage value, and other relevant costs if they apply. If the user lacks a source or input, ask rather than filling it in.
+**Default:** nominal after-tax project cash flows in one currency, annual effective hurdle rate, year-end periods, and investment at time zero. Treat outlays as negative and receipts as positive. With actual dates, default to ACT/365 fixed and a dated IRR. Start with the available cash flows, or give the NPV function if the hurdle rate is absent. Ask at most two material questions, such as the hurdle rate or when a major cash flow occurs.
 
-## Steps
+Include incremental capex, opportunity costs, cannibalization, changes in operating working capital, and after-tax salvage or cleanup. Exclude sunk costs. If discounting unlevered project cash flows at a financing-inclusive hurdle rate, keep debt proceeds and debt service out of those cash flows. Match nominal rates with nominal cash flows and real rates with real cash flows.
 
-1. Establish the cash-flow timeline, whether flows occur at period start or end, and the investment date.
-2. Separate sourced cash flows and assumptions from formulas. Preserve nominal or real basis and currency consistently.
-3. Calculate NPV at the user-provided discount rate and IRR from the complete cash-flow series.
-4. If the cash-flow signs change more than once, flag that IRR may be multiple or misleading; calculate MIRR only with user-provided finance and reinvestment rates.
-5. Add payback or discounted payback only when requested, and state that these do not replace NPV.
-6. Compare alternatives only on a consistent horizon and disclose any unmodeled constraints.
+## Formulas
 
-## Output format
+Let CFᵢ be signed incremental cash flow i in currency, tᵢ the elapsed time from valuation in years (including t₀ = 0), and r the effective annual discount rate as a decimal. For dated flows tᵢ = elapsed calendar days/365. For a periodic effective rate rₚ with m periods per year, r = (1 + rₚ)ᵐ − 1.
 
-Deliver a spreadsheet or runnable code when possible, with:
+- Present value PVᵢ = CFᵢ/(1 + r)^(tᵢ) and NPV(r) = Σ PVᵢ, both in currency.
+- IRR is a real annual effective rate ρ > −1 solving Σ CFᵢ/(1 + ρ)^(tᵢ) = 0. Combine flows at the same time. If signs change more than once, examine an NPV profile, search the relevant rate domain and state which roots were found, or report that a unique IRR could not be established.
+- If requested and rates are supplied, MIRR = [FV₊/(−PV₋)]^(1/H) − 1. H is project years, FV₊ is positive flows compounded to the end at the annual reinvestment rate, and PV₋ is negative flows discounted to inception at the annual finance rate. Both aggregates are currency.
 
-- **Inputs:** dated project cash flows, discount rate, and sources
-- **Formulas:** NPV, IRR, and requested supplementary measures
-- **Results:** value, currency, timing basis, and interpretation
-- **Assumptions:** taxes, financing, terminal values, and exclusions
-- **Sanity checks:** timeline, signs, discounting, and multiple-IRR warnings
-- **Limitations:** missing data and unmodeled alternatives
+## Worked example
 
-If no executable file can be produced, provide the cash-flow table and formulas and state no file was created.
+A project spends $1,000 at inception and receives $600 at each of years 1 and 2. At 10%, the inflow PVs are $545.45 and $495.87, giving NPV of $41.32. The annual IRR is 13.0662%. At the unrounded IRR the NPV is zero to the cent.
 
-## Quality check
+## Pitfalls
 
-Check cash-flow timing, initial outlay sign, currency, discount rate period, and all NPV/IRR calculations. Do not assume a hurdle rate or claim that a positive NPV guarantees success. This is educational, not investment advice; verify all numbers against the user's sources.
+- Discounting the time-zero cash flow one period in a spreadsheet NPV calculation.
+- Mixing real cash flows and nominal rates or monthly cash flows and annual periodic exponents.
+- Omitting taxes on salvage, working capital recovery, or liabilities at exit.
+- Counting interest or funding twice when the hurdle rate already reflects financing.
+- Using a single solver guess for nonconventional flows or ranking mutually exclusive projects by IRR despite different timing or scale.
+
+## Deliver and verify
+
+Show the valuation date and input basis, then the formulas separately from a table with date or period, cash-flow item, signed amount, elapsed years, factor and PV. Report NPV, IRR status and roots found, and the incremental NPV comparison when appropriate. Flag unequal lives and explain when a common-horizon or equivalent annual comparison requires a repeatability assumption.
+
+1. Tie the signed cash-flow timeline to the project inputs, including the terminal items and time-zero treatment.
+2. Independently sum discounted flows and verify NPV at 0% equals the undiscounted total.
+3. Substitute each reported IRR into NPV and verify the residual against the currency precision.
