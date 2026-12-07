@@ -79,7 +79,7 @@ test('official skills preserve sample text, validate, lint clean, and pass porta
 
 test('seed skills replace id squatters and export searchable public files', async () => {
   const skills = await loadSeedSkills()
-  const seed = skills[0]
+  const seed = skills.find(({ id }) => id === 'email-reply-drafter')!
   const squatter = {
     ...seed,
     author: {

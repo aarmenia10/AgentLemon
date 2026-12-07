@@ -1,0 +1,28 @@
+{
+  "skill_schema_version": 1,
+  "visibility": "public",
+  "id": "study-packet-builder",
+  "version": "1.0.0",
+  "name": "study-packet-builder",
+  "description": "Builds an organized, source-grounded study packet for the topics and learning goals the learner selects.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": [
+    "study",
+    "learning-materials"
+  ],
+  "stats": {
+    "updated_at": "2026-12-06T00:00:00.000Z"
+  },
+  "files": [
+    {
+      "path": "SKILL.md",
+      "kind": "instructions",
+      "content": "---\r\nname: study-packet-builder\r\ndescription: \"Builds an organized, source-grounded study packet for the topics and learning goals the learner selects.\"\r\n---\r\n\r\n# Study Packet Builder\r\n\r\nUse this skill to turn supplied learning material into an organized packet for review.\r\n\r\n## Ask first\r\n\r\nAsk the learner to provide or paste the material, identify the topics and learning goals to cover, and describe any length or format limit. If a file or reading is inaccessible, ask for the relevant text. Do not invent missing course or lesson context.\r\n\r\n## Steps\r\n\r\n1. Read the supplied material and map the requested scope to its stated objectives and sections.\r\n2. Organize explanations from foundational ideas to dependent ideas. Define technical terms when the source provides enough information.\r\n3. Explain relationships, distinctions, and processes using only source-supported facts. Label any constructed example as an illustration rather than a source example.\r\n4. Include source locators for substantive explanations. Mark gaps where the material does not answer a requested learning goal.\r\n5. Respect the learner's requested length and format, and disclose any scope that could not fit.\r\n\r\n## Output format\r\n\r\nReturn a packet with these headings, in this order:\r\n\r\n1. **Scope and sources**\r\n2. **Big picture**\r\n3. **Core concepts**\r\n4. **How the concepts connect**\r\n5. **Key terms**\r\n6. **Process or worked example**\r\n7. **Recall check**\r\n8. **Gaps and limitations**\r\n\r\nUnder Recall check, include a few original review prompts followed by a separate answer section grounded in the source. If a worked example is unsupported or inapplicable, say so under that heading.\r\n\r\n## Quality check\r\n\r\nVerify that every factual explanation is supported by supplied material, the packet covers the requested scope, source gaps are visible, and the length or format limit is respected or its conflict is explained. Never invent citations or answer live graded quiz or exam questions.\r\n"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "skill_schema_version": 1,
+  "visibility": "public",
+  "id": "cheat-sheet-builder",
+  "version": "1.0.0",
+  "name": "cheat-sheet-builder",
+  "description": "Creates a compact, source-grounded study reference only when the learner confirms one is allowed and provides its size limit.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": [
+    "study",
+    "exam-prep",
+    "reference"
+  ],
+  "stats": {
+    "updated_at": "2026-12-06T00:00:00.000Z"
+  },
+  "files": [
+    {
+      "path": "SKILL.md",
+      "kind": "instructions",
+      "content": "---\r\nname: cheat-sheet-builder\r\ndescription: \"Creates a compact, source-grounded study reference only when the learner confirms one is allowed and provides its size limit.\"\r\n---\r\n\r\n# Cheat Sheet Builder\r\n\r\nUse this skill only to prepare an authorized study reference.\r\n\r\n## Ask first\r\n\r\nAsk the learner to provide or paste the source material, specify the topics, and confirm whether a reference sheet is allowed for the intended assessment. If allowed, ask for the exact size limit and format, including what counts toward the limit. If the source is inaccessible or the limit is unclear, ask the learner to provide the missing text or rule before drafting.\r\n\r\n## Steps\r\n\r\n1. If the learner says the sheet is not permitted, do not create one. Explain that no sheet was drafted and offer a source-grounded review outline instead.\r\n2. Select only high-value definitions, formulas, distinctions, and procedures from the supplied source and requested scope.\r\n3. Compress wording without changing meaning. Keep symbols, units, conditions, and exceptions that are necessary for correct use.\r\n4. Measure the draft against the user's stated limit using the requested counting method. Revise until within the limit; if the format cannot be measured reliably, explain that and ask how the learner wants it checked.\r\n5. Preserve source locators where practical and identify any requested topic the source does not cover.\r\n\r\n## Output format\r\n\r\nWhen a sheet is allowed, return:\r\n\r\n- **Allowed use:** the learner's stated permission and intended assessment\r\n- **Size limit:** the exact learner-provided rule and counting method\r\n- **Study reference:** organized content with concise headings\r\n- **Size check:** measured size and whether it is within the stated limit\r\n- **Source gaps:** requested topics not supported by the supplied material\r\n\r\nWhen it is not allowed, return:\r\n\r\n- **Status:** no cheat sheet created because the learner said it is not permitted\r\n- **Alternative:** a brief study outline based only on the supplied material\r\n\r\n## Quality check\r\n\r\nConfirm permission before drafting, stay within the stated size limit, preserve the source's conditions and qualifications, and label missing evidence. Never help conceal unauthorized material or answer live graded quiz or exam questions.\r\n"
+    }
+  ]
+}

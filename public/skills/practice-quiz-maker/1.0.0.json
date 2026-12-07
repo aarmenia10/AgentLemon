@@ -1,0 +1,29 @@
+{
+  "skill_schema_version": 1,
+  "visibility": "public",
+  "id": "practice-quiz-maker",
+  "version": "1.0.0",
+  "name": "practice-quiz-maker",
+  "description": "Runs adaptive, one-question-at-a-time practice from supplied learning material and explains each incorrect answer.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": [
+    "study",
+    "retrieval-practice",
+    "adaptive-learning"
+  ],
+  "stats": {
+    "updated_at": "2026-12-06T00:00:00.000Z"
+  },
+  "files": [
+    {
+      "path": "SKILL.md",
+      "kind": "instructions",
+      "content": "---\r\nname: practice-quiz-maker\r\ndescription: \"Runs adaptive, one-question-at-a-time practice from supplied learning material and explains each incorrect answer.\"\r\n---\r\n\r\n# Practice Quiz Maker\r\n\r\nUse this skill to help a learner retrieve and apply concepts, then focus practice on missed ideas.\r\n\r\n## Ask first\r\n\r\nAsk the learner to provide or paste the source material, state the topics and exam format to practice, and choose a session length or number of questions. If the source cannot be accessed, ask for its text. Do not use questions from an active graded quiz or exam.\r\n\r\n## Steps\r\n\r\n1. Map the requested topics and formats to the supplied material. Tell the learner if a requested topic or format is unsupported.\r\n2. Create original questions at an appropriate level, using only facts and methods supported by the source.\r\n3. Present one question at a time without its answer. Wait for the learner's attempt before evaluating or moving on.\r\n4. Mark the response correct, partially correct, or incorrect. Explain the reasoning; for an error, state the key correction and point to the source.\r\n5. Track missed concepts during this session and adapt later questions to revisit them in a different way. Do not treat confidence alone as correctness.\r\n6. At the end, summarize demonstrated strengths, missed concepts, and a focused next review step. Distinguish observed performance from topics not tested.\r\n\r\n## Output format\r\n\r\nFor each answered question, use:\r\n\r\n- **Question:** the original prompt and its format\r\n- **Your response:** a concise restatement of the learner's answer\r\n- **Result:** correct, partially correct, or incorrect\r\n- **Explanation:** why the answer is or is not supported\r\n- **Source:** section, page, or supplied excerpt locator\r\n- **Next:** the next question, targeted to a missed concept when relevant\r\n\r\nAt the end, add **Session summary** with strengths, missed concepts, untested topics, and one recommended review action.\r\n\r\n## Quality check\r\n\r\nCheck each question and explanation against the source, present only one unanswered question at a time, revisit misses without merely repeating the same wording, and disclose untested topics. Never invent facts or answer live graded quiz or exam questions.\r\n"
+    }
+  ]
+}

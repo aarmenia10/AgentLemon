@@ -4,6 +4,37 @@
     {
       "skill_schema_version": 1,
       "visibility": "public",
+      "id": "cheat-sheet-builder",
+      "version": "1.0.0",
+      "name": "cheat-sheet-builder",
+      "description": "Creates a compact, source-grounded study reference only when the learner confirms one is allowed and provides its size limit.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "study",
+        "exam-prep",
+        "reference"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2292
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
       "id": "email-reply-drafter",
       "version": "1.0.1",
       "name": "email-reply-drafter",
@@ -121,6 +152,37 @@
     {
       "skill_schema_version": 1,
       "visibility": "public",
+      "id": "practice-quiz-maker",
+      "version": "1.0.0",
+      "name": "practice-quiz-maker",
+      "description": "Runs adaptive, one-question-at-a-time practice from supplied learning material and explains each incorrect answer.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "study",
+        "retrieval-practice",
+        "adaptive-learning"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2240
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
       "id": "research-source-check",
       "version": "1.0.1",
       "name": "research-source-check",
@@ -142,6 +204,36 @@
           "path": "SKILL.md",
           "kind": "instructions",
           "bytes": 1628
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "study-packet-builder",
+      "version": "1.0.0",
+      "name": "study-packet-builder",
+      "description": "Builds an organized, source-grounded study packet for the topics and learning goals the learner selects.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "study",
+        "learning-materials"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1979
         }
       ],
       "thumbs_up": 0,

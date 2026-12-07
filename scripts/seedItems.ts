@@ -45,6 +45,18 @@ const skillMetadata: Record<string, { version: string; tags: string[] }> = {
     version: '1.0.0',
     tags: ['study', 'retrieval-practice'],
   },
+  'study-packet-builder': {
+    version: '1.0.0',
+    tags: ['study', 'learning-materials'],
+  },
+  'cheat-sheet-builder': {
+    version: '1.0.0',
+    tags: ['study', 'exam-prep', 'reference'],
+  },
+  'practice-quiz-maker': {
+    version: '1.0.0',
+    tags: ['study', 'retrieval-practice', 'adaptive-learning'],
+  },
 }
 
 export function assertPortable(item: SkillManifest | CouncilManifest) {
