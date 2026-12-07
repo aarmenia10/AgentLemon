@@ -4,6 +4,68 @@
     {
       "council_schema_version": 1,
       "visibility": "public",
+      "id": "exam-prep-council",
+      "version": "1.0.0",
+      "name": "Exam Prep Council",
+      "description": "Finds and confirms learning gaps, builds source-grounded study materials, runs adaptive practice, and turns missed concepts into a focused final plan.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "study",
+        "exam-prep",
+        "education"
+      ],
+      "members": [
+        {
+          "ref": {
+            "kind": "skill",
+            "id": "weak-spot-finder",
+            "version": "1.0.0"
+          },
+          "role": "Gap assessor; output evidence-backed weak spots and topics not yet assessed",
+          "order": 1
+        },
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "exam-prep-coach",
+            "version": "1.0.1"
+          },
+          "role": "Study-material builder; output the approved study plan and source-grounded practice materials",
+          "order": 2
+        },
+        {
+          "ref": {
+            "kind": "skill",
+            "id": "practice-quiz-maker",
+            "version": "1.0.0"
+          },
+          "role": "Adaptive quiz facilitator; output one-question-at-a-time practice and observed misses",
+          "order": 3
+        },
+        {
+          "ref": {
+            "kind": "skill",
+            "id": "mistake-log-review",
+            "version": "1.0.0"
+          },
+          "role": "Mistake reviewer; output confirmed patterns and a focused final study plan",
+          "order": 4
+        }
+      ],
+      "stats": {
+        "updated_at": "2026-12-07T00:00:00.000Z"
+      },
+      "instructions_bytes": 1727,
+      "member_count": 4
+    },
+    {
+      "council_schema_version": 1,
+      "visibility": "public",
       "id": "research-brief-council",
       "version": "1.0.0",
       "name": "Research Brief Council",

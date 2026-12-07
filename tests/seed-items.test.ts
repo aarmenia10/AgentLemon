@@ -54,7 +54,10 @@ test('official skills preserve sample text, validate, lint clean, and pass porta
       'weekly-plan',
     ],
   )
-  assert.deepEqual(councils.map(({ id }) => id), ['research-brief-council'])
+  assert.deepEqual(councils.map(({ id }) => id), [
+    'exam-prep-council',
+    'research-brief-council',
+  ])
   for (const seed of skills) {
     const previous = fixtures.find(({ id }) => id === seed.id)
     if (previous) {
@@ -249,7 +252,7 @@ test('seed councils require and resolve only published official seed members', a
   )
   assert.deepEqual(
     exportedSeedCouncils.councilIndex.councils.map(({ id }) => id),
-    ['research-brief-council'],
+    ['exam-prep-council', 'research-brief-council'],
   )
   const isPublished = memberIsPublished(inventoryForMembers)
   for (const member of council.members)
