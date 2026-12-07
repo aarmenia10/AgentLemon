@@ -10,6 +10,7 @@ import {
   classifySkillFile,
   decodeSkillFile,
   isIgnoredUploadPath,
+  isBinarySkillFile,
   parseSkillFrontmatter,
   skillManifestSchema,
   SKILL_INSTRUCTIONS_PATH,
@@ -199,6 +200,25 @@ export function draftFiles(draft: SkillDraft): SkillFile[] {
       },
     ]
   return draft.files
+}
+
+/** Update one existing text file without disturbing the rest of the draft. */
+export function updateDraftFileText(
+  draft: SkillDraft,
+  path: string,
+  content: string,
+): SkillDraft {
+  if (draft.source !== 'files') return draft
+  const file = draft.files.find((entry) => entry.path === path)
+  if (!file || isBinarySkillFile(path, file.content)) return draft
+  return {
+    ...draft,
+    files: draft.files.map((entry) =>
+      entry.path === path
+        ? { ...entry, content, kind: classifySkillFile(path, content) }
+        : entry,
+    ),
+  }
 }
 
 export function draftFromRecord(record: SkillManifest): SkillDraft {

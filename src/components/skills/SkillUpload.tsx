@@ -32,7 +32,11 @@ import {
 } from '@/lib/notPackaged'
 import { Link, useRoute } from '@/router/Router'
 import { formatBytes, skillRepository } from '@/lib/skillRepository'
-import { SKILL_INSTRUCTIONS_PATH, utf8ByteLength } from '@/lib/skillSchema'
+import {
+  isBinarySkillFile,
+  SKILL_INSTRUCTIONS_PATH,
+  utf8ByteLength,
+} from '@/lib/skillSchema'
 import { describeServiceError } from '@/lib/studioErrors'
 import {
   isHigherVersion,
@@ -61,6 +65,7 @@ import {
   frontmatterOf,
   readUpload,
   saveLabel,
+  updateDraftFileText,
   type DraftCheck,
   type RejectedFile,
   type SkillDraft,
@@ -284,6 +289,12 @@ export function SkillUpload({ editId }: { editId: string | null }) {
 
   function removeFile(path: string) {
     update({ files: draft.files.filter((f) => f.path !== path) })
+  }
+
+  function editFileText(path: string, content: string) {
+    setDraft((current) => updateDraftFileText(current, path, content))
+    setSaved(null)
+    setSaveError('')
   }
 
   function addMissingFiles(files: FileList) {
@@ -578,6 +589,7 @@ export function SkillUpload({ editId }: { editId: string | null }) {
                 files={draft.files}
                 check={check}
                 onRemove={removeFile}
+                onTextChange={editFileText}
               />
             )}
           </>
@@ -1005,10 +1017,12 @@ function FileList({
   files,
   check,
   onRemove,
+  onTextChange,
 }: {
   files: SkillFile[]
   check: DraftCheck
   onRemove: (path: string) => void
+  onTextChange: (path: string, content: string) => void
 }) {
   return (
     <ul className="space-y-2" aria-label="Files in this skill">
@@ -1018,6 +1032,7 @@ function FileList({
           file={file}
           check={check}
           onRemove={() => onRemove(file.path)}
+          onTextChange={(content) => onTextChange(file.path, content)}
         />
       ))}
     </ul>
@@ -1028,13 +1043,18 @@ function FileRow({
   file,
   check,
   onRemove,
+  onTextChange,
 }: {
   file: SkillFile
   check: DraftCheck
   onRemove: () => void
+  onTextChange: (content: string) => void
 }) {
   const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState(false)
   const panel = useId()
+  const editor = useId()
+  const editable = !isBinarySkillFile(file.path, file.content)
   return (
     <li className="rounded-3xl bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -1055,18 +1075,51 @@ function FileRow({
           className={smallButton}
           aria-expanded={open}
           aria-controls={panel}
-          onClick={() => setOpen(!open)}
+          onClick={() => {
+            if (open) setEditing(false)
+            setOpen(!open)
+          }}
         >
           {open ? 'Hide the text' : 'Show the text'}
           <span className="sr-only"> of {file.path}</span>
         </button>
+        {editable && (
+          <button
+            type="button"
+            className={smallButton}
+            aria-pressed={editing}
+            aria-controls={panel}
+            onClick={() => {
+              setOpen(true)
+              setEditing((current) => !current)
+            }}
+          >
+            {editing ? 'Done editing' : 'Edit the text'}
+            <span className="sr-only"> of {file.path}</span>
+          </button>
+        )}
         <button type="button" className={smallButton} onClick={onRemove}>
           Remove<span className="sr-only"> {file.path}</span>
         </button>
       </div>
       {open && (
         <div id={panel} className="mt-2">
-          <FileText text={file.content} label={`Text of ${file.path}`} />
+          {editing ? (
+            <textarea
+              id={editor}
+              aria-label={`Edit text of ${file.path}`}
+              value={file.content}
+              onChange={(event) => onTextChange(event.target.value)}
+              rows={14}
+              spellCheck={false}
+              className={cn(
+                inputClass(),
+                'py-2 font-mono text-xs leading-relaxed',
+              )}
+            />
+          ) : (
+            <FileText text={file.content} label={`Text of ${file.path}`} />
+          )}
         </div>
       )}
     </li>

@@ -20,6 +20,7 @@ import {
   readUpload,
   saveLabel,
   toIndexEntry,
+  updateDraftFileText,
   type SkillDraft,
   type UploadEntry,
 } from '../src/components/skills/skillDraft'
@@ -40,6 +41,7 @@ import {
   querySkills,
   DEFAULT_SKILL_QUERY,
 } from '../src/lib/skillRepository'
+import { SKILL_MAX_FILE_BYTES } from '../src/lib/skillSchema'
 import { describeServiceError } from '../src/lib/studioErrors'
 import type {
   SkillFile,
@@ -231,6 +233,63 @@ test('the text box makes a SKILL.md-only skill', () => {
     checkDraft({ ...emptySkillDraft(), source: 'text', tags: 'x' }, me)
       .problemCount,
     0,
+  )
+})
+
+test('editing a draft text file updates only that file and refreshes its checks', () => {
+  const draft = draftWith([
+    { path: 'SKILL.md', kind: 'instructions', content: SKILL_MD },
+    {
+      path: 'references/fields.md',
+      kind: 'reference',
+      content: '# Fields\n\nname\naddress\n',
+    },
+  ])
+  const edited = updateDraftFileText(
+    draft,
+    'references/fields.md',
+    '#!/bin/sh\nprintf "updated"\n',
+  )
+
+  assert.notEqual(edited, draft)
+  assert.equal(draft.files[1].content, '# Fields\n\nname\naddress\n')
+  assert.equal(edited.files[0], draft.files[0])
+  assert.equal(edited.files[1].kind, 'script')
+  assert.equal(edited.files[1].content, '#!/bin/sh\nprintf "updated"\n')
+
+  const check = checkDraft(edited, me)
+  assert.equal(check.blocked, true)
+  assert.deepEqual(
+    check.byFile
+      .get('references/fields.md')
+      ?.findings.map((f) => [f.rule, f.severity]),
+    [['SK-01', 'block']],
+  )
+
+  const oversized = updateDraftFileText(
+    edited,
+    'references/fields.md',
+    'x'.repeat(SKILL_MAX_FILE_BYTES + 1),
+  )
+  const oversizedCheck = checkDraft(oversized, me)
+  assert.ok(
+    oversizedCheck.byFile
+      .get('references/fields.md')
+      ?.problems.some((problem) => /limit is/.test(problem)),
+  )
+})
+
+test('draft text updates do not add missing files or edit binary paths', () => {
+  const draft = draftWith([
+    { path: 'SKILL.md', kind: 'instructions', content: SKILL_MD },
+    { path: 'logo.png', kind: 'reference', content: 'not editable' },
+    { path: 'references/binary.md', kind: 'reference', content: '\u0000data' },
+  ])
+  assert.equal(updateDraftFileText(draft, 'missing.md', 'added'), draft)
+  assert.equal(updateDraftFileText(draft, 'logo.png', 'changed'), draft)
+  assert.equal(
+    updateDraftFileText(draft, 'references/binary.md', 'changed'),
+    draft,
   )
 })
 
