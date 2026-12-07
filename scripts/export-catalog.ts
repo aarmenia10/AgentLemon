@@ -1,4 +1,8 @@
-import { emptyCouncilExport, type CouncilExport } from './councilExport'
+import {
+  applySeedCouncils,
+  emptyCouncilExport,
+  type CouncilExport,
+} from './councilExport'
 import type { CouncilManifest } from '../src/types/council'
 import { mkdir, readFile, rename, writeFile, rm } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -16,7 +20,11 @@ import {
   manifestSchema,
 } from '../src/lib/validateManifest'
 import type { AgentManifest, AgentRecord } from '../src/types/agent'
-import { emptySkillExport, type SkillExport } from './skillExport'
+import {
+  applySeedSkills,
+  emptySkillExport,
+  type SkillExport,
+} from './skillExport'
 import {
   emptyRatingsExport,
   writeRatingsFiles,
@@ -29,6 +37,7 @@ import { parseAllowlist, unallowedFindings } from './catalogSafety'
 import type { LinterAllowance } from './catalogSafety'
 import type { FeaturedSelection } from '../src/lib/featured'
 import { buildFeatured } from './featuredExport'
+import { loadSeedCouncils, loadSeedSkills } from './seedItems'
 
 export interface ExportNotice {
   id: string
@@ -391,6 +400,10 @@ export async function exportCatalog() {
     ),
   )
   const log = (notice: ExportNotice) => console.error(JSON.stringify(notice))
+  const [seedSkills, seedCouncils] = await Promise.all([
+    loadSeedSkills(),
+    loadSeedCouncils(),
+  ])
   // Fail on bad source seeds before making any Firestore writes.
   const seeds = buildCatalog(SEED_AGENTS, [], allow, log)
   const result = await withFirestore(async (db) => {
@@ -404,6 +417,8 @@ export async function exportCatalog() {
       allow,
       log,
       previous,
+      seedSkills,
+      seedCouncils,
     )
     if (path) await saveCheckpoint(path, result)
     if (process.env.CATALOG_RECEIPTS)
@@ -423,13 +438,20 @@ export async function exportCatalog() {
       comments: [],
     })
   }
+  const seedFiles = buildVersionFiles(seeds, [], SEED_AGENTS, allow, log)
+  const skillExport = applySeedSkills(emptySkillExport(), seedSkills, log)
+  const inventory = { catalog: seeds, files: seedFiles, ...skillExport }
+  const councilExport = applySeedCouncils(
+    emptyCouncilExport(),
+    inventory,
+    seedCouncils,
+    log,
+  )
   const output = result ?? {
-    ...emptySkillExport(),
-    ...emptyCouncilExport(),
+    ...inventory,
+    ...councilExport,
     ...emptyRatingsExport(),
     ratingsFiles: seedRatings,
-    catalog: seeds,
-    files: buildVersionFiles(seeds, [], SEED_AGENTS, allow, log),
     origins: {},
     featuredSelection: null,
   }

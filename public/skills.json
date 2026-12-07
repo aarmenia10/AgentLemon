@@ -1,4 +1,1295 @@
 {
   "skill_schema_version": 1,
-  "skills": []
+  "skills": [
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "binomial-option-pricing",
+      "version": "1.0.0",
+      "name": "binomial-option-pricing",
+      "description": "Builds a discrete-time option valuation tree from user-approved inputs, exercise rules, and model assumptions.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "options",
+        "financial-modeling"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2248
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "black-scholes-option-pricing",
+      "version": "1.0.0",
+      "name": "black-scholes-option-pricing",
+      "description": "Calculates a European option value and sensitivities from user-supplied inputs, stating assumptions and model limitations.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "options",
+        "education"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2127
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "bond-pricing-duration-convexity",
+      "version": "1.0.0",
+      "name": "bond-pricing-duration-convexity",
+      "description": "Prices a user-specified bond and calculates duration and convexity from explicit cash flows, yield convention, and settlement assumptions.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "fixed-income",
+        "valuation"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2273
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "break-even-analysis",
+      "version": "1.0.0",
+      "name": "break-even-analysis",
+      "description": "Calculates a user-defined operating, cash, or accounting break-even point from sourced fixed costs, variable costs, prices, and product mix.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "planning",
+        "analysis"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2469
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "capital-budgeting-npv-irr",
+      "version": "1.0.0",
+      "name": "capital-budgeting-npv-irr",
+      "description": "Evaluates user-provided project cash flows with NPV, IRR, and related checks using explicit timing and discount-rate assumptions.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "capital-budgeting",
+        "education"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2253
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "capm-beta-regression",
+      "version": "1.0.0",
+      "name": "capm-beta-regression",
+      "description": "Estimates beta and related regression statistics from aligned, dated asset and benchmark returns supplied by the user.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "risk",
+        "regression"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2172
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "cheat-sheet-builder",
+      "version": "1.0.0",
+      "name": "cheat-sheet-builder",
+      "description": "Creates a compact, source-grounded study reference only when the learner confirms one is allowed and provides its size limit.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "study",
+        "exam-prep",
+        "reference"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2253
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "comparable-companies-analysis",
+      "version": "1.0.0",
+      "name": "comparable-companies-analysis",
+      "description": "Builds a transparent comparable-company valuation from user-provided company, peer, and dated market data.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "valuation",
+        "comparables"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2570
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "concept-explainer",
+      "version": "1.0.0",
+      "name": "concept-explainer",
+      "description": "Explains one learner-selected concept at the requested level using supplied material and checks understanding with a short recall prompt.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "study",
+        "learning-materials",
+        "explanations"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1935
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "cover-letter-drafter",
+      "version": "1.0.0",
+      "name": "cover-letter-drafter",
+      "description": "Drafts a role-specific cover letter from a supplied job posting and the user's verified experience, without inventing qualifications.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "career",
+        "cover-letter",
+        "writing"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1650
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "dcf-valuation-model",
+      "version": "1.0.0",
+      "name": "dcf-valuation-model",
+      "description": "Builds an educational discounted cash flow model using user-supplied financial data and explicit, reviewable assumptions.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "valuation",
+        "education"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2584
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "earnings-report-summary",
+      "version": "1.0.0",
+      "name": "earnings-report-summary",
+      "description": "Summarizes a specified company's earnings release and filing using dated sources, separating reported results from interpretation.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "markets",
+        "earnings",
+        "education"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2334
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "economic-calendar-brief",
+      "version": "1.0.0",
+      "name": "economic-calendar-brief",
+      "description": "Builds a dated brief of requested economic releases and central-bank events, distinguishing scheduled, expected, and reported data.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "markets",
+        "economics",
+        "briefing"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2003
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "email-reply-drafter",
+      "version": "1.0.1",
+      "name": "email-reply-drafter",
+      "description": "Drafts a short, polite reply to an email in the user's tone, with a subject line and two alternative openings.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "sample"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1346
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "email-to-action-items",
+      "version": "1.0.0",
+      "name": "email-to-action-items",
+      "description": "Extracts decisions and actionable tasks from user-provided email text without inventing owners, deadlines, or commitments.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "productivity",
+        "email",
+        "planning"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1661
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "fed-decision-explainer",
+      "version": "1.0.0",
+      "name": "fed-decision-explainer",
+      "description": "Explains a specified Federal Reserve decision using dated official sources and distinguishes policy facts from market interpretation.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "markets",
+        "central-banks",
+        "education"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2352
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "flashcard-maker",
+      "version": "1.0.0",
+      "name": "flashcard-maker",
+      "description": "Creates concise retrieval-practice flashcards from material the learner provides, with answers traceable to the source.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "study",
+        "retrieval-practice"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1677
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "interview-prep-questions",
+      "version": "1.0.0",
+      "name": "interview-prep-questions",
+      "description": "Builds a role-specific interview question set from a supplied job posting and the user's verified experience.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "career",
+        "interview",
+        "practice"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1887
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "job-posting-analyzer",
+      "version": "1.0.0",
+      "name": "job-posting-analyzer",
+      "description": "Extracts role requirements and evaluation signals from a job posting without guessing employer priorities or candidate fit.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "career",
+        "job-search",
+        "analysis"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1882
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "lbo-model",
+      "version": "1.0.0",
+      "name": "lbo-model",
+      "description": "Builds an educational leveraged buyout model from user-provided transaction, operating, financing, and exit assumptions.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "financial-modeling",
+        "education"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2590
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "lecture-notes-cleanup",
+      "version": "1.0.0",
+      "name": "lecture-notes-cleanup",
+      "description": "Organizes learner-provided lecture notes for readability while preserving their meaning and marking gaps instead of filling them in.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "study",
+        "notes",
+        "organization"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1928
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "loan-amortization-schedule",
+      "version": "1.0.0",
+      "name": "loan-amortization-schedule",
+      "description": "Builds a loan repayment schedule from user-provided principal, rate, payment timing, and term, with balance and interest checks.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "loans",
+        "financial-modeling"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2259
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "market-close-brief",
+      "version": "1.0.0",
+      "name": "market-close-brief",
+      "description": "Summarizes a specified market session using dated, attributable sources and separates observed moves from interpretation.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "markets",
+        "briefing",
+        "education"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2371
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "market-open-brief",
+      "version": "1.0.0",
+      "name": "market-open-brief",
+      "description": "Prepares a dated opening-market overview from current sources or user-provided data without making trading recommendations.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "markets",
+        "briefing",
+        "education"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2216
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "meeting-notes-cleanup",
+      "version": "1.0.1",
+      "name": "meeting-notes-cleanup",
+      "description": "Turns rough meeting notes into clear decisions, action items with owners and dates, and open questions.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "sample"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1305
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "mistake-log-review",
+      "version": "1.0.0",
+      "name": "mistake-log-review",
+      "description": "Reviews a learner's recorded mistakes to identify evidence-backed error patterns and select one focused next practice step.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "study",
+        "reflection",
+        "exam-prep"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1968
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "monte-carlo-simulation",
+      "version": "1.0.0",
+      "name": "monte-carlo-simulation",
+      "description": "Builds a reproducible Monte Carlo simulation from user-selected inputs and distributions, with assumptions, separate formulas, and validation checks.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "financial-modeling",
+        "simulation"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2393
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "morning-news-brief",
+      "version": "1.0.1",
+      "name": "morning-news-brief",
+      "description": "Each morning, finds 3 recent news articles that match the user's work and interests and summarizes each one.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "sample"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1402
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "portfolio-optimization-efficient-frontier",
+      "version": "1.0.0",
+      "name": "portfolio-optimization-efficient-frontier",
+      "description": "Builds an educational efficient frontier from user-supplied return and covariance assumptions and explicit portfolio constraints.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "portfolio",
+        "optimization"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2454
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "practice-exam-simulator",
+      "version": "1.0.0",
+      "name": "practice-exam-simulator",
+      "description": "Runs a timed, mixed-format practice exam from supplied learning material and reviews performance after the learner finishes.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "study",
+        "exam-prep",
+        "simulation"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2449
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "practice-quiz-maker",
+      "version": "1.0.0",
+      "name": "practice-quiz-maker",
+      "description": "Runs adaptive, one-question-at-a-time practice from supplied learning material and explains each incorrect answer.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "study",
+        "retrieval-practice",
+        "adaptive-learning"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2202
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "research-source-check",
+      "version": "1.0.1",
+      "name": "research-source-check",
+      "description": "Checks a claim by finding 2 or 3 independent sources, quoting the relevant line from each, and rating confidence as high, medium, or low.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "sample"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1628
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "resume-bullet-rewriter",
+      "version": "1.0.0",
+      "name": "resume-bullet-rewriter",
+      "description": "Rewrites user-provided resume bullets for clarity and relevance while preserving only achievements and measures the user can substantiate.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "career",
+        "resume",
+        "writing"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1711
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "sensitivity-and-scenario-tables",
+      "version": "1.0.0",
+      "name": "sensitivity-and-scenario-tables",
+      "description": "Creates formula-driven sensitivity and scenario tables from a supplied model, with inputs separate from formulas and explicit sanity checks.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "financial-modeling",
+        "sensitivity"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2257
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "spaced-review-planner",
+      "version": "1.0.0",
+      "name": "spaced-review-planner",
+      "description": "Creates a realistic spaced-review schedule from supplied topics, a target date, and the learner's available study time.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "study",
+        "planning",
+        "retention"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1974
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "stock-snapshot",
+      "version": "1.0.0",
+      "name": "stock-snapshot",
+      "description": "Creates a dated, source-linked snapshot of a user-specified listed company without making a buy or sell recommendation.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "markets",
+        "equities",
+        "education"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2162
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "study-packet-builder",
+      "version": "1.0.0",
+      "name": "study-packet-builder",
+      "description": "Builds an organized, source-grounded study packet for the topics and learning goals the learner selects.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "study",
+        "learning-materials"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1940
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "three-statement-model",
+      "version": "1.0.0",
+      "name": "three-statement-model",
+      "description": "Builds an integrated income statement, balance sheet, and cash flow model from user-provided financials and assumptions.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "financial-modeling",
+        "education"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2350
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "value-at-risk",
+      "version": "1.0.0",
+      "name": "value-at-risk",
+      "description": "Estimates value at risk from supplied positions or returns using a user-selected method, horizon, confidence level, and documented limitations.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "risk",
+        "financial-modeling"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2172
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "wacc-calculator",
+      "version": "1.0.0",
+      "name": "wacc-calculator",
+      "description": "Calculates a transparent weighted average cost of capital from user-supplied capital structure, financing costs, tax rate, and sources.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "valuation",
+        "financial-modeling"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2265
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "weak-spot-finder",
+      "version": "1.0.0",
+      "name": "weak-spot-finder",
+      "description": "Finds and ranks learning gaps by comparing the learner's answers and confidence with supplied lesson material.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "study",
+        "exam-prep",
+        "diagnosis"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2146
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "weekly-plan",
+      "version": "1.0.1",
+      "name": "weekly-plan",
+      "description": "Turns a brain-dump of tasks into a prioritized week plan with time blocks and one most important task per day.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "sample"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1544
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    }
+  ]
 }

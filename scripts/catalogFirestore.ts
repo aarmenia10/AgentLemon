@@ -18,6 +18,8 @@ import { pendingChanges } from './catalogChanges'
 import { readRatingsExport } from './ratingsExport'
 import { getBlockedWordsSync } from '../src/lib/blockedWords'
 import { parseFeaturedSelection } from '../src/lib/featured'
+import type { SkillManifest } from '../src/types/skill'
+import type { CouncilManifest } from '../src/types/council'
 
 type Log = (notice: ExportNotice) => void
 
@@ -102,6 +104,8 @@ export async function readFirestoreExport(
   allow: readonly LinterAllowance[],
   log: Log,
   previous?: PublicExport,
+  seedSkills: readonly SkillManifest[] = [],
+  seedCouncils: readonly CouncilManifest[] = [],
 ) {
   // Capture receipts BEFORE reading data. Writes during a run are either
   // reflected here or remain queued for the next successful publication.
@@ -155,6 +159,7 @@ export async function readFirestoreExport(
     allow,
     log,
     previous,
+    seedSkills,
   )
   async function complete(
     inventory: Pick<PublicExport, 'catalog' | 'files' | 'origins'>,
@@ -169,6 +174,7 @@ export async function readFirestoreExport(
         councilVersions,
         log,
         previous,
+        seedCouncils,
       )),
       ...(await readRatingsExport(
         db,

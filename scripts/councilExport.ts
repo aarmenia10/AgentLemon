@@ -7,6 +7,7 @@ import {
 } from '../src/lib/councilSchema'
 import { skillVersionPath, utf8ByteLength } from '../src/lib/skillSchema'
 import { lintCouncil } from '../src/services/councilSafety'
+import { assertPortable, isOfficialAuthor } from './seedItems'
 import type {
   CouncilIndex,
   CouncilIndexEntry,
@@ -78,6 +79,60 @@ function summarize({
   }
 }
 
+export function applySeedCouncils(
+  output: CouncilExport,
+  inventory: Inventory,
+  seeds: readonly CouncilManifest[],
+  log: (notice: ExportNotice) => void = () => {},
+): CouncilExport {
+  const isPublishedMember = memberIsPublished(inventory)
+  const isMemberApproved = (ref: ItemRef) => {
+    if (!isPublishedMember(ref)) return false
+    const author =
+      ref.kind === 'agent'
+        ? inventory.catalog.find((item) => item.id === ref.id)?.author
+        : inventory.skillIndex.skills.find((item) => item.id === ref.id)?.author
+    return !!author && isOfficialAuthor(author)
+  }
+  const entries = new Map(
+    output.councilIndex.councils.map((entry) => [entry.id, entry]),
+  )
+  const councilFiles = new Map(output.councilFiles)
+  const seen = new Set<string>()
+  for (const seed of seeds) {
+    const parsed = validateCouncilRecord(
+      { ...seed, owner_uid: seed.author.uid, review_status: 'approved' },
+      { isMemberApproved },
+    )
+    if (!parsed.ok)
+      throw new Error(
+        `Invalid seed council ${seed.id}: ${parsed.issues.map(({ path, message }) => `${path}: ${message}`).join('; ')}`,
+      )
+    if (!isOfficialAuthor(seed.author))
+      throw new Error(`Seed council has a non-official author: ${seed.id}`)
+    if (seen.has(seed.id))
+      throw new Error(`Duplicate seed council id: ${seed.id}`)
+    seen.add(seed.id)
+    assertPortable(seed)
+    const existing = entries.get(seed.id)
+    if (existing && existing.author.uid !== seed.author.uid)
+      log({ id: seed.id, reason: 'seed-id squatter' })
+    entries.set(seed.id, summarize(seed))
+    for (const path of councilFiles.keys())
+      if (path.startsWith(`councils/${seed.id}/`)) councilFiles.delete(path)
+    councilFiles.set(councilVersionPath(seed.id, seed.version), seed)
+  }
+  return {
+    councilIndex: {
+      ...output.councilIndex,
+      councils: [...entries.values()].sort((a, b) =>
+        a.id.localeCompare(b.id, 'en'),
+      ),
+    },
+    councilFiles,
+  }
+}
+
 export async function readCouncilExport(
   db: Firestore,
   inventory: Inventory,
@@ -85,6 +140,7 @@ export async function readCouncilExport(
   pins: Receipt[],
   log: (notice: ExportNotice) => void,
   checkpoint?: PublicExport,
+  seeds: readonly CouncilManifest[] = [],
 ): Promise<CouncilExport> {
   // A withdrawn pin removes dependent councils, including historical versions.
   // A restored pin can revive councils absent from the public-only checkpoint.
@@ -199,13 +255,18 @@ export async function readCouncilExport(
       remove(entry.id)
     }
   }
-  return {
-    councilIndex: {
-      council_schema_version: 1,
-      councils: [...entries.values()].sort((a, b) =>
-        a.id.localeCompare(b.id, 'en'),
-      ),
+  return applySeedCouncils(
+    {
+      councilIndex: {
+        council_schema_version: 1,
+        councils: [...entries.values()].sort((a, b) =>
+          a.id.localeCompare(b.id, 'en'),
+        ),
+      },
+      councilFiles,
     },
-    councilFiles,
-  }
+    inventory,
+    seeds,
+    log,
+  )
 }

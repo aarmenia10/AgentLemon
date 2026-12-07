@@ -1,4 +1,315 @@
 {
   "council_schema_version": 1,
-  "councils": []
+  "councils": [
+    {
+      "council_schema_version": 1,
+      "visibility": "public",
+      "id": "exam-prep-council",
+      "version": "1.0.0",
+      "name": "Exam Prep Council",
+      "description": "Finds and confirms learning gaps, builds source-grounded study materials, runs adaptive practice, and turns missed concepts into a focused final plan.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "study",
+        "exam-prep",
+        "education"
+      ],
+      "members": [
+        {
+          "ref": {
+            "kind": "skill",
+            "id": "weak-spot-finder",
+            "version": "1.0.0"
+          },
+          "role": "Gap assessor; output evidence-backed weak spots and topics not yet assessed",
+          "order": 1
+        },
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "exam-prep-coach",
+            "version": "1.0.1"
+          },
+          "role": "Study-material builder; output the approved study plan and source-grounded practice materials",
+          "order": 2
+        },
+        {
+          "ref": {
+            "kind": "skill",
+            "id": "practice-quiz-maker",
+            "version": "1.0.0"
+          },
+          "role": "Adaptive quiz facilitator; output one-question-at-a-time practice and observed misses",
+          "order": 3
+        },
+        {
+          "ref": {
+            "kind": "skill",
+            "id": "mistake-log-review",
+            "version": "1.0.0"
+          },
+          "role": "Mistake reviewer; output confirmed patterns and a focused final study plan",
+          "order": 4
+        }
+      ],
+      "stats": {
+        "updated_at": "2026-12-07T00:00:00.000Z"
+      },
+      "instructions_bytes": 1727,
+      "member_count": 4
+    },
+    {
+      "council_schema_version": 1,
+      "visibility": "public",
+      "id": "financial-model-council",
+      "version": "1.0.0",
+      "name": "Financial Model Council",
+      "description": "Interviews for a financial model, obtains user approval for assumptions, builds and independently reviews the model, then delivers sensitivity tables and a concise summary.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "financial-modeling",
+        "education"
+      ],
+      "members": [
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "executive-strategy-memo",
+            "version": "1.0.1"
+          },
+          "role": "Requirements interviewer; output decision context, model scope, source needs, and proposed assumptions",
+          "order": 1
+        },
+        {
+          "ref": {
+            "kind": "skill",
+            "id": "three-statement-model",
+            "version": "1.0.0"
+          },
+          "role": "Model builder; output the approved integrated statements with formula and balance checks",
+          "order": 2
+        },
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "financial-model-reviewer",
+            "version": "1.0.0"
+          },
+          "role": "Independent reviewer; output evidenced formula, link, circularity, and assumption findings",
+          "order": 3
+        },
+        {
+          "ref": {
+            "kind": "skill",
+            "id": "sensitivity-and-scenario-tables",
+            "version": "1.0.0"
+          },
+          "role": "Sensitivity analyst; output user-approved scenario tables and the final one-page summary",
+          "order": 4
+        }
+      ],
+      "stats": {
+        "updated_at": "2026-12-07T00:00:00.000Z"
+      },
+      "instructions_bytes": 1657,
+      "member_count": 4
+    },
+    {
+      "council_schema_version": 1,
+      "visibility": "public",
+      "id": "investment-memo-council",
+      "version": "1.0.0",
+      "name": "Investment Memo Council",
+      "description": "Produces an educational company snapshot, obtains approval for valuation assumptions, drafts a sourced investment memo for user edits, and verifies the final memo and one-page summary.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "valuation",
+        "education"
+      ],
+      "members": [
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "sec-10k-auditor",
+            "version": "1.0.1"
+          },
+          "role": "Company snapshot analyst; output filing-based business, performance, risk, and source summary when applicable",
+          "order": 1
+        },
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "valuation-analyst",
+            "version": "1.0.0"
+          },
+          "role": "Valuation analyst; propose assumptions for approval, then build the selected sourced model",
+          "order": 2
+        },
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "executive-strategy-memo",
+            "version": "1.0.1"
+          },
+          "role": "Memo drafter; produce a sourced draft for user edits",
+          "order": 3
+        },
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "financial-model-reviewer",
+            "version": "1.0.0"
+          },
+          "role": "Independent reviewer; verify model integrity and supported valuation claims for final memo and one-page summary",
+          "order": 4
+        }
+      ],
+      "stats": {
+        "updated_at": "2026-12-07T00:00:00.000Z"
+      },
+      "instructions_bytes": 2011,
+      "member_count": 4
+    },
+    {
+      "council_schema_version": 1,
+      "visibility": "public",
+      "id": "job-application-council",
+      "version": "1.0.0",
+      "name": "Job Application Council",
+      "description": "Analyzes a supplied job posting, improves evidence-backed resume bullets with user approval, drafts a cover letter for user edits, and prepares role-specific interview questions.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "career",
+        "job-search",
+        "applications"
+      ],
+      "members": [
+        {
+          "ref": {
+            "kind": "skill",
+            "id": "job-posting-analyzer",
+            "version": "1.0.0"
+          },
+          "role": "Posting analyst; output explicit requirements, responsibilities, and open questions",
+          "order": 1
+        },
+        {
+          "ref": {
+            "kind": "skill",
+            "id": "resume-bullet-rewriter",
+            "version": "1.0.0"
+          },
+          "role": "Resume editor; output evidence-backed bullet rewrites for user approval",
+          "order": 2
+        },
+        {
+          "ref": {
+            "kind": "skill",
+            "id": "cover-letter-drafter",
+            "version": "1.0.0"
+          },
+          "role": "Cover-letter drafter; output a complete tailored draft for user edits",
+          "order": 3
+        },
+        {
+          "ref": {
+            "kind": "skill",
+            "id": "interview-prep-questions",
+            "version": "1.0.0"
+          },
+          "role": "Interview coach; output original role-specific questions and answer-preparation prompts",
+          "order": 4
+        }
+      ],
+      "stats": {
+        "updated_at": "2026-12-07T00:00:00.000Z"
+      },
+      "instructions_bytes": 1400,
+      "member_count": 4
+    },
+    {
+      "council_schema_version": 1,
+      "visibility": "public",
+      "id": "research-brief-council",
+      "version": "1.0.0",
+      "name": "Research Brief Council",
+      "description": "Interviews for a bounded research brief, gathers sources for user approval, drafts an executive summary for user edits, then prepares a sourced report and requested email drafts.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "research",
+        "briefing",
+        "writing"
+      ],
+      "members": [
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "academic-paper-synthesizer",
+            "version": "1.0.1"
+          },
+          "role": "Scope interviewer; produce the answerable research question, inclusion criteria, and evidence plan",
+          "order": 1
+        },
+        {
+          "ref": {
+            "kind": "skill",
+            "id": "research-source-check",
+            "version": "1.0.1"
+          },
+          "role": "Source gatherer; produce dated, relevant, independent sources with supporting claims",
+          "order": 2
+        },
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "corpus-evidence-reviewer",
+            "version": "1.0.1"
+          },
+          "role": "Executive summary drafter; produce a source-supported draft with conflicts and evidence gaps",
+          "order": 3
+        },
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "executive-strategy-memo",
+            "version": "1.0.1"
+          },
+          "role": "Final report editor; produce the sourced report and separate drafts for user-named email recipients",
+          "order": 4
+        }
+      ],
+      "stats": {
+        "updated_at": "2026-12-07T00:00:00.000Z"
+      },
+      "instructions_bytes": 1874,
+      "member_count": 4
+    }
+  ]
 }

@@ -13,6 +13,7 @@ import { agentIdSchema, versionSchema } from '../src/lib/manifestSchema'
 import { unallowedFindings, type LinterAllowance } from './catalogSafety'
 import type { ExportNotice } from './export-catalog'
 import type { Receipt } from './catalogChanges'
+import { assertPortable, isOfficialAuthor } from './seedItems'
 
 export interface SkillExport {
   skillIndex: SkillIndex
@@ -42,6 +43,51 @@ export function summarizeSkill(skill: SkillManifest): SkillIndexEntry {
   }
 }
 
+export function applySeedSkills(
+  output: SkillExport,
+  seeds: readonly SkillManifest[],
+  log: (notice: ExportNotice) => void = () => {},
+): SkillExport {
+  const entries = new Map(
+    output.skillIndex.skills.map((entry) => [entry.id, entry]),
+  )
+  const skillFiles = new Map(output.skillFiles)
+  const seen = new Set<string>()
+  for (const seed of seeds) {
+    const parsed = validateSkillRecord({
+      ...seed,
+      owner_uid: seed.author.uid,
+      review_status: 'approved',
+    })
+    if (!parsed.ok)
+      throw new Error(
+        `Invalid seed skill ${seed.id}: ${parsed.issues.map(({ path, message }) => `${path}: ${message}`).join('; ')}`,
+      )
+    if (!isOfficialAuthor(seed.author))
+      throw new Error(`Seed skill has a non-official author: ${seed.id}`)
+    if (seen.has(seed.id))
+      throw new Error(`Duplicate seed skill id: ${seed.id}`)
+    seen.add(seed.id)
+    assertPortable(seed)
+    const existing = entries.get(seed.id)
+    if (existing && existing.author.uid !== seed.author.uid)
+      log({ id: seed.id, reason: 'seed-id squatter' })
+    entries.set(seed.id, summarizeSkill(seed))
+    for (const path of skillFiles.keys())
+      if (path.startsWith(`skills/${seed.id}/`)) skillFiles.delete(path)
+    skillFiles.set(skillVersionPath(seed.id, seed.version), seed)
+  }
+  return {
+    skillIndex: {
+      ...output.skillIndex,
+      skills: [...entries.values()].sort((a, b) =>
+        a.id.localeCompare(b.id, 'en'),
+      ),
+    },
+    skillFiles,
+  }
+}
+
 export async function readSkillExport(
   db: Firestore,
   liveChanges: Receipt[],
@@ -49,6 +95,7 @@ export async function readSkillExport(
   allow: readonly LinterAllowance[],
   log: (n: ExportNotice) => void,
   previous?: SkillExport,
+  seeds: readonly SkillManifest[] = [],
 ): Promise<SkillExport> {
   const entries = new Map(
     previous?.skillIndex.skills.map((entry) => [entry.id, entry]),
@@ -163,13 +210,17 @@ export async function readSkillExport(
       remove(entry.id)
     }
   }
-  return {
-    skillIndex: {
-      skill_schema_version: 1,
-      skills: [...entries.values()].sort((a, b) =>
-        a.id.localeCompare(b.id, 'en'),
-      ),
+  return applySeedSkills(
+    {
+      skillIndex: {
+        skill_schema_version: 1,
+        skills: [...entries.values()].sort((a, b) =>
+          a.id.localeCompare(b.id, 'en'),
+        ),
+      },
+      skillFiles,
     },
-    skillFiles,
-  }
+    seeds,
+    log,
+  )
 }

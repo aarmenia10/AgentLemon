@@ -15,8 +15,8 @@ test('catalog loads local files and hosting URLs; missing pins and invalid sourc
   const catalog = await loadCatalog('public/catalog.json')
   assert.equal(catalog.length, SEED_AGENTS.length)
   assert.equal(
-    selectAgent(catalog, 'postgres-index-tuner@1.0.0').version,
-    '1.0.0',
+    selectAgent(catalog, 'postgres-index-tuner@1.0.1').version,
+    '1.0.1',
   )
   assert.throws(() => selectAgent(catalog, 'postgres-index-tuner@9.9.9'))
   assert.throws(() => selectAgent(catalog, 'postgres-index-tuner@'))
@@ -45,7 +45,7 @@ test('catalog loads local files and hosting URLs; missing pins and invalid sourc
 test('MCP session supports search, prompts, schemas, resources, switching and invalid input', async () => {
   const server = createRegistryServer(
     [...SEED_AGENTS],
-    'python-regex-deobfuscator@1.0.0',
+    'python-regex-deobfuscator@1.0.1',
   )
   const client = new Client({ name: 'integration-test', version: '1.0.0' })
   const [clientTransport, serverTransport] =
@@ -103,7 +103,7 @@ test('MCP session supports search, prompts, schemas, resources, switching and in
     assert.match(JSON.stringify(task), /ready_for_client_execution/)
     const switched = await client.callTool({
       name: 'switch_agent',
-      arguments: { agent_id: 'postgres-index-tuner@1.0.0' },
+      arguments: { agent_id: 'postgres-index-tuner@1.0.1' },
     })
     assert.notEqual(switched.isError, true)
     const tools = (await client.listTools()).tools
@@ -154,7 +154,7 @@ test('built Node executable speaks real stdio MCP and loads its bundled catalog 
       `data:text/javascript,${encodeURIComponent("globalThis.fetch = async () => { throw new Error('offline') }")}`,
       executable,
       '--agent',
-      'sec-10k-auditor@1.0.0',
+      'sec-10k-auditor@1.0.1',
     ],
     cwd,
     stderr: 'pipe',

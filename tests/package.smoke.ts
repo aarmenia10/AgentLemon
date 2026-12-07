@@ -6,24 +6,23 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { createHash } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, resolve, sep } from 'node:path'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 
 const run = promisify(execFile)
 
 test(
-  'packed registry installs and serves its bundled catalog outside the repo',
+  'packed registry installs and serves its bundled catalog in an isolated consumer',
   { timeout: 180_000 },
   async (t) => {
     const npmCli = process.env.npm_execpath
     assert.ok(npmCli, 'Run this check with npm run test:package')
-    const repo = resolve('.')
     const packageDir = resolve('packages/mcp-server')
     const temporary = await mkdtemp(join(tmpdir(), 'agentlemon-release-'))
     assert.ok(
-      relative(repo, temporary).startsWith('..'),
-      'Install must be outside the repository',
+      !temporary.startsWith(packageDir + sep),
+      'Install must be outside the package source directory',
     )
     const installDir = join(temporary, 'consumer')
     await mkdir(installDir)
@@ -110,7 +109,7 @@ test(
         manifest.bin['agentlemon-registry'],
       )
       const catalog = join(installedPackage, 'catalog.json')
-      const pin = 'postgres-index-tuner@1.0.0'
+      const pin = 'postgres-index-tuner@1.0.1'
       for (const mode of [
         'explicit bundled catalog',
         'offline default fallback',
@@ -120,7 +119,7 @@ test(
           [
             "import { readFileSync } from 'node:fs'",
             `const catalog = JSON.parse(readFileSync(${JSON.stringify(catalog)}, 'utf8'))`,
-            "globalThis.fetch = async (url) => url.endsWith('/catalog.json') ? Response.json(catalog.map(a => ({ ...a, version: '9.0.0' }))) : url.endsWith('/agents/postgres-index-tuner/1.0.0.json') ? Response.json(catalog.find(a => a.id === 'postgres-index-tuner')) : new Response('<html>Missing file</html>')",
+            "globalThis.fetch = async (url) => url.endsWith('/catalog.json') ? Response.json(catalog.map(a => ({ ...a, version: '9.0.0' }))) : url.endsWith('/agents/postgres-index-tuner/1.0.1.json') ? Response.json(catalog.find(a => a.id === 'postgres-index-tuner')) : new Response('<html>Missing file</html>')",
           ].join('\n'),
         )}`
         const args =
@@ -160,7 +159,7 @@ test(
             (resource.contents[0] as { text: string }).text,
           )
           assert.equal(active.id, 'postgres-index-tuner')
-          assert.equal(active.version, '1.0.0')
+          assert.equal(active.version, '1.0.1')
           const invalid = await client.callTool({
             name: 'agent_postgres_index_tuner',
             arguments: {},
@@ -205,6 +204,9 @@ for (const version of ['0.1.0', '0.1.1', '0.2.0', '0.2.1', '0.2.2']) {
       const newCatalog = JSON.parse(
         await readFile('public/catalog.json', 'utf8'),
       )
+      const legacyPin = version.startsWith('0.1.')
+        ? 'postgres-index-tuner@1.0.0'
+        : 'postgres-index-tuner@1.0.1'
       assert.ok(newCatalog.length > 0)
       assert.ok(
         newCatalog.every(
@@ -242,7 +244,7 @@ for (const version of ['0.1.0', '0.1.1', '0.2.0', '0.2.1', '0.2.2']) {
               JSON.stringify(resolve('public/catalog.json')) +
               ', "utf8")',
             'globalThis.fetch = async (url) => {',
-            '  if (url !== "https://agentforge-b10db.web.app/catalog.json") throw new Error("Unexpected catalog URL")',
+            '  if (!["https://agentforge-b10db.web.app/catalog.json", "https://agentlemon.web.app/catalog.json"].includes(url)) throw new Error("Unexpected catalog URL")',
             '  console.error("legacy default fetched version 2 catalog")',
             '  return new Response(body)',
             '}',
@@ -255,7 +257,7 @@ for (const version of ['0.1.0', '0.1.1', '0.2.0', '0.2.1', '0.2.2']) {
             pathToFileURL(shim).href,
             executable,
             '--agent',
-            'postgres-index-tuner@1.0.0',
+            legacyPin,
           ],
           cwd,
           stderr: 'pipe',

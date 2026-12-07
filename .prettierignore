@@ -6,6 +6,8 @@ coverage/
 .firebase/
 **/package-lock.json
 public/catalog.json
+public/skills.json
+public/councils.json
 packages/mcp-server/catalog.json
 packages/mcp-server/src/guide.ts
 
@@ -44,3 +46,6 @@ public/mcp/
 
 # Verification records are evidence and are kept exactly as filed.
 docs/verification/
+
+# Official skills are shipped to users byte for byte; the formatter must not rewrite their text.
+src/data/seedSkills/
