@@ -164,9 +164,10 @@ test('only approved public records enter catalog.json; storage metadata never le
 test('seeds have the registry identity and web search matches an AgentLemon handle', () => {
   for (const seed of SEED_AGENTS) {
     assert.deepEqual(seed.author, { uid: 'agentforge', name: 'AgentLemon', handle: 'agentlemon', verified: true })
+    const roundTwoSeed = SEED_AGENTS.indexOf(seed) >= 17
     assert.equal(
       seed.version,
-      ['financial-model-reviewer', 'valuation-analyst'].includes(seed.id)
+      roundTwoSeed || ['financial-model-reviewer', 'valuation-analyst'].includes(seed.id)
         ? '1.0.0'
         : '1.0.1',
     )

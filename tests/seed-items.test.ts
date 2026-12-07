@@ -65,6 +65,38 @@ const DEPTH_PASS_SKILLS = [
   'wacc-calculator',
 ]
 
+const EXPECTED_SEED_AGENT_IDS = [
+  'campaign-brief-crew',
+  'story-continuity-editor',
+  'corpus-evidence-reviewer',
+  'incident-hypothesis-review',
+  'sec-10k-auditor',
+  'react19-tailwind-modernizer',
+  'solidity-reentrancy-guard',
+  'postgres-index-tuner',
+  'academic-paper-synthesizer',
+  'fastapi-mcp-scaffolder',
+  'k8s-manifest-hardening',
+  'executive-strategy-memo',
+  'python-regex-deobfuscator',
+  'churn-risk-forecaster',
+  'exam-prep-coach',
+  'financial-model-reviewer',
+  'valuation-analyst',
+  'bug-reproduction-coach',
+  'code-change-review-coach',
+  'household-money-review-coach',
+  'debt-payoff-strategy-coach',
+  'thirteen-week-cash-flow-planner',
+]
+
+test('official agent seed ids match the curated registry list', () => {
+  assert.deepEqual(
+    SEED_AGENTS.map(({ id }) => id),
+    EXPECTED_SEED_AGENT_IDS,
+  )
+})
+
 test('official skills preserve sample text, validate, lint clean, and pass portability checks', async () => {
   const [skills, councils, fixtureText] = await Promise.all([
     loadSeedSkills(),
