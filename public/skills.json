@@ -126,6 +126,37 @@
     {
       "skill_schema_version": 1,
       "visibility": "public",
+      "id": "email-to-action-items",
+      "version": "1.0.0",
+      "name": "email-to-action-items",
+      "description": "Extracts decisions and actionable tasks from user-provided email text without inventing owners, deadlines, or commitments.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "productivity",
+        "email",
+        "planning"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1694
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
       "id": "flashcard-maker",
       "version": "1.0.0",
       "name": "flashcard-maker",
@@ -148,6 +179,37 @@
           "path": "SKILL.md",
           "kind": "instructions",
           "bytes": 1709
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "interview-prep-questions",
+      "version": "1.0.0",
+      "name": "interview-prep-questions",
+      "description": "Builds a role-specific interview question set from a supplied job posting and the user's verified experience.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "career",
+        "interview",
+        "practice"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1922
         }
       ],
       "thumbs_up": 0,

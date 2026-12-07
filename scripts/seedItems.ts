@@ -89,6 +89,14 @@ const skillMetadata: Record<string, { version: string; tags: string[] }> = {
     version: '1.0.0',
     tags: ['career', 'cover-letter', 'writing'],
   },
+  'interview-prep-questions': {
+    version: '1.0.0',
+    tags: ['career', 'interview', 'practice'],
+  },
+  'email-to-action-items': {
+    version: '1.0.0',
+    tags: ['productivity', 'email', 'planning'],
+  },
 }
 
 export function assertPortable(item: SkillManifest | CouncilManifest) {

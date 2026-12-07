@@ -66,6 +66,68 @@
     {
       "council_schema_version": 1,
       "visibility": "public",
+      "id": "job-application-council",
+      "version": "1.0.0",
+      "name": "Job Application Council",
+      "description": "Analyzes a supplied job posting, improves evidence-backed resume bullets with user approval, drafts a cover letter for user edits, and prepares role-specific interview questions.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "career",
+        "job-search",
+        "applications"
+      ],
+      "members": [
+        {
+          "ref": {
+            "kind": "skill",
+            "id": "job-posting-analyzer",
+            "version": "1.0.0"
+          },
+          "role": "Posting analyst; output explicit requirements, responsibilities, and open questions",
+          "order": 1
+        },
+        {
+          "ref": {
+            "kind": "skill",
+            "id": "resume-bullet-rewriter",
+            "version": "1.0.0"
+          },
+          "role": "Resume editor; output evidence-backed bullet rewrites for user approval",
+          "order": 2
+        },
+        {
+          "ref": {
+            "kind": "skill",
+            "id": "cover-letter-drafter",
+            "version": "1.0.0"
+          },
+          "role": "Cover-letter drafter; output a complete tailored draft for user edits",
+          "order": 3
+        },
+        {
+          "ref": {
+            "kind": "skill",
+            "id": "interview-prep-questions",
+            "version": "1.0.0"
+          },
+          "role": "Interview coach; output original role-specific questions and answer-preparation prompts",
+          "order": 4
+        }
+      ],
+      "stats": {
+        "updated_at": "2026-12-07T00:00:00.000Z"
+      },
+      "instructions_bytes": 1400,
+      "member_count": 4
+    },
+    {
+      "council_schema_version": 1,
+      "visibility": "public",
       "id": "research-brief-council",
       "version": "1.0.0",
       "name": "Research Brief Council",

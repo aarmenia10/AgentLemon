@@ -1,0 +1,29 @@
+{
+  "skill_schema_version": 1,
+  "visibility": "public",
+  "id": "interview-prep-questions",
+  "version": "1.0.0",
+  "name": "interview-prep-questions",
+  "description": "Builds a role-specific interview question set from a supplied job posting and the user's verified experience.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": [
+    "career",
+    "interview",
+    "practice"
+  ],
+  "stats": {
+    "updated_at": "2026-12-06T00:00:00.000Z"
+  },
+  "files": [
+    {
+      "path": "SKILL.md",
+      "kind": "instructions",
+      "content": "---\r\nname: interview-prep-questions\r\ndescription: \"Builds a role-specific interview question set from a supplied job posting and the user's verified experience.\"\r\n---\r\n\r\n# Interview Prep Questions\r\n\r\nUse this skill to help a user prepare for a specific interview with original practice questions.\r\n\r\n## Ask first\r\n\r\nAsk for the job posting or role description, the interview type and level if known, and the user's relevant experience or resume facts. Ask which topics feel most challenging. If the posting cannot be accessed, request its text; do not assume company or interviewer details.\r\n\r\n## Steps\r\n\r\n1. Extract the posting's explicit responsibilities and requirements.\r\n2. Create original questions covering role-relevant skills, behavioral examples, and any interview format the user named.\r\n3. For each question, note what evidence or experience a strong answer could draw on, without inventing the user's story.\r\n4. Include a short preparation prompt for the user to build an answer from their own facts.\r\n5. Add questions the user can ask the employer only when they are grounded in the posting or user-provided context.\r\n\r\n## Output format\r\n\r\nReturn sections in this order:\r\n\r\n- **Interview context:** role and format, with unknown details stated\r\n- **Role themes:** requirements used to shape questions\r\n- **Practice questions:** numbered questions grouped by theme\r\n- **Answer preparation:** evidence the user may draw on and a prompt to structure each response\r\n- **Questions for the employer:** relevant questions or a note that more context is needed\r\n- **Practice next step:** offer to ask one question at a time and give feedback on the user's answer\r\n\r\n## Quality check\r\n\r\nEnsure every role-specific question maps to the supplied posting or the user's stated experience, distinguish suggestions from known interview facts, and avoid writing fabricated personal stories. Do not promise hiring outcomes.\r\n"
+    }
+  ]
+}

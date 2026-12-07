@@ -56,6 +56,7 @@ test('official skills preserve sample text, validate, lint clean, and pass porta
   )
   assert.deepEqual(councils.map(({ id }) => id), [
     'exam-prep-council',
+    'job-application-council',
     'research-brief-council',
   ])
   for (const seed of skills) {
@@ -252,7 +253,11 @@ test('seed councils require and resolve only published official seed members', a
   )
   assert.deepEqual(
     exportedSeedCouncils.councilIndex.councils.map(({ id }) => id),
-    ['exam-prep-council', 'research-brief-council'],
+    [
+      'exam-prep-council',
+      'job-application-council',
+      'research-brief-council',
+    ],
   )
   const isPublished = memberIsPublished(inventoryForMembers)
   for (const member of council.members)
