@@ -1,4 +1,150 @@
 {
   "skill_schema_version": 1,
-  "skills": []
+  "skills": [
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "email-reply-drafter",
+      "version": "1.0.1",
+      "name": "email-reply-drafter",
+      "description": "Drafts a short, polite reply to an email in the user's tone, with a subject line and two alternative openings.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "sample"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1346
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "meeting-notes-cleanup",
+      "version": "1.0.1",
+      "name": "meeting-notes-cleanup",
+      "description": "Turns rough meeting notes into clear decisions, action items with owners and dates, and open questions.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "sample"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1305
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "morning-news-brief",
+      "version": "1.0.1",
+      "name": "morning-news-brief",
+      "description": "Each morning, finds 3 recent news articles that match the user's work and interests and summarizes each one.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "sample"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1402
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "research-source-check",
+      "version": "1.0.1",
+      "name": "research-source-check",
+      "description": "Checks a claim by finding 2 or 3 independent sources, quoting the relevant line from each, and rating confidence as high, medium, or low.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "sample"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1628
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "weekly-plan",
+      "version": "1.0.1",
+      "name": "weekly-plan",
+      "description": "Turns a brain-dump of tasks into a prioritized week plan with time blocks and one most important task per day.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "sample"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 1544
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    }
+  ]
 }

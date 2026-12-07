@@ -163,7 +163,8 @@ test('only approved public records enter catalog.json; storage metadata never le
 
 test('seeds have the registry identity and web search matches an AgentLemon handle', () => {
   for (const seed of SEED_AGENTS) {
-    assert.deepEqual(seed.author, { uid: 'agentforge', name: 'AgentForge', handle: 'agentforge', verified: true })
+    assert.deepEqual(seed.author, { uid: 'agentforge', name: 'AgentLemon', handle: 'agentlemon', verified: true })
+    assert.equal(seed.version, '1.0.1')
     assert.equal(seed.visibility, 'public')
     assert.equal(seed.schema_version, 2)
   }

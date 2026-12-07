@@ -55,9 +55,9 @@ function manifest(seed: Seed): AgentManifest {
   const { role, steps, checks, framework = 'mcp_native', ...fields } = seed
   return {
     ...fields,
-    version: '1.0.0',
+    version: '1.0.1',
     framework,
-    author: { uid: 'agentforge', name: 'AgentForge', handle: 'agentforge', verified: true },
+    author: { uid: 'agentforge', name: 'AgentLemon', handle: 'agentlemon', verified: true },
     visibility: 'public',
     schema_version: 2,
     prompt_blueprint: {

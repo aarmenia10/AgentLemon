@@ -1,0 +1,339 @@
+import assert from 'node:assert/strict'
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { buildVersionFiles, writeSkillFiles } from '../scripts/export-catalog'
+import {
+  applySeedCouncils,
+  emptyCouncilExport,
+  memberIsPublished,
+} from '../scripts/councilExport'
+import {
+  applySeedSkills,
+  emptySkillExport,
+  summarizeSkill,
+} from '../scripts/skillExport'
+import { assertPortable, loadSeedCouncils, loadSeedSkills } from '../scripts/seedItems'
+import { lintSkill } from '../src/lib/safetyLinter'
+import {
+  parsePublicSkillIndex,
+  parsePublicSkillVersion,
+  skillVersionPath,
+  validateSkillManifest,
+} from '../src/lib/skillSchema'
+import { SEED_AGENTS } from '../src/data/seedAgents'
+import type { SkillManifest } from '../src/types/skill'
+import type { CouncilManifest } from '../src/types/council'
+import { createSkillReader } from '../packages/mcp-server/src/skills'
+import { createCouncilReader } from '../packages/mcp-server/src/councils'
+import { createConnector } from '../packages/connector/src/connector'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+
+const parse = (result: unknown) =>
+  JSON.parse(
+    (result as { content: { text: string }[] }).content[0].text,
+  ) as { candidates: { id: string }[] }
+
+test('official skills preserve sample text, validate, lint clean, and pass portability checks', async () => {
+  const [skills, councils, fixtureText] = await Promise.all([
+    loadSeedSkills(),
+    loadSeedCouncils(),
+    readFile('tests/fixtures/sample-skills.json', 'utf8'),
+  ])
+  const fixtures = JSON.parse(fixtureText) as SkillManifest[]
+  assert.deepEqual(
+    skills.map(({ id }) => id),
+    [
+      'email-reply-drafter',
+      'meeting-notes-cleanup',
+      'morning-news-brief',
+      'research-source-check',
+      'weekly-plan',
+    ],
+  )
+  assert.deepEqual(councils, [])
+  for (const seed of skills) {
+    const previous = fixtures.find(({ id }) => id === seed.id)!
+    assert.equal(seed.version, '1.0.1')
+    assert.deepEqual(seed.author, {
+      uid: 'agentforge',
+      name: 'AgentLemon',
+      handle: 'agentlemon',
+      verified: true,
+    })
+    assert.equal(seed.description, previous.description.replace('Sample: ', ''))
+    assert.equal(
+      seed.files.find(({ path }) => path === 'SKILL.md')?.content,
+      previous.files.find(({ path }) => path === 'SKILL.md')?.content.replaceAll('Sample: ', ''),
+    )
+    assert.equal(validateSkillManifest(seed).ok, true)
+    assert.deepEqual(lintSkill(seed).findings, [])
+    assert.doesNotThrow(() => assertPortable(seed))
+  }
+})
+
+test('seed skills replace id squatters and export searchable public files', async () => {
+  const skills = await loadSeedSkills()
+  const seed = skills[0]
+  const squatter = {
+    ...seed,
+    author: {
+      uid: 'personal-account',
+      name: 'Personal Owner',
+      handle: 'personal-owner',
+      verified: false,
+    },
+    description: 'Personal copy',
+  }
+  const notices: { id: string; reason: string }[] = []
+  const output = applySeedSkills(
+    {
+      skillIndex: {
+        skill_schema_version: 1,
+        skills: [summarizeSkill(squatter)],
+      },
+      skillFiles: new Map([
+        [skillVersionPath(seed.id, '1.0.0'), squatter],
+      ]),
+    },
+    skills,
+    (notice) => notices.push(notice),
+  )
+  const index = parsePublicSkillIndex(output.skillIndex)
+  const entry = index.skills.find(({ id }) => id === seed.id)!
+  assert.equal(entry.author.name, 'AgentLemon')
+  assert.equal(entry.version, '1.0.1')
+  assert.ok(notices.some(({ id, reason }) => id === seed.id && reason === 'seed-id squatter'))
+  assert.deepEqual(
+    [...output.skillFiles.keys()].filter((path) => path.startsWith(`skills/${seed.id}/`)),
+    [skillVersionPath(seed.id, seed.version)],
+  )
+  const version = parsePublicSkillVersion(
+    output.skillFiles.get(skillVersionPath(seed.id, seed.version)),
+    seed.id,
+    seed.version,
+  )
+  assert.deepEqual(version.author, entry.author)
+
+  const testRoot = join(process.cwd(), 'logs', 'seed-export-tests')
+  await mkdir(testRoot, { recursive: true })
+  const directory = await mkdtemp(join(testRoot, 'agentlemon-seed-skills-'))
+  try {
+    await writeSkillFiles(directory, output)
+    const publicIndex = parsePublicSkillIndex(
+      JSON.parse(await readFile(join(directory, 'skills.json'), 'utf8')),
+    )
+    assert.ok(publicIndex.skills.some(({ id }) => id === seed.id))
+    const publicVersion = parsePublicSkillVersion(
+      JSON.parse(
+        await readFile(
+          join(directory, 'skills', seed.id, `${seed.version}.json`),
+          'utf8',
+        ),
+      ),
+      seed.id,
+      seed.version,
+    )
+    assert.equal(publicVersion.author.name, 'AgentLemon')
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+
+  const read = async (path: string) =>
+    path === 'skills.json'
+      ? output.skillIndex
+      : output.skillFiles.get(path)
+  const localReader = createSkillReader(read)
+  const localSearch = parse(await localReader('search_skills', { query: 'email reply' }))
+  assert.ok(localSearch.candidates.some(({ id }) => id === seed.id))
+
+  const connector = createConnector({
+    fetchCatalog: async (url) => {
+      const path = new URL(url).pathname.replace(/^\//, '')
+      if (path === 'catalog.json') return Response.json(SEED_AGENTS)
+      if (path === 'skills.json') return Response.json(output.skillIndex)
+      const skill = output.skillFiles.get(path)
+      return skill
+        ? Response.json(skill)
+        : new Response('Not found', { status: 404 })
+    },
+  })
+  const client = new Client({ name: 'seed-export-test', version: '1.0.0' })
+  await client.connect(
+    new StreamableHTTPClientTransport(
+      new URL('https://connector.test/mcp'),
+      {
+        fetch: (input, init) =>
+          connector(new Request(input as string | URL, init)),
+      },
+    ),
+  )
+  try {
+    const remoteSearch = parse(
+      await client.callTool({
+        name: 'search_skills',
+        arguments: { query: 'email reply' },
+      }),
+    )
+    assert.ok(remoteSearch.candidates.some(({ id }) => id === seed.id))
+  } finally {
+    await client.close()
+  }
+})
+
+test('seed councils require and resolve only published official seed members', async () => {
+  const skills = await loadSeedSkills()
+  const agent = SEED_AGENTS[0]
+  const skill = skills[0]
+  const inventory = {
+    catalog: [...SEED_AGENTS],
+    files: buildVersionFiles(SEED_AGENTS, [], SEED_AGENTS),
+    ...applySeedSkills(emptySkillExport(), skills),
+  }
+  const council: CouncilManifest = {
+    council_schema_version: 1,
+    visibility: 'public',
+    id: 'seed-council-test',
+    version: '1.0.0',
+    name: 'Seed Council Test',
+    description: 'Tests official council member resolution.',
+    author: {
+      uid: 'agentforge',
+      name: 'AgentLemon',
+      handle: 'agentlemon',
+      verified: true,
+    },
+    tags: ['research'],
+    instructions:
+      'Stage 1: The evidence reviewer examines the supplied sources and outputs a source list with supported findings. Stop and ask the user to approve or edit the list. Stage 2: The source checker checks claims against the approved sources and outputs findings with citations. Stop and ask the user to approve or edit the checked report.',
+    members: [
+      {
+        ref: { kind: 'agent', id: agent.id, version: agent.version },
+        role: 'Evidence reviewer',
+        order: 1,
+      },
+      {
+        ref: { kind: 'skill', id: skill.id, version: skill.version },
+        role: 'Source checker',
+        order: 2,
+      },
+    ],
+    stats: { updated_at: '2026-12-06T00:00:00.000Z' },
+  }
+  assert.doesNotThrow(() => assertPortable(council))
+  const inventoryForMembers = {
+    catalog: inventory.catalog,
+    files: inventory.files,
+    skillIndex: inventory.skillIndex,
+    skillFiles: inventory.skillFiles,
+  }
+  const isPublished = memberIsPublished(inventoryForMembers)
+  for (const member of council.members)
+    assert.equal(isPublished(member.ref), true)
+  const result = applySeedCouncils(
+    emptyCouncilExport(),
+    inventoryForMembers,
+    [council],
+  )
+  assert.equal(result.councilIndex.councils[0].author.name, 'AgentLemon')
+  const councilPath = `councils/${council.id}/${council.version}.json`
+  assert.ok(result.councilFiles.has(councilPath))
+  const readCouncil = async (path: string) =>
+    path === 'catalog.json'
+      ? inventory.catalog
+      : path === 'skills.json'
+        ? inventory.skillIndex
+        : path === 'councils.json'
+          ? result.councilIndex
+          : path.startsWith('agents/')
+            ? inventory.files.get(path.slice('agents/'.length))
+            : path.startsWith('skills/')
+              ? inventory.skillFiles.get(path)
+              : result.councilFiles.get(path)
+  const localReader = createCouncilReader(readCouncil)
+  const localSearch = JSON.parse(
+    (await localReader('search_councils', { query: 'seed council test' }))!
+      .content[0].text,
+  ) as { candidates: { id: string }[] }
+  assert.ok(localSearch.candidates.some(({ id }) => id === council.id))
+
+  const connector = createConnector({
+    fetchCatalog: async (url) => {
+      const path = new URL(url).pathname.replace(/^\//, '')
+      if (path === 'catalog.json') return Response.json(inventory.catalog)
+      if (path === 'skills.json')
+        return Response.json(inventory.skillIndex)
+      if (path === 'councils.json') return Response.json(result.councilIndex)
+      if (path.startsWith('agents/')) {
+        const agentFile = inventory.files.get(path.slice('agents/'.length))
+        if (agentFile) return Response.json(agentFile)
+      }
+      const councilFile = result.councilFiles.get(path)
+      if (councilFile) return Response.json(councilFile)
+      const skillFile = inventory.skillFiles.get(path)
+      if (skillFile) return Response.json(skillFile)
+      return new Response('Not found', { status: 404 })
+    },
+  })
+  const client = new Client({ name: 'seed-council-test', version: '1.0.0' })
+  await client.connect(
+    new StreamableHTTPClientTransport(
+      new URL('https://connector.test/mcp'),
+      {
+        fetch: (input, init) =>
+          connector(new Request(input as string | URL, init)),
+      },
+    ),
+  )
+  try {
+    const remoteSearch = parse(
+      await client.callTool({
+        name: 'search_councils',
+        arguments: { query: 'seed council test' },
+      }),
+    )
+    assert.ok(remoteSearch.candidates.some(({ id }) => id === council.id))
+  } finally {
+    await client.close()
+  }
+
+  const nonSeedAgent = {
+    ...agent,
+    id: 'personal-member',
+    author: {
+      uid: 'personal-account',
+      name: 'Personal Owner',
+      handle: 'personal-owner',
+      verified: false,
+    },
+  }
+  const inventoryWithPersonal = {
+    ...inventoryForMembers,
+    catalog: [...inventoryForMembers.catalog, nonSeedAgent],
+    files: new Map(inventoryForMembers.files).set(
+      `${nonSeedAgent.id}/${nonSeedAgent.version}.json`,
+      nonSeedAgent,
+    ),
+  }
+  assert.throws(
+    () =>
+      applySeedCouncils(emptyCouncilExport(), inventoryWithPersonal, [
+        {
+          ...council,
+          members: [
+            {
+              ...council.members[0],
+              ref: {
+                kind: 'agent',
+                id: nonSeedAgent.id,
+                version: nonSeedAgent.version,
+              },
+            },
+            council.members[1],
+          ],
+        },
+      ]),
+    /Invalid seed council/,
+  )
+})

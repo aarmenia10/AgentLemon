@@ -1,0 +1,158 @@
+import { readdir, readFile } from 'node:fs/promises'
+import { join, relative, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import {
+  validateSkillManifest,
+  classifySkillFile,
+  isBinarySkillFile,
+  parseSkillFrontmatter,
+} from '../src/lib/skillSchema'
+import { validateCouncilManifest } from '../src/lib/councilSchema'
+import { lintSkill } from '../src/lib/safetyLinter'
+import { lintCouncil } from '../src/services/councilSafety'
+import { checkSelfContained } from '../src/lib/selfContained'
+import { detectAppTools, extractItemText } from '../src/lib/portability'
+import type { SkillManifest, SkillFile } from '../src/types/skill'
+import type { CouncilManifest } from '../src/types/council'
+import type { AgentAuthor } from '../src/types/agent'
+
+export const OFFICIAL_AUTHOR = {
+  uid: 'agentforge',
+  name: 'AgentLemon',
+  handle: 'agentlemon',
+  verified: true,
+} as const
+export function isOfficialAuthor(value: AgentAuthor) {
+  return (
+    value.uid === OFFICIAL_AUTHOR.uid &&
+    value.name === OFFICIAL_AUTHOR.name &&
+    value.handle === OFFICIAL_AUTHOR.handle &&
+    value.verified
+  )
+}
+const updatedAt = '2026-12-06T00:00:00.000Z'
+const skillTags: Record<string, string[]> = {
+  'email-reply-drafter': ['sample'],
+  'meeting-notes-cleanup': ['sample'],
+  'morning-news-brief': ['sample'],
+  'research-source-check': ['sample'],
+  'weekly-plan': ['sample'],
+}
+
+export function assertPortable(item: SkillManifest | CouncilManifest) {
+  const isSkill = 'files' in item
+  const findings = isSkill ? lintSkill(item).findings : lintCouncil(item).findings
+  const blocked = findings.filter((finding) => finding.severity === 'block')
+  if (blocked.length)
+    throw new Error(
+      `Blocked seed: ${item.id} (${blocked.map(({ rule, path }) => `${rule} ${path}`).join(', ')})`,
+    )
+  const text = isSkill
+    ? extractItemText(item)
+    : [
+        item.name,
+        item.description,
+        item.instructions,
+        ...item.members.map(({ role }) => role),
+      ].join('\n')
+  const tools = detectAppTools(text)
+  const warnings = checkSelfContained(
+    item,
+    isSkill ? 'skill' : 'council',
+    { phase: 'save' },
+  )
+  if (tools.length || warnings.length)
+    throw new Error(
+      `Non-portable seed: ${item.id} (${[
+        ...tools,
+        ...warnings.map(({ code, where }) => `${code} ${where}`),
+      ].join(', ')})`,
+    )
+}
+
+async function collectFiles(root: string, directory = root): Promise<SkillFile[]> {
+  const files: SkillFile[] = []
+  for (const entry of (await readdir(directory, { withFileTypes: true })).sort(
+    (a, b) => a.name.localeCompare(b.name, 'en'),
+  )) {
+    const path = join(directory, entry.name)
+    if (entry.isDirectory()) files.push(...(await collectFiles(root, path)))
+    else if (entry.isFile()) {
+      const relativePath = relative(root, path).split(sep).join('/')
+      const content = await readFile(path, 'utf8')
+      if (isBinarySkillFile(relativePath, content))
+        throw new Error(`Seed skill contains a non-text file: ${relativePath}`)
+      files.push({
+        path: relativePath,
+        content,
+        kind: classifySkillFile(relativePath, content),
+      })
+    } else throw new Error(`Seed skill contains an unsupported entry: ${path}`)
+  }
+  return files
+}
+
+export async function loadSeedSkills(): Promise<SkillManifest[]> {
+  const root = fileURLToPath(new URL('../src/data/seedSkills/', import.meta.url))
+  const directories = (await readdir(root, { withFileTypes: true }))
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort((a, b) => a.localeCompare(b, 'en'))
+  for (const id of directories)
+    if (!Object.hasOwn(skillTags, id))
+      throw new Error(`Seed skill has no metadata: ${id}`)
+  return Promise.all(
+    directories.map(async (id) => {
+      const files = await collectFiles(join(root, id))
+      const instructions = files.find((file) => file.path === 'SKILL.md')
+      if (!instructions) throw new Error(`Seed skill is missing SKILL.md: ${id}`)
+      const frontmatter = parseSkillFrontmatter(instructions.content)
+      if (!frontmatter.ok)
+        throw new Error(`Seed skill has invalid frontmatter: ${id}`)
+      const manifest: SkillManifest = {
+        skill_schema_version: 1,
+        visibility: 'public',
+        id,
+        version: '1.0.1',
+        name: frontmatter.value.name,
+        description: frontmatter.value.description,
+        author: OFFICIAL_AUTHOR,
+        tags: skillTags[id],
+        files,
+        stats: { updated_at: updatedAt },
+      }
+      const validated = validateSkillManifest(manifest)
+      if (!validated.ok)
+        throw new Error(
+          `Invalid seed skill ${id}: ${validated.issues.map(({ path, message }) => `${path}: ${message}`).join('; ')}`,
+        )
+      assertPortable(validated.value)
+      return validated.value
+    }),
+  )
+}
+
+export async function loadSeedCouncils(): Promise<CouncilManifest[]> {
+  const root = fileURLToPath(new URL('../src/data/seedCouncils/', import.meta.url))
+  const entries = (await readdir(root, { withFileTypes: true }))
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.json'))
+    .sort((a, b) => a.name.localeCompare(b.name, 'en'))
+  return Promise.all(
+    entries.map(async (entry) => {
+      const manifest = JSON.parse(
+        await readFile(join(root, entry.name), 'utf8'),
+      ) as CouncilManifest
+      if (entry.name !== `${manifest.id}.json`)
+        throw new Error(`Seed council filename does not match id: ${entry.name}`)
+      const validated = validateCouncilManifest(manifest)
+      if (!validated.ok)
+        throw new Error(
+          `Invalid seed council ${manifest.id}: ${validated.issues.map(({ path, message }) => `${path}: ${message}`).join('; ')}`,
+        )
+      if (!isOfficialAuthor(validated.value.author))
+        throw new Error(`Seed council has a non-official author: ${manifest.id}`)
+      assertPortable(validated.value)
+      return validated.value
+    }),
+  )
+}

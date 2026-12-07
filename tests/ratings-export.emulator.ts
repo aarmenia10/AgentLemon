@@ -65,8 +65,9 @@ async function exporting(
   const db = new Firestore({ projectId: PROJECT })
   try {
     await env.clearFirestore()
-    await db.doc('agents/' + AGENT).set(agent())
-    await db.doc(`agent_versions/${AGENT}@1.0.0`).set(agent())
+    const seed = agent()
+    await db.doc('agents/' + AGENT).set(seed)
+    await db.doc(`agent_versions/${AGENT}@${seed.version}`).set(seed)
     await run({ db, env })
   } finally {
     await db.terminate()
@@ -151,7 +152,7 @@ test('a vote on an agent reaches catalog.json and the ratings file in the next i
       'updated_at',
       'views',
     ])
-    const version = next.files.get(`${AGENT}/1.0.0.json`)!
+    const version = next.files.get(`${AGENT}/${agent().version}.json`)!
     assert.deepEqual(Object.keys(version).sort(), expected)
     assert.deepEqual(Object.keys(version.stats).sort(), [
       'stars',

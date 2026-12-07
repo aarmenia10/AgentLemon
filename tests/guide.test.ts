@@ -110,7 +110,7 @@ test('llms.txt points at the live catalog and carries the same rules', async () 
 })
 
 test('the guide is served at initialization, as a resource, and as a prompt, with or without an active agent', async () => {
-  for (const selector of [undefined, 'postgres-index-tuner@1.0.0']) {
+  for (const selector of [undefined, 'postgres-index-tuner@1.0.1']) {
     const session = await connect(selector)
     try {
       const { client } = session
@@ -231,12 +231,12 @@ test('ranking favors term coverage and strong fields, and tolerates plurals and 
 test('compare_agents returns a side-by-side and refuses unknown or too few agents', async () => {
   const session = await connect()
   try {
-    const ids = ['postgres-index-tuner', 'python-regex-deobfuscator@1.0.0', 'sec-10k-auditor']
+    const ids = ['postgres-index-tuner', 'python-regex-deobfuscator@1.0.1', 'sec-10k-auditor']
     const result = (await session.call('compare_agents', { agent_ids: ids })).json()
     assert.deepEqual(result.compared, [
-      'postgres-index-tuner@1.0.0',
-      'python-regex-deobfuscator@1.0.0',
-      'sec-10k-auditor@1.0.0',
+      'postgres-index-tuner@1.0.1',
+      'python-regex-deobfuscator@1.0.1',
+      'sec-10k-auditor@1.0.1',
     ])
     assert.equal(result.agents.length, 3)
     const postgres = result.agents[0]
@@ -272,7 +272,7 @@ test('compare_agents returns a side-by-side and refuses unknown or too few agent
     assert.match(unknown.text, /no-such-agent/)
     for (const agent_ids of [
       ['postgres-index-tuner'],
-      ['postgres-index-tuner', 'postgres-index-tuner@1.0.0'],
+      ['postgres-index-tuner', 'postgres-index-tuner@1.0.1'],
       ['a', 'b', 'c', 'd', 'e', 'f'],
     ])
       assert.equal((await session.call('compare_agents', { agent_ids })).isError, true)

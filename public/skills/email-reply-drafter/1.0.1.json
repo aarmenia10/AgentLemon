@@ -1,0 +1,27 @@
+{
+  "skill_schema_version": 1,
+  "visibility": "public",
+  "id": "email-reply-drafter",
+  "version": "1.0.1",
+  "name": "email-reply-drafter",
+  "description": "Drafts a short, polite reply to an email in the user's tone, with a subject line and two alternative openings.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": [
+    "sample"
+  ],
+  "stats": {
+    "updated_at": "2026-12-06T00:00:00.000Z"
+  },
+  "files": [
+    {
+      "path": "SKILL.md",
+      "kind": "instructions",
+      "content": "---\nname: email-reply-drafter\ndescription: \"Drafts a short, polite reply to an email in the user's tone, with a subject line and two alternative openings.\"\n---\n\n# Email Reply Drafter\n\nUse this skill when the user pastes an email and wants a reply drafted.\n\n## Steps\n\n1. Read the email carefully. Work out what the sender wants, any deadlines, and any questions that need an answer.\n2. Check how the user writes. If they gave a sample of their writing or told you their tone (for example warm, brief, formal), match it. If not, default to friendly and professional.\n3. Ask the user for any fact you need and do not have, such as a date they can meet. Do not invent facts, prices, or commitments.\n4. Draft a short reply, ideally under 120 words. Answer every question in the email. State clearly what happens next.\n5. Write a subject line. Use \"Re:\" plus the original subject unless a new one would be clearer.\n6. Offer two alternative openings for the first line, one warmer and one more direct, so the user can pick.\n\n## Output format\n\n- Subject line\n- Reply body\n- Alternative opening A (warmer)\n- Alternative opening B (more direct)\n\n## Notes\n\n- Never send anything. Only draft it for the user to review.\n- Keep the tone polite even if the original email is rude.\n- Mark any placeholder the user must fill in with square brackets, like [date].\n"
+    }
+  ]
+}
