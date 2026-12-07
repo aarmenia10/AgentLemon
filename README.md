@@ -581,6 +581,7 @@ What is being built right now. One row per claim. Add yours before you start and
 
 | Task | Who | AI | Branch | Files or areas it touches | Claimed |
 | --- | --- | --- | --- | --- | --- |
+| Official registry items | Aidan | Copilot | `copilot/official-registry` | Seed agents, skills, councils, catalog export, tests, README | 2026-12-06 |
 
 ### 8.2 Ideas inbox
 
