@@ -1,0 +1,29 @@
+{
+  "skill_schema_version": 1,
+  "visibility": "public",
+  "id": "monte-carlo-simulation",
+  "version": "1.0.0",
+  "name": "monte-carlo-simulation",
+  "description": "Builds a reproducible Monte Carlo simulation from user-selected inputs and distributions, with assumptions, separate formulas, and validation checks.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": [
+    "finance",
+    "financial-modeling",
+    "simulation"
+  ],
+  "stats": {
+    "updated_at": "2026-12-06T00:00:00.000Z"
+  },
+  "files": [
+    {
+      "path": "SKILL.md",
+      "kind": "instructions",
+      "content": "---\r\nname: monte-carlo-simulation\r\ndescription: \"Builds a reproducible Monte Carlo simulation from user-selected inputs and distributions, with assumptions, separate formulas, and validation checks.\"\r\n---\r\n\r\n# Monte Carlo Simulation\r\n\r\nUse this skill to explore uncertainty in a user-defined model; simulation output is conditional on its assumptions.\r\n\r\n## Ask first\r\n\r\nAsk for the model or outcome to simulate, input variables, source values, chosen probability distributions and parameters, dependencies or correlations, number of trials, and desired output. Ask whether the user wants a spreadsheet or runnable code. If a data source is inaccessible, request its relevant text or values.\r\n\r\n## Steps\r\n\r\n1. Define the outcome formula, units, base case, and each uncertain input.\r\n2. Use only user-specified or source-supported ranges, distributions, and correlations. If these are missing, ask the user or show a clearly marked assumption list for approval before simulating.\r\n3. Keep input parameters separate from formulas and make the random seed and trial count explicit for reproducibility.\r\n4. Implement sampling, dependency structure, output summaries, and selected percentiles in a spreadsheet or runnable code when the capability exists.\r\n5. Check distributions against bounds, correlations for validity, deterministic base-case behavior, and whether results stabilize as trials increase.\r\n6. Explain that simulated percentiles are conditional model outputs, not probabilities of future events unless the model assumptions justify that interpretation.\r\n\r\n## Output format\r\n\r\nDeliver a spreadsheet or runnable code when possible, with:\r\n\r\n- **Model definition:** output formula and units\r\n- **Inputs:** distribution, parameters, bounds, source, and correlation assumptions\r\n- **Simulation:** seed, trial count, and sampling method\r\n- **Results:** summary statistics and user-selected percentiles\r\n- **Validation:** bounds, base case, correlation, and stability checks\r\n- **Limitations:** assumptions and model risks\r\n\r\nIf executable output cannot be created, provide the algorithm and formulas and say no simulation was run.\r\n\r\n## Quality check\r\n\r\nVerify every input range and distribution, preserve dependence assumptions, test the base case and bounds, and never present simulated outcomes as guaranteed or observed. This is educational, not investment advice; the user must verify numbers against their own sources.\r\n"
+    }
+  ]
+}

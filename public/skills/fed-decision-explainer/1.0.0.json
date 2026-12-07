@@ -1,0 +1,29 @@
+{
+  "skill_schema_version": 1,
+  "visibility": "public",
+  "id": "fed-decision-explainer",
+  "version": "1.0.0",
+  "name": "fed-decision-explainer",
+  "description": "Explains a specified Federal Reserve decision using dated official sources and distinguishes policy facts from market interpretation.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": [
+    "markets",
+    "central-banks",
+    "education"
+  ],
+  "stats": {
+    "updated_at": "2026-12-06T00:00:00.000Z"
+  },
+  "files": [
+    {
+      "path": "SKILL.md",
+      "kind": "instructions",
+      "content": "---\r\nname: fed-decision-explainer\r\ndescription: \"Explains a specified Federal Reserve decision using dated official sources and distinguishes policy facts from market interpretation.\"\r\n---\r\n\r\n# Federal Reserve Decision Explainer\r\n\r\nUse this skill to explain one specified Federal Reserve decision as an educational summary, not a forecast or investment recommendation.\r\n\r\n## Ask first\r\n\r\nAsk for the decision date or meeting, the user's preferred level of detail, and any topics they want explained, such as the policy rate, vote, statement, or press conference. If current web research is available, use dated official releases and transcripts; otherwise ask the user to paste the relevant source text.\r\n\r\n## Steps\r\n\r\n1. Confirm the meeting date and distinguish the official decision from later commentary.\r\n2. When browsing is available, consult dated Federal Reserve statements, implementation notes, minutes, projections, and press-conference transcripts as relevant. Record publication dates and links.\r\n3. Explain what changed, what stayed the same, and any vote or implementation detail stated in the official materials.\r\n4. Define technical terms in plain language and explain the stated economic rationale without claiming a single cause when the source describes multiple factors.\r\n5. Separate official policy facts from analyst or market interpretation. Include market expectations or reactions only if sourced and timestamped.\r\n6. Note dissent, uncertainty, revisions, unavailable transcripts, and differences between the target rate and other rates.\r\n\r\n## Output format\r\n\r\nReturn:\r\n\r\n- **Decision:** meeting date and exact policy action\r\n- **What changed:** rate, vote, implementation, and statement details\r\n- **Why:** official rationale in plain language\r\n- **What was signaled:** future-policy language and stated uncertainty\r\n- **Context:** sourced economic indicators or expectations, clearly distinguished\r\n- **Sources:** official and secondary sources with publication dates\r\n- **Educational note:** not investment advice\r\n\r\n## Quality check\r\n\r\nVerify the decision and date against official sources, quote or paraphrase policy language accurately, distinguish facts from interpretation, and disclose missing context. This is educational, not investment advice; users should check any figures against their own sources. Do not predict market moves or recommend trades.\r\n"
+    }
+  ]
+}

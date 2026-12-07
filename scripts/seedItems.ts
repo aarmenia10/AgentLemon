@@ -133,6 +133,18 @@ const skillMetadata: Record<string, { version: string; tags: string[] }> = {
     version: '1.0.0',
     tags: ['markets', 'equities', 'education'],
   },
+  'fed-decision-explainer': {
+    version: '1.0.0',
+    tags: ['markets', 'central-banks', 'education'],
+  },
+  'monte-carlo-simulation': {
+    version: '1.0.0',
+    tags: ['finance', 'financial-modeling', 'simulation'],
+  },
+  'lbo-model': {
+    version: '1.0.0',
+    tags: ['finance', 'financial-modeling', 'education'],
+  },
 }
 
 export function assertPortable(item: SkillManifest | CouncilManifest) {

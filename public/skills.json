@@ -281,6 +281,37 @@
     {
       "skill_schema_version": 1,
       "visibility": "public",
+      "id": "fed-decision-explainer",
+      "version": "1.0.0",
+      "name": "fed-decision-explainer",
+      "description": "Explains a specified Federal Reserve decision using dated official sources and distinguishes policy facts from market interpretation.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "markets",
+        "central-banks",
+        "education"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2389
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
       "id": "flashcard-maker",
       "version": "1.0.0",
       "name": "flashcard-maker",
@@ -365,6 +396,37 @@
           "path": "SKILL.md",
           "kind": "instructions",
           "bytes": 1918
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "lbo-model",
+      "version": "1.0.0",
+      "name": "lbo-model",
+      "description": "Builds an educational leveraged buyout model from user-provided transaction, operating, financing, and exit assumptions.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "financial-modeling",
+        "education"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2629
         }
       ],
       "thumbs_up": 0,
@@ -518,6 +580,37 @@
           "path": "SKILL.md",
           "kind": "instructions",
           "bytes": 2002
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "monte-carlo-simulation",
+      "version": "1.0.0",
+      "name": "monte-carlo-simulation",
+      "description": "Builds a reproducible Monte Carlo simulation from user-selected inputs and distributions, with assumptions, separate formulas, and validation checks.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "financial-modeling",
+        "simulation"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2431
         }
       ],
       "thumbs_up": 0,

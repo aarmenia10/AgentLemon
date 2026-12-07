@@ -1,0 +1,29 @@
+{
+  "skill_schema_version": 1,
+  "visibility": "public",
+  "id": "lbo-model",
+  "version": "1.0.0",
+  "name": "lbo-model",
+  "description": "Builds an educational leveraged buyout model from user-provided transaction, operating, financing, and exit assumptions.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": [
+    "finance",
+    "financial-modeling",
+    "education"
+  ],
+  "stats": {
+    "updated_at": "2026-12-06T00:00:00.000Z"
+  },
+  "files": [
+    {
+      "path": "SKILL.md",
+      "kind": "instructions",
+      "content": "---\r\nname: lbo-model\r\ndescription: \"Builds an educational leveraged buyout model from user-provided transaction, operating, financing, and exit assumptions.\"\r\n---\r\n\r\n# Leveraged Buyout Model\r\n\r\nUse this skill to model a hypothetical transaction from explicit user-supplied data and assumptions.\r\n\r\n## Ask first\r\n\r\nAsk for the target's financial statements, entry valuation and date, proposed debt tranches and terms, fees, forecast horizon, operating assumptions, exit assumptions, currency and units, and source for each value. Ask whether the user wants a spreadsheet or runnable code. If financial data cannot be inspected, ask the user to paste the relevant figures and sources.\r\n\r\n## Steps\r\n\r\n1. Separate historical inputs, transaction assumptions, financing terms, and formulas. Record the source, date, and units for every material number.\r\n2. Calculate uses and sources, sponsor equity contribution, and transaction fees using only supplied assumptions.\r\n3. Forecast operating cash flow and debt repayment, including interest, mandatory amortization, cash sweep, and any user-specified covenants.\r\n4. Calculate exit enterprise value from the user's exit assumption, bridge to equity proceeds using the debt schedule, and derive sponsor return metrics over the stated horizon.\r\n5. Add checks for sources and uses, debt balances, cash flows, interest calculations, and formula links.\r\n6. Include sensitivity tables for entry price, leverage, operating performance, and exit valuation only when the user supplies defensible ranges.\r\n\r\n## Output format\r\n\r\nDeliver a spreadsheet or runnable code when possible, with:\r\n\r\n- **Inputs:** transaction, operating, financing, and exit assumptions separated from formulas\r\n- **Sources and uses:** amounts, fees, and sponsor equity\r\n- **Operating forecast:** financial statements or cash-flow bridge\r\n- **Debt schedule:** opening balance, draws, amortization, interest, and closing balance by tranche\r\n- **Returns:** exit bridge, sponsor proceeds, and return measures with dates\r\n- **Sensitivities:** user-approved assumptions and resulting returns\r\n- **Checks and limitations:** tie-outs, missing sources, and unmodeled terms\r\n\r\nIf a file or code cannot be created, provide formulas and a clearly labeled model specification instead of claiming an executable model.\r\n\r\n## Quality check\r\n\r\nReconcile transaction sources and uses, cash flow and debt balances, interest and return formulas, dates, currency, and units. Do not invent financing terms, operating forecasts, or market data. This is educational, not investment advice; the user must check numbers against their own sources.\r\n"
+    }
+  ]
+}
