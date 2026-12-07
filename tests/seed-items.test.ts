@@ -13,7 +13,11 @@ import {
   emptySkillExport,
   summarizeSkill,
 } from '../scripts/skillExport'
-import { assertPortable, loadSeedCouncils, loadSeedSkills } from '../scripts/seedItems'
+import {
+  assertPortable,
+  loadSeedCouncils,
+  loadSeedSkills,
+} from '../scripts/seedItems'
 import { lintSkill } from '../src/lib/safetyLinter'
 import {
   parsePublicSkillIndex,
@@ -31,9 +35,9 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 
 const parse = (result: unknown) =>
-  JSON.parse(
-    (result as { content: { text: string }[] }).content[0].text,
-  ) as { candidates: { id: string }[] }
+  JSON.parse((result as { content: { text: string }[] }).content[0].text) as {
+    candidates: { id: string }[]
+  }
 
 test('official skills preserve sample text, validate, lint clean, and pass portability checks', async () => {
   const [skills, councils, fixtureText] = await Promise.all([
@@ -54,21 +58,29 @@ test('official skills preserve sample text, validate, lint clean, and pass porta
       'weekly-plan',
     ],
   )
-  assert.deepEqual(councils.map(({ id }) => id), [
-    'exam-prep-council',
-    'financial-model-council',
-    'investment-memo-council',
-    'job-application-council',
-    'research-brief-council',
-  ])
+  assert.deepEqual(
+    councils.map(({ id }) => id),
+    [
+      'exam-prep-council',
+      'financial-model-council',
+      'investment-memo-council',
+      'job-application-council',
+      'research-brief-council',
+    ],
+  )
   for (const seed of skills) {
     const previous = fixtures.find(({ id }) => id === seed.id)
     if (previous) {
       assert.equal(seed.version, '1.0.1')
-      assert.equal(seed.description, previous.description.replace('Sample: ', ''))
+      assert.equal(
+        seed.description,
+        previous.description.replace('Sample: ', ''),
+      )
       assert.equal(
         seed.files.find(({ path }) => path === 'SKILL.md')?.content,
-        previous.files.find(({ path }) => path === 'SKILL.md')?.content.replaceAll('Sample: ', ''),
+        previous.files
+          .find(({ path }) => path === 'SKILL.md')
+          ?.content.replaceAll('Sample: ', ''),
       )
     } else assert.equal(seed.version, '1.0.0')
     assert.deepEqual(seed.author, {
@@ -103,9 +115,7 @@ test('seed skills replace id squatters and export searchable public files', asyn
         skill_schema_version: 1,
         skills: [summarizeSkill(squatter)],
       },
-      skillFiles: new Map([
-        [skillVersionPath(seed.id, '1.0.0'), squatter],
-      ]),
+      skillFiles: new Map([[skillVersionPath(seed.id, '1.0.0'), squatter]]),
     },
     skills,
     (notice) => notices.push(notice),
@@ -114,9 +124,15 @@ test('seed skills replace id squatters and export searchable public files', asyn
   const entry = index.skills.find(({ id }) => id === seed.id)!
   assert.equal(entry.author.name, 'AgentLemon')
   assert.equal(entry.version, '1.0.1')
-  assert.ok(notices.some(({ id, reason }) => id === seed.id && reason === 'seed-id squatter'))
+  assert.ok(
+    notices.some(
+      ({ id, reason }) => id === seed.id && reason === 'seed-id squatter',
+    ),
+  )
   assert.deepEqual(
-    [...output.skillFiles.keys()].filter((path) => path.startsWith(`skills/${seed.id}/`)),
+    [...output.skillFiles.keys()].filter((path) =>
+      path.startsWith(`skills/${seed.id}/`),
+    ),
     [skillVersionPath(seed.id, seed.version)],
   )
   const version = parsePublicSkillVersion(
@@ -151,11 +167,11 @@ test('seed skills replace id squatters and export searchable public files', asyn
   }
 
   const read = async (path: string) =>
-    path === 'skills.json'
-      ? output.skillIndex
-      : output.skillFiles.get(path)
+    path === 'skills.json' ? output.skillIndex : output.skillFiles.get(path)
   const localReader = createSkillReader(read)
-  const localSearch = parse(await localReader('search_skills', { query: 'email reply' }))
+  const localSearch = parse(
+    await localReader('search_skills', { query: 'email reply' }),
+  )
   assert.ok(localSearch.candidates.some(({ id }) => id === seed.id))
 
   const connector = createConnector({
@@ -171,13 +187,10 @@ test('seed skills replace id squatters and export searchable public files', asyn
   })
   const client = new Client({ name: 'seed-export-test', version: '1.0.0' })
   await client.connect(
-    new StreamableHTTPClientTransport(
-      new URL('https://connector.test/mcp'),
-      {
-        fetch: (input, init) =>
-          connector(new Request(input as string | URL, init)),
-      },
-    ),
+    new StreamableHTTPClientTransport(new URL('https://connector.test/mcp'), {
+      fetch: (input, init) =>
+        connector(new Request(input as string | URL, init)),
+    }),
   )
   try {
     const remoteSearch = parse(
@@ -266,11 +279,9 @@ test('seed councils require and resolve only published official seed members', a
   const isPublished = memberIsPublished(inventoryForMembers)
   for (const member of council.members)
     assert.equal(isPublished(member.ref), true)
-  const result = applySeedCouncils(
-    emptyCouncilExport(),
-    inventoryForMembers,
-    [council],
-  )
+  const result = applySeedCouncils(emptyCouncilExport(), inventoryForMembers, [
+    council,
+  ])
   assert.equal(result.councilIndex.councils[0].author.name, 'AgentLemon')
   const councilPath = `councils/${council.id}/${council.version}.json`
   assert.ok(result.councilFiles.has(councilPath))
@@ -297,8 +308,7 @@ test('seed councils require and resolve only published official seed members', a
     fetchCatalog: async (url) => {
       const path = new URL(url).pathname.replace(/^\//, '')
       if (path === 'catalog.json') return Response.json(inventory.catalog)
-      if (path === 'skills.json')
-        return Response.json(inventory.skillIndex)
+      if (path === 'skills.json') return Response.json(inventory.skillIndex)
       if (path === 'councils.json') return Response.json(result.councilIndex)
       if (path.startsWith('agents/')) {
         const agentFile = inventory.files.get(path.slice('agents/'.length))
@@ -313,13 +323,10 @@ test('seed councils require and resolve only published official seed members', a
   })
   const client = new Client({ name: 'seed-council-test', version: '1.0.0' })
   await client.connect(
-    new StreamableHTTPClientTransport(
-      new URL('https://connector.test/mcp'),
-      {
-        fetch: (input, init) =>
-          connector(new Request(input as string | URL, init)),
-      },
-    ),
+    new StreamableHTTPClientTransport(new URL('https://connector.test/mcp'), {
+      fetch: (input, init) =>
+        connector(new Request(input as string | URL, init)),
+    }),
   )
   try {
     const remoteSearch = parse(

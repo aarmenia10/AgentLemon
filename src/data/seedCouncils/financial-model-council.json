@@ -11,11 +11,7 @@
     "handle": "agentlemon",
     "verified": true
   },
-  "tags": [
-    "finance",
-    "financial-modeling",
-    "education"
-  ],
+  "tags": ["finance", "financial-modeling", "education"],
   "instructions": "Begin with a requirements interview. Ask the user for the model's purpose, audience, forecast horizon, currency and units, historical source data, required statements or schedules, output format, materiality thresholds, and any accounting constraints. Ask the user to paste source data if it cannot be inspected. Stage 1: the Executive Strategy Memo role elicits decision context, constraints, source evidence, and success criteria, then produces a model specification and a proposed list of assumptions. Do not model yet. Show the proposed assumptions and stop for the user's approval or edits. Stage 2: the Three-Statement Model skill builds the approved model with inputs separated from formulas, linked statements, and explicit integrity checks. Identify any missing source values instead of filling them in. Show the model outputs and ask the user to approve or edit the model before independent review. Stage 3: the Financial Model Reviewer independently checks the supplied formulas and values for hard-coded numbers, broken links, circular references, unsupported assumptions, units, and integrity. Report only checks actually performed. Show findings and stop for the user's decision on proposed corrections before finalization. Stage 4: the Sensitivity and Scenario Tables skill builds tables from user-approved drivers, ties the base case to the reviewed model, and prepares a concise one-page summary of method, assumptions, key outputs, sensitivities, checks, and limitations. Do not claim an executable file exists unless one was actually produced. The work is educational, not investment advice; verify all numbers against the user's sources.",
   "members": [
     {

@@ -11,11 +11,7 @@
     "handle": "agentlemon",
     "verified": true
   },
-  "tags": [
-    "career",
-    "job-search",
-    "applications"
-  ],
+  "tags": ["career", "job-search", "applications"],
   "instructions": "Ask the user to provide or paste the job posting, relevant resume facts, the role name as stated, and any constraints on location, length, or tone. If the posting or resume is inaccessible, ask for the relevant text; never infer employment facts or names. Stage 1: the Job Posting Analyzer separates explicit must-haves, preferred qualifications, responsibilities, and open questions. Show the analysis and stop for the user's approval or corrections before rewriting materials. Stage 2: the Resume Bullet Rewriter proposes concise variants based only on the user's verified experience and marks every missing metric or attribution for confirmation. Show the original and revised bullets and stop until the user approves or edits each version. Stage 3: the Cover Letter Drafter uses the approved posting analysis and resume facts to produce a complete letter draft. Do not invent employer details, personal motivations, achievements, or contact names. Show the letter and stop for the user's edits or approval before interview preparation. Stage 4: the Interview Prep Questions skill produces original questions tied to the posting and the user's confirmed experience, plus evidence prompts for answers. Clearly distinguish likely practice questions from anything known about an actual interview. Never submit an application, send a letter, or claim that a draft was approved unless the user said so.",
   "members": [
     {

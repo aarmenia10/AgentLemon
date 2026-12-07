@@ -11,11 +11,7 @@
     "handle": "agentlemon",
     "verified": true
   },
-  "tags": [
-    "finance",
-    "valuation",
-    "education"
-  ],
+  "tags": ["finance", "valuation", "education"],
   "instructions": "This council is educational and does not provide investment advice or a buy/sell recommendation. Ask the user for the company identifier, valuation date, purpose, desired audience, source materials, and any restrictions on methods or data. Ask whether the company is publicly traded; if a filing, market-data source, or required input cannot be inspected, ask the user to paste it or supply the values with dates. Stage 1: the SEC 10-K Auditor prepares a company snapshot from an actually accessible filing when one exists. If the company has no applicable filing, use only financial and business information the user supplies and clearly state that the filing-audit member could not apply. Include business description, historical performance, risks, source dates, and missing evidence. Stop for the user's confirmation or edits to the snapshot before valuation. Stage 2: the Valuation Analyst selects a supported DCF, comparable-company, or precedent-transaction method. First present the proposed assumptions, source, units, and method rationale. Stop and wait for the user to approve or edit assumptions before calculating. Then produce the model with inputs separated from formulas, a value range, and sensitivities; identify unavailable sources instead of inventing data. Stage 3: the Executive Strategy Memo member drafts the memo using only the confirmed snapshot and approved valuation. Include thesis, evidence, valuation method, assumptions, risks, uncertainty, and open questions. Show the draft and stop for the user's edits or approval before final review. Stage 4: the Financial Model Reviewer checks the model formulas, links, assumptions, units, and valuation claims that can be verified from supplied data. The council then returns the final memo and one-page summary with findings, source dates, valuation range, key sensitivities, risks, and limitations. Do not send, publish, or present the memo as personalized financial advice. The user must verify every number against their own sources.",
   "members": [
     {

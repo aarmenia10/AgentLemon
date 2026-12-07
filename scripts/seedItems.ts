@@ -189,7 +189,9 @@ const skillMetadata: Record<string, { version: string; tags: string[] }> = {
 
 export function assertPortable(item: SkillManifest | CouncilManifest) {
   const isSkill = 'files' in item
-  const findings = isSkill ? lintSkill(item).findings : lintCouncil(item).findings
+  const findings = isSkill
+    ? lintSkill(item).findings
+    : lintCouncil(item).findings
   const blocked = findings.filter((finding) => finding.severity === 'block')
   if (blocked.length)
     throw new Error(
@@ -204,11 +206,9 @@ export function assertPortable(item: SkillManifest | CouncilManifest) {
         ...item.members.map(({ role }) => role),
       ].join('\n')
   const tools = detectAppTools(text)
-  const warnings = checkSelfContained(
-    item,
-    isSkill ? 'skill' : 'council',
-    { phase: 'save' },
-  )
+  const warnings = checkSelfContained(item, isSkill ? 'skill' : 'council', {
+    phase: 'save',
+  })
   if (tools.length || warnings.length)
     throw new Error(
       `Non-portable seed: ${item.id} (${[
@@ -218,7 +218,10 @@ export function assertPortable(item: SkillManifest | CouncilManifest) {
     )
 }
 
-async function collectFiles(root: string, directory = root): Promise<SkillFile[]> {
+async function collectFiles(
+  root: string,
+  directory = root,
+): Promise<SkillFile[]> {
   const files: SkillFile[] = []
   for (const entry of (await readdir(directory, { withFileTypes: true })).sort(
     (a, b) => a.name.localeCompare(b.name, 'en'),
@@ -227,7 +230,9 @@ async function collectFiles(root: string, directory = root): Promise<SkillFile[]
     if (entry.isDirectory()) files.push(...(await collectFiles(root, path)))
     else if (entry.isFile()) {
       const relativePath = relative(root, path).split(sep).join('/')
-      const content = await readFile(path, 'utf8')
+      // Windows checkouts turn LF into CRLF; published text must not depend on
+      // the machine that built it.
+      const content = (await readFile(path, 'utf8')).replace(/\r\n/g, '\n')
       if (isBinarySkillFile(relativePath, content))
         throw new Error(`Seed skill contains a non-text file: ${relativePath}`)
       files.push({
@@ -241,7 +246,9 @@ async function collectFiles(root: string, directory = root): Promise<SkillFile[]
 }
 
 export async function loadSeedSkills(): Promise<SkillManifest[]> {
-  const root = fileURLToPath(new URL('../src/data/seedSkills/', import.meta.url))
+  const root = fileURLToPath(
+    new URL('../src/data/seedSkills/', import.meta.url),
+  )
   const directories = (await readdir(root, { withFileTypes: true }))
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
@@ -253,7 +260,8 @@ export async function loadSeedSkills(): Promise<SkillManifest[]> {
     directories.map(async (id) => {
       const files = await collectFiles(join(root, id))
       const instructions = files.find((file) => file.path === 'SKILL.md')
-      if (!instructions) throw new Error(`Seed skill is missing SKILL.md: ${id}`)
+      if (!instructions)
+        throw new Error(`Seed skill is missing SKILL.md: ${id}`)
       const frontmatter = parseSkillFrontmatter(instructions.content)
       if (!frontmatter.ok)
         throw new Error(`Seed skill has invalid frontmatter: ${id}`)
@@ -281,7 +289,9 @@ export async function loadSeedSkills(): Promise<SkillManifest[]> {
 }
 
 export async function loadSeedCouncils(): Promise<CouncilManifest[]> {
-  const root = fileURLToPath(new URL('../src/data/seedCouncils/', import.meta.url))
+  const root = fileURLToPath(
+    new URL('../src/data/seedCouncils/', import.meta.url),
+  )
   const entries = (await readdir(root, { withFileTypes: true }))
     .filter((entry) => entry.isFile() && entry.name.endsWith('.json'))
     .sort((a, b) => a.name.localeCompare(b.name, 'en'))
@@ -291,14 +301,18 @@ export async function loadSeedCouncils(): Promise<CouncilManifest[]> {
         await readFile(join(root, entry.name), 'utf8'),
       ) as CouncilManifest
       if (entry.name !== `${manifest.id}.json`)
-        throw new Error(`Seed council filename does not match id: ${entry.name}`)
+        throw new Error(
+          `Seed council filename does not match id: ${entry.name}`,
+        )
       const validated = validateCouncilManifest(manifest)
       if (!validated.ok)
         throw new Error(
           `Invalid seed council ${manifest.id}: ${validated.issues.map(({ path, message }) => `${path}: ${message}`).join('; ')}`,
         )
       if (!isOfficialAuthor(validated.value.author))
-        throw new Error(`Seed council has a non-official author: ${manifest.id}`)
+        throw new Error(
+          `Seed council has a non-official author: ${manifest.id}`,
+        )
       assertPortable(validated.value)
       return validated.value
     }),

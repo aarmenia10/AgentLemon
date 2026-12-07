@@ -65,7 +65,8 @@ export function applySeedSkills(
       )
     if (!isOfficialAuthor(seed.author))
       throw new Error(`Seed skill has a non-official author: ${seed.id}`)
-    if (seen.has(seed.id)) throw new Error(`Duplicate seed skill id: ${seed.id}`)
+    if (seen.has(seed.id))
+      throw new Error(`Duplicate seed skill id: ${seed.id}`)
     seen.add(seed.id)
     assertPortable(seed)
     const existing = entries.get(seed.id)
@@ -209,13 +210,17 @@ export async function readSkillExport(
       remove(entry.id)
     }
   }
-  return applySeedSkills({
-    skillIndex: {
-      skill_schema_version: 1,
-      skills: [...entries.values()].sort((a, b) =>
-        a.id.localeCompare(b.id, 'en'),
-      ),
+  return applySeedSkills(
+    {
+      skillIndex: {
+        skill_schema_version: 1,
+        skills: [...entries.values()].sort((a, b) =>
+          a.id.localeCompare(b.id, 'en'),
+        ),
+      },
+      skillFiles,
     },
-    skillFiles,
-  }, seeds, log)
+    seeds,
+    log,
+  )
 }

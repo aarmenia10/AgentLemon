@@ -119,8 +119,7 @@ export function applySeedCouncils(
       log({ id: seed.id, reason: 'seed-id squatter' })
     entries.set(seed.id, summarize(seed))
     for (const path of councilFiles.keys())
-      if (path.startsWith(`councils/${seed.id}/`))
-        councilFiles.delete(path)
+      if (path.startsWith(`councils/${seed.id}/`)) councilFiles.delete(path)
     councilFiles.set(councilVersionPath(seed.id, seed.version), seed)
   }
   return {
@@ -256,13 +255,18 @@ export async function readCouncilExport(
       remove(entry.id)
     }
   }
-  return applySeedCouncils({
-    councilIndex: {
-      council_schema_version: 1,
-      councils: [...entries.values()].sort((a, b) =>
-        a.id.localeCompare(b.id, 'en'),
-      ),
+  return applySeedCouncils(
+    {
+      councilIndex: {
+        council_schema_version: 1,
+        councils: [...entries.values()].sort((a, b) =>
+          a.id.localeCompare(b.id, 'en'),
+        ),
+      },
+      councilFiles,
     },
-    councilFiles,
-  }, inventory, seeds, log)
+    inventory,
+    seeds,
+    log,
+  )
 }
