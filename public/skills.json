@@ -245,6 +245,37 @@
     {
       "skill_schema_version": 1,
       "visibility": "public",
+      "id": "practice-exam-simulator",
+      "version": "1.0.0",
+      "name": "practice-exam-simulator",
+      "description": "Runs a timed, mixed-format practice exam from supplied learning material and reviews performance after the learner finishes.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "study",
+        "exam-prep",
+        "simulation"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2489
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
       "id": "practice-quiz-maker",
       "version": "1.0.0",
       "name": "practice-quiz-maker",
@@ -297,6 +328,37 @@
           "path": "SKILL.md",
           "kind": "instructions",
           "bytes": 1628
+        }
+      ],
+      "thumbs_up": 0,
+      "thumbs_down": 0
+    },
+    {
+      "skill_schema_version": 1,
+      "visibility": "public",
+      "id": "spaced-review-planner",
+      "version": "1.0.0",
+      "name": "spaced-review-planner",
+      "description": "Creates a realistic spaced-review schedule from supplied topics, a target date, and the learner's available study time.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "study",
+        "planning",
+        "retention"
+      ],
+      "stats": {
+        "updated_at": "2026-12-06T00:00:00.000Z"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "instructions",
+          "bytes": 2008
         }
       ],
       "thumbs_up": 0,

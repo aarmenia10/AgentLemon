@@ -1,4 +1,67 @@
 {
   "council_schema_version": 1,
-  "councils": []
+  "councils": [
+    {
+      "council_schema_version": 1,
+      "visibility": "public",
+      "id": "research-brief-council",
+      "version": "1.0.0",
+      "name": "Research Brief Council",
+      "description": "Interviews for a bounded research brief, gathers sources for user approval, drafts an executive summary for user edits, then prepares a sourced report and requested email drafts.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "research",
+        "briefing",
+        "writing"
+      ],
+      "members": [
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "academic-paper-synthesizer",
+            "version": "1.0.1"
+          },
+          "role": "Scope interviewer; produce the answerable research question, inclusion criteria, and evidence plan",
+          "order": 1
+        },
+        {
+          "ref": {
+            "kind": "skill",
+            "id": "research-source-check",
+            "version": "1.0.1"
+          },
+          "role": "Source gatherer; produce dated, relevant, independent sources with supporting claims",
+          "order": 2
+        },
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "corpus-evidence-reviewer",
+            "version": "1.0.1"
+          },
+          "role": "Executive summary drafter; produce a source-supported draft with conflicts and evidence gaps",
+          "order": 3
+        },
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "executive-strategy-memo",
+            "version": "1.0.1"
+          },
+          "role": "Final report editor; produce the sourced report and separate drafts for user-named email recipients",
+          "order": 4
+        }
+      ],
+      "stats": {
+        "updated_at": "2026-12-07T00:00:00.000Z"
+      },
+      "instructions_bytes": 1874,
+      "member_count": 4
+    }
+  ]
 }

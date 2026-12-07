@@ -1,0 +1,29 @@
+{
+  "skill_schema_version": 1,
+  "visibility": "public",
+  "id": "practice-exam-simulator",
+  "version": "1.0.0",
+  "name": "practice-exam-simulator",
+  "description": "Runs a timed, mixed-format practice exam from supplied learning material and reviews performance after the learner finishes.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": [
+    "study",
+    "exam-prep",
+    "simulation"
+  ],
+  "stats": {
+    "updated_at": "2026-12-06T00:00:00.000Z"
+  },
+  "files": [
+    {
+      "path": "SKILL.md",
+      "kind": "instructions",
+      "content": "---\r\nname: practice-exam-simulator\r\ndescription: \"Runs a timed, mixed-format practice exam from supplied learning material and reviews performance after the learner finishes.\"\r\n---\r\n\r\n# Practice Exam Simulator\r\n\r\nUse this skill to rehearse an exam format with original practice questions.\r\n\r\n## Ask first\r\n\r\nAsk the learner to provide or paste the material, state the exam scope and format, and give the time limit, question count, and any allowed reference rules. If a source cannot be accessed, ask for its text. Do not reproduce questions from a live or graded exam.\r\n\r\n## Steps\r\n\r\n1. Confirm the scope, time limit, number of questions, formats, and permitted references. Ask about any missing rule before starting.\r\n2. Create an original mixed-format practice exam from the supplied material. Match the requested question mix and spread coverage across stated topics.\r\n3. Give the learner the instructions and start only when they say they are ready. Present questions without answers; in a timed simulation, track elapsed time only if a timing capability is available, otherwise ask the learner to use their own timer and report when finished.\r\n4. Do not reveal answers or hints during the attempt unless the learner explicitly ends the simulation.\r\n5. When the learner finishes, compare responses with the source, score only using a stated rubric, and explain each missed or partial answer.\r\n6. Summarize performance by topic, disclose unattempted or ungradable items, and recommend one next study action.\r\n\r\n## Output format\r\n\r\nBefore the attempt, provide:\r\n\r\n- **Simulation rules:** scope, formats, question count, time limit, and permitted references\r\n- **Practice questions:** numbered questions with point values and clear response instructions\r\n- **Start instruction:** tell the learner how to begin and how to end the attempt\r\n\r\nAfter the attempt, provide:\r\n\r\n- **Results:** earned points and total only when the rubric supports scoring\r\n- **Question review:** learner response, correct answer, explanation, and source for each item\r\n- **Topic summary:** demonstrated strengths, missed topics, and unattempted areas\r\n- **Next study action:** one source-grounded recommendation\r\n\r\n## Quality check\r\n\r\nVerify every question and answer against the supplied material, the point total matches the stated rubric, and any unmeasured time or unsupported score is disclosed. Do not imply that a practice result predicts an official grade or answer live graded quiz or exam questions.\r\n"
+    }
+  ]
+}

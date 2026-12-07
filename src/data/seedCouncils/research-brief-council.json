@@ -1,0 +1,61 @@
+{
+  "council_schema_version": 1,
+  "visibility": "public",
+  "id": "research-brief-council",
+  "version": "1.0.0",
+  "name": "Research Brief Council",
+  "description": "Interviews for a bounded research brief, gathers sources for user approval, drafts an executive summary for user edits, then prepares a sourced report and requested email drafts.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": [
+    "research",
+    "briefing",
+    "writing"
+  ],
+  "instructions": "Begin with a scope interview. Ask the user for the research question, audience, time and geographic scope, desired report length and format, evidence requirements, exclusions, deadline, and the names and purposes of any email recipients. Ask one clear set of questions and wait for answers; do not infer missing scope or recipient details. Stage 1: the Academic Paper Synthesizer turns the answers into a concise scope brief with an answerable question, inclusion criteria, and evidence plan. Show the scope brief and stop for the user's approval or edits. Stage 2: the Research Source Checker gathers a small, relevant set of independent sources using web access when available. If browsing is unavailable, ask the user to paste source text or provide sources the assistant can actually inspect; never treat an unread URL as evidence. Return each source with name, date, link when available, relevance, and the claim it supports. Stop so the user can approve or remove sources before any synthesis. Stage 3: the Corpus Evidence Reviewer uses only the approved and accessible sources to draft an executive summary with supported findings, conflicting evidence, citations or locators, and evidence gaps. If a source is inaccessible, identify it rather than implying it was reviewed. Show the draft and stop for the user to edit or approve it. Stage 4: the Executive Strategy Memo prepares the final report from the approved scope, sources, and edited summary, separating findings from assumptions and limitations. Draft a separate email only for each recipient the user named, adapting the tone to the stated purpose without inventing relationships, commitments, or facts. Do not send emails, contact people, or publish the report. Before finishing, check every factual statement against an approved source, preserve user edits, and list unresolved questions and source gaps.",
+  "members": [
+    {
+      "ref": {
+        "kind": "agent",
+        "id": "academic-paper-synthesizer",
+        "version": "1.0.1"
+      },
+      "role": "Scope interviewer; produce the answerable research question, inclusion criteria, and evidence plan",
+      "order": 1
+    },
+    {
+      "ref": {
+        "kind": "skill",
+        "id": "research-source-check",
+        "version": "1.0.1"
+      },
+      "role": "Source gatherer; produce dated, relevant, independent sources with supporting claims",
+      "order": 2
+    },
+    {
+      "ref": {
+        "kind": "agent",
+        "id": "corpus-evidence-reviewer",
+        "version": "1.0.1"
+      },
+      "role": "Executive summary drafter; produce a source-supported draft with conflicts and evidence gaps",
+      "order": 3
+    },
+    {
+      "ref": {
+        "kind": "agent",
+        "id": "executive-strategy-memo",
+        "version": "1.0.1"
+      },
+      "role": "Final report editor; produce the sourced report and separate drafts for user-named email recipients",
+      "order": 4
+    }
+  ],
+  "stats": {
+    "updated_at": "2026-12-07T00:00:00.000Z"
+  }
+}

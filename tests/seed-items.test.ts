@@ -54,7 +54,7 @@ test('official skills preserve sample text, validate, lint clean, and pass porta
       'weekly-plan',
     ],
   )
-  assert.deepEqual(councils, [])
+  assert.deepEqual(councils.map(({ id }) => id), ['research-brief-council'])
   for (const seed of skills) {
     const previous = fixtures.find(({ id }) => id === seed.id)
     if (previous) {
@@ -232,6 +232,25 @@ test('seed councils require and resolve only published official seed members', a
     skillIndex: inventory.skillIndex,
     skillFiles: inventory.skillFiles,
   }
+  const seededCouncils = await loadSeedCouncils()
+  const areSeedMembersPublished = memberIsPublished(inventoryForMembers)
+  for (const seededCouncil of seededCouncils) {
+    for (const member of seededCouncil.members)
+      assert.equal(
+        areSeedMembersPublished(member.ref),
+        true,
+        `${seededCouncil.id} member ${member.ref.kind}:${member.ref.id}@${member.ref.version}`,
+      )
+  }
+  const exportedSeedCouncils = applySeedCouncils(
+    emptyCouncilExport(),
+    inventoryForMembers,
+    seededCouncils,
+  )
+  assert.deepEqual(
+    exportedSeedCouncils.councilIndex.councils.map(({ id }) => id),
+    ['research-brief-council'],
+  )
   const isPublished = memberIsPublished(inventoryForMembers)
   for (const member of council.members)
     assert.equal(isPublished(member.ref), true)

@@ -1,0 +1,29 @@
+{
+  "skill_schema_version": 1,
+  "visibility": "public",
+  "id": "spaced-review-planner",
+  "version": "1.0.0",
+  "name": "spaced-review-planner",
+  "description": "Creates a realistic spaced-review schedule from supplied topics, a target date, and the learner's available study time.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": [
+    "study",
+    "planning",
+    "retention"
+  ],
+  "stats": {
+    "updated_at": "2026-12-06T00:00:00.000Z"
+  },
+  "files": [
+    {
+      "path": "SKILL.md",
+      "kind": "instructions",
+      "content": "---\r\nname: spaced-review-planner\r\ndescription: \"Creates a realistic spaced-review schedule from supplied topics, a target date, and the learner's available study time.\"\r\n---\r\n\r\n# Spaced Review Planner\r\n\r\nUse this skill to schedule repeat recall practice without pretending that one interval works for everyone.\r\n\r\n## Ask first\r\n\r\nAsk the learner for the topics or material to review, the target date or review period, available study days and time per session, and any dates they cannot study. If the source is inaccessible, ask for the relevant text. Ask whether they want a fixed schedule or a flexible weekly plan.\r\n\r\n## Steps\r\n\r\n1. List the topics and their dependencies using the supplied material. Ask the learner which topics feel least familiar if that information is missing.\r\n2. Build review sessions that revisit topics over time, beginning with an early recall check and spacing later reviews according to the available calendar.\r\n3. Allocate more practice to learner-identified weak topics while preserving brief checks of stronger topics.\r\n4. Use active recall and short application tasks; specify what the learner should try before looking at notes.\r\n5. Include a way to adjust: move a review earlier after a miss, or reduce repetition after a confident correct response.\r\n6. Check that the schedule fits the learner's stated time and dates; disclose any overloaded week or insufficient preparation time.\r\n\r\n## Output format\r\n\r\nReturn a table with these columns:\r\n\r\n| Date or interval | Topic | Planned time | Recall activity | Adjustment rule |\r\n| --- | --- | --- | --- | --- |\r\n\r\nAfter the table, include **Assumptions and limits** and **How to adapt after a missed review**.\r\n\r\n## Quality check\r\n\r\nConfirm every topic comes from the supplied material, dates respect the learner's availability, session durations fit the stated time, and the schedule contains a practical adaptation rule. Do not guarantee retention or invent a target date. Never answer live graded quiz or exam questions.\r\n"
+    }
+  ]
+}
