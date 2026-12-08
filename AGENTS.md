@@ -4,9 +4,9 @@ These apply to Claude Code, Codex, Copilot, Antigravity, Cursor and any other ag
 
 ## Where you may work
 
-1. **Every AgentLemon file on the owner's computer lives inside `C:\dev\AgentLemon`. Nothing goes anywhere else** (owner rule, 2026-12-06). That covers clones, worktrees, scratch scripts, logs, test output, downloaded tarballs and archives. Never put AgentLemon files in OneDrive or any other synced folder, the Desktop, Documents, Downloads, the home folder, or a tool's default project folder (`Documents\Codex`, `Documents\ChatGPT`, `.codex\worktrees`, `.gemini\antigravity\scratch`, `copilot-worktrees`). Sync clients treat a branch switch, a worktree removal or `git clean` as hundreds of deleted files.
-   - Do not create worktrees on the owner's computer. Work on one branch at a time in `C:\dev\AgentLemon` (in Codex, choose Local, not Worktree). Run parallel work as cloud sessions (Copilot coding agent on GitHub, Codex cloud, Claude Code on the web), which leave nothing on the computer.
-   - Scratch files and logs go in the git-ignored `logs\` folder inside `C:\dev\AgentLemon`. Delete scratch scripts before the session ends.
+1. **Nothing from AgentLemon lives on the owner's computer** (owner rule, 2026-12-08; replaces the one-folder rule of 2026-12-06). All work runs in the cloud: a GitHub Codespace (opened from the VS Code desktop app or the browser), Codex cloud tasks, the Copilot coding agent on GitHub, or Claude Code on the web. Never clone the repository, create a worktree, run npm, builds, tests or the Firebase emulator, or download project files on the owner's Windows computer. When a tool offers Local, Worktree or Cloud, choose Cloud. If a step truly needs the owner's computer (for example a check on their phone or in their own browser), say so and ask first.
+   - Never put AgentLemon files in OneDrive or any other synced folder. Sync clients treat a branch switch or `git clean` as hundreds of deleted files.
+   - Scratch files and logs go in the git-ignored `logs/` folder of the cloud checkout. Delete scratch scripts before the session ends.
 2. **GitHub (`aarmenia10/AgentLemon`) is the source of truth.** Commit and push before any branch switch, worktree removal, `git clean`, `git reset`, `git stash drop`, or folder move.
 
 ## Before deleting or moving files
