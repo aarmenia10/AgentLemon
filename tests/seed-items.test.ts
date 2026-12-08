@@ -119,6 +119,28 @@ test('official agent seed ids match the curated registry list', () => {
   )
 })
 
+test('the second round of official agents has only task-specific final steps and checks', () => {
+  const firstReviewed = EXPECTED_SEED_AGENT_IDS.indexOf(
+    'bug-reproduction-coach',
+  )
+  for (const agent of SEED_AGENTS.slice(firstReviewed)) {
+    const { instructions, verification_rules } = agent.prompt_blueprint
+    assert.equal(agent.version, '1.0.0', agent.id)
+    assert.deepEqual(agent.tools_required, [], agent.id)
+    assert.ok(instructions.length > 0, agent.id)
+    assert.ok(
+      !instructions.includes(
+        'Check the deliverable against every verification rule, the requested scope, and output schema before returning.',
+      ),
+      agent.id,
+    )
+    assert.ok(
+      verification_rules.length >= 4 && verification_rules.length <= 6,
+      agent.id,
+    )
+  }
+})
+
 test('official skills preserve sample text, validate, lint clean, and pass portability checks', async () => {
   const [skills, councils, fixtureText] = await Promise.all([
     loadSeedSkills(),

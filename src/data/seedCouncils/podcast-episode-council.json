@@ -12,7 +12,7 @@
     "verified": true
   },
   "tags": ["creative", "podcasting", "research"],
-  "instructions": "Begin by asking for the episode idea, the audience, target length in minutes, format and tone, and any source material the host already has. Ask one clear set of questions and wait. Stage 1: the Research Scope Interviewer turns the idea into a focused angle with the questions the episode will answer and what it will leave out. Stop for the user to approve the angle; the approved angle and its questions pass to Stage 2. Stage 2: the Research Source Checker gathers a small set of credible, dated sources using web access only when available; otherwise it asks the user to paste source text. Stop so the user can approve or remove sources. Stage 3: list the factual claims the episode will make, then the Research Claim Auditor traces each claim to an exact passage in the approved sources and flags conflicts and unsupported claims. Stop for the user to cut, qualify, or source each flagged claim; the audited claim list passes to Stage 4. Stage 4: the Podcast Episode Producer turns the approved angle and audited claims into an outline, stops for the user to approve it, then writes the run of show and draft script with a runtime estimate. Final deliverable: a production pack with the approved angle, source list, outline, run of show, script, and runtime check. Before finishing, confirm every factual line in the script maps to an audited claim, quotes are exact and attributed, and the runtime estimate is within the target length or the gap is stated.",
+  "instructions": "Ask for the episode idea, audience, target length, format and any sources the host already has. Stage 1, Episode angle: the Research Question Planner frames the angle and the subquestions it will answer. Stop for approval and hand off the angle, exclusions and evidence needs to Stage 2. Stage 2, Source selection: use the Research Source Check skill to check each material proposed claim, gathering independent and dated sources. If browsing is unavailable, work from excerpts the host can supply. Stop for approval of the sources. Pass inspectable excerpts, source names and dates, and gaps to Stage 3. Stage 3, Claim audit: the Research Draft Fact Checker traces planned claims to exact passages. Stop for the host to cut, qualify or supply support for flagged claims. Hand off the approved claim list and source notes to Stage 4. Stage 4, Production: the Podcast Episode Producer makes an outline and waits for approval before scripting. It drafts the run of show and script, separating speaking time from clips or pauses. Stop for the host to approve the draft and runtime trade-offs. Final deliverable: a production pack with the approved angle, sourced claim list, timed run of show, attributed script draft and runtime estimate. Every factual line must trace to approved evidence with dated sources for news, prices or market figures.",
   "members": [
     {
       "ref": {
@@ -29,7 +29,7 @@
         "id": "research-source-check",
         "version": "1.0.1"
       },
-      "role": "Source gatherer; produce credible, dated sources for the episode",
+      "role": "Source checker gathers credible, dated evidence for planned episode claims",
       "order": 2
     },
     {

@@ -51,7 +51,7 @@
       "stats": {
         "updated_at": "2026-12-08T00:00:00.000Z"
       },
-      "instructions_bytes": 1342,
+      "instructions_bytes": 1321,
       "member_count": 3
     },
     {
@@ -113,7 +113,7 @@
       "stats": {
         "updated_at": "2026-12-08T00:00:00.000Z"
       },
-      "instructions_bytes": 1639,
+      "instructions_bytes": 1304,
       "member_count": 4
     },
     {
@@ -290,7 +290,7 @@
       "stats": {
         "updated_at": "2026-12-08T00:00:00.000Z"
       },
-      "instructions_bytes": 1762,
+      "instructions_bytes": 1649,
       "member_count": 3
     },
     {
@@ -451,7 +451,7 @@
             "id": "research-source-check",
             "version": "1.0.1"
           },
-          "role": "Source gatherer; produce credible, dated sources for the episode",
+          "role": "Source checker gathers credible, dated evidence for planned episode claims",
           "order": 2
         },
         {
@@ -476,7 +476,7 @@
       "stats": {
         "updated_at": "2026-12-08T00:00:00.000Z"
       },
-      "instructions_bytes": 1462,
+      "instructions_bytes": 1342,
       "member_count": 4
     },
     {
@@ -531,14 +531,14 @@
             "id": "executive-strategy-memo",
             "version": "1.0.1"
           },
-          "role": "Final report editor; produce the sourced report and separate drafts for user-named email recipients",
+          "role": "Decision memo editor producing a conditional comparison of supplied options from audited evidence",
           "order": 4
         }
       ],
       "stats": {
         "updated_at": "2026-12-08T00:00:00.000Z"
       },
-      "instructions_bytes": 1857,
+      "instructions_bytes": 1648,
       "member_count": 4
     },
     {
@@ -591,7 +591,7 @@
       "stats": {
         "updated_at": "2026-12-08T00:00:00.000Z"
       },
-      "instructions_bytes": 1591,
+      "instructions_bytes": 1371,
       "member_count": 3
     },
     {
@@ -653,7 +653,7 @@
       "stats": {
         "updated_at": "2026-12-08T00:00:00.000Z"
       },
-      "instructions_bytes": 1594,
+      "instructions_bytes": 1458,
       "member_count": 4
     }
   ]
