@@ -986,7 +986,7 @@ test('existing items: no catalog agent, sample skill, or existing fixture gets r
   const catalog = manifestSchema
     .array()
     .parse(JSON.parse(await readFile('public/catalog.json', 'utf8')))
-  assert.equal(catalog.length, 17)
+  assert.equal(catalog.length, SEED_AGENTS.length)
   for (const agent of [...catalog, ...SEED_AGENTS]) {
     const block = createPortabilityBlock(agent)
     assert.equal('context_warnings' in block, false, agent.id)
@@ -1027,11 +1027,7 @@ test('existing items: at save time catalog agents get only unused_input warnings
     'academic-paper-synthesizer': ['inclusion_criteria', 'papers'],
     'campaign-brief-crew': ['channels', 'deliverables'],
     'churn-risk-forecaster': ['data_dictionary', 'observation_window'],
-    'corpus-evidence-reviewer': [],
     'executive-strategy-memo': ['context', 'options'],
-    'exam-prep-coach': [],
-    'financial-model-reviewer': [],
-    'valuation-analyst': [],
     'fastapi-mcp-scaffolder': ['requirements'],
     'incident-hypothesis-review': ['observations', 'constraints'],
     'k8s-manifest-hardening': ['network_requirements', 'workload_constraints'],
@@ -1051,14 +1047,16 @@ test('existing items: at save time catalog agents get only unused_input warnings
     await readFile('public/catalog.json', 'utf8'),
   )
   const actual = Object.fromEntries(
-    catalog.map((agent) => {
-      const warnings = checkSelfContained(agent, 'agent')
-      assert.ok(
-        warnings.every((w) => w.code === 'unused_input'),
-        agent.id,
-      )
-      return [agent.id, warnings.map((w) => w.match)]
-    }),
+    catalog
+      .map((agent) => {
+        const warnings = checkSelfContained(agent, 'agent')
+        assert.ok(
+          warnings.every((w) => w.code === 'unused_input'),
+          agent.id,
+        )
+        return [agent.id, warnings.map((w) => w.match)]
+      })
+      .filter(([, matches]) => matches.length > 0),
   )
   assert.deepEqual(actual, expected)
 })

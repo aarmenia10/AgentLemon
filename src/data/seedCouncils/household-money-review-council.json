@@ -1,0 +1,48 @@
+{
+  "council_schema_version": 1,
+  "visibility": "public",
+  "id": "household-money-review-council",
+  "version": "1.0.0",
+  "name": "Household Money Review Council",
+  "description": "Reconciles a month of household spending with the user, compares debt payoff strategies on confirmed terms, then turns the confirmed surplus into a prioritized savings plan.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": ["finance", "personal-finance", "budgeting"],
+  "instructions": "This council provides educational budgeting support. Ask for the review month, take-home income, spending, savings contributions, debt terms if any, and savings goals. Use only figures the user supplies. Stage 1, Budget reconciliation: the Household Budget Review Coach separates internal transfers from spending and flags ambiguous entries. Show total outflows and which debt minimums, extra payments and existing savings are included. Stop for the user to confirm the available surplus after those commitments. Hand off the surplus and the list of amounts already deducted to Stage 2. Stage 2, Debt strategy: if the user has debts, the Debt Payoff Strategy Coach models the confirmed minimums and proposed extra amount from the surplus. Compare both payoff orders when there is more than one debt. Stop for the user to confirm the modeled terms and approve a strategy and extra amount. Hand off the approved payments and identify which ones are new deductions for Stage 3. If there is no debt, carry the confirmed surplus forward with the stage marked skipped. Stage 3, Savings allocations: the Savings Goal Planner subtracts only additional debt payments from the handed-off surplus. Use the resulting amount to propose savings contributions and estimated dates. Stop for approval of priorities and monthly amounts. If the remaining amount cannot be confirmed, leave the allocations pending. Final deliverable: a one-page budget reconciliation, payoff plan if applicable, and savings allocations with assumptions and open figures. Check that new debt payments plus new savings fit the surplus and each previously deducted amount was counted once.",
+  "members": [
+    {
+      "ref": {
+        "kind": "agent",
+        "id": "household-money-review-coach",
+        "version": "1.0.0"
+      },
+      "role": "Budget reconciler; produce confirmed category totals and the income-to-outflow reconciliation",
+      "order": 1
+    },
+    {
+      "ref": {
+        "kind": "agent",
+        "id": "debt-payoff-strategy-coach",
+        "version": "1.0.0"
+      },
+      "role": "Debt planner; compare payoff strategies on confirmed terms and check the chosen schedule to zero",
+      "order": 2
+    },
+    {
+      "ref": {
+        "kind": "agent",
+        "id": "money-goals-planner",
+        "version": "1.0.0"
+      },
+      "role": "Savings planner; allocate the remaining confirmed surplus to prioritized goals with estimated dates",
+      "order": 3
+    }
+  ],
+  "stats": {
+    "updated_at": "2026-12-08T00:00:00.000Z"
+  }
+}

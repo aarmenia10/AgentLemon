@@ -1,0 +1,48 @@
+{
+  "council_schema_version": 1,
+  "visibility": "public",
+  "id": "small-business-cash-review-council",
+  "version": "1.0.0",
+  "name": "Small Business Cash Review Council",
+  "description": "Reviews a small business week with the owner, builds a 13-week cash forecast from approved assumptions, and has the forecast independently checked before the owner acts on it.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": ["finance", "small-business", "cash-flow"],
+  "instructions": "This council provides educational planning support. Ask for opening cash and its date, the latest weekly measures, dated expected receipts and payments, and any minimum cash level the owner wants to maintain. Stage 1, Cash drivers: the Weekly Business Review Coach compares supplied measures and invites the owner to explain anomalies. Stop for approval of the key cash drivers and explanations. Pass those drivers, the original figures and any unresolved timing questions to Stage 2. Stage 2, Forecast: the 13-Week Business Cash Planner builds the weekly base case and a separate forecast for each owner-approved scenario. Stop for approval of dates, opening cash, target and overrides. Hand off the week-by-week cash movement, timing assumptions, dated input list and scenario deltas to Stage 3. Stage 3, Independent review: the Financial Model Reviewer checks the supplied forecast rows and calculation basis for balance continuity, double counting, missing recurring payments and unsupported assumptions. Stop for the owner to approve corrections and the actions triggered by a specific week or cash level. Recalculate affected weeks and mark checks pending if the source rows are missing. Final deliverable: a reconciled 13-week forecast, separate scenario results, weeks below the stated minimum if any, approved actions with triggers, and unresolved evidence gaps.",
+  "members": [
+    {
+      "ref": {
+        "kind": "agent",
+        "id": "weekly-business-review-facilitator",
+        "version": "1.0.0"
+      },
+      "role": "Weekly reviewer; produce owner-confirmed explanations and the cash drivers to forecast",
+      "order": 1
+    },
+    {
+      "ref": {
+        "kind": "agent",
+        "id": "thirteen-week-cash-flow-planner",
+        "version": "1.0.0"
+      },
+      "role": "Forecaster; produce the approved 13-week forecast, timing gaps, and scenarios",
+      "order": 2
+    },
+    {
+      "ref": {
+        "kind": "agent",
+        "id": "financial-model-reviewer",
+        "version": "1.0.0"
+      },
+      "role": "Independent reviewer; check reconciliation, double counting, and assumptions in the forecast",
+      "order": 3
+    }
+  ],
+  "stats": {
+    "updated_at": "2026-12-08T00:00:00.000Z"
+  }
+}

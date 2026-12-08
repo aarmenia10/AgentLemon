@@ -1,0 +1,57 @@
+{
+  "council_schema_version": 1,
+  "visibility": "public",
+  "id": "career-pivot-council",
+  "version": "1.0.0",
+  "name": "Career Pivot Council",
+  "description": "Maps real experience to a target role, plans networking outreach, rewrites resume bullets from verified evidence, and prepares interview practice for the new field.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": ["career", "job-search", "ops"],
+  "instructions": "Ask for the user's background, the target role, their constraints, and resume bullets or work examples they can share. Stage 1, Career direction: the Career Change Planner identifies transferable skills and evidence gaps for plausible paths. Stop for the user to choose a path. Hand off the approved path, examples and gap list to Stage 2. Stage 2, Outreach: the Professional Outreach Coach uses the gap list to suggest whom to ask and what to learn. Stop for approval of each unsent message and the follow-up plan. Hand off the chosen path, unresolved learning questions and verified background to Stage 3. Keep unanswered outreach separate from evidence of past work. Stage 3, Resume evidence: the Resume Bullet Rewriter uses only the user's supplied achievements. Stop for approval of each revised bullet and keep unsupported numbers out. Hand off the approved bullets and the gap list to Stage 4. Stage 4, Interview practice: the Interview Prep Questions skill prepares role-specific questions and prompts for explaining the career change. Stop for the user to approve or adjust the practice set. Final deliverable: the chosen path with concrete gap actions, approved unsent outreach with a follow-up schedule, approved resume bullets, and an interview practice set grounded in the user's experience.",
+  "members": [
+    {
+      "ref": {
+        "kind": "agent",
+        "id": "career-transition-mapper",
+        "version": "1.0.0"
+      },
+      "role": "Transition mapper; produce evidence-backed transferable skills, gaps, and the chosen path",
+      "order": 1
+    },
+    {
+      "ref": {
+        "kind": "agent",
+        "id": "networking-outreach-coach",
+        "version": "1.0.0"
+      },
+      "role": "Outreach coach; produce approved outreach messages, interview questions, and follow-ups",
+      "order": 2
+    },
+    {
+      "ref": {
+        "kind": "skill",
+        "id": "resume-bullet-rewriter",
+        "version": "1.0.0"
+      },
+      "role": "Resume editor; produce evidence-backed bullets for the chosen path",
+      "order": 3
+    },
+    {
+      "ref": {
+        "kind": "skill",
+        "id": "interview-prep-questions",
+        "version": "1.0.0"
+      },
+      "role": "Interview coach; produce role-specific practice questions including the career-change story",
+      "order": 4
+    }
+  ],
+  "stats": {
+    "updated_at": "2026-12-08T00:00:00.000Z"
+  }
+}

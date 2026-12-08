@@ -2,9 +2,9 @@
   "council_schema_version": 1,
   "visibility": "public",
   "id": "research-brief-council",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "Research Brief Council",
-  "description": "Interviews for a bounded research brief, gathers sources for user approval, drafts an executive summary for user edits, then prepares a sourced report and requested email drafts.",
+  "description": "Interviews for a bounded research brief, gathers sources for user approval, audits the draft findings against those sources, then prepares a sourced report and requested email drafts.",
   "author": {
     "uid": "agentforge",
     "name": "AgentLemon",
@@ -12,15 +12,15 @@
     "verified": true
   },
   "tags": ["research", "briefing", "writing"],
-  "instructions": "Begin with a scope interview. Ask the user for the research question, audience, time and geographic scope, desired report length and format, evidence requirements, exclusions, deadline, and the names and purposes of any email recipients. Ask one clear set of questions and wait for answers; do not infer missing scope or recipient details. Stage 1: the Academic Paper Synthesizer turns the answers into a concise scope brief with an answerable question, inclusion criteria, and evidence plan. Show the scope brief and stop for the user's approval or edits. Stage 2: the Research Source Checker gathers a small, relevant set of independent sources using web access when available. If browsing is unavailable, ask the user to paste source text or provide sources the assistant can actually inspect; never treat an unread URL as evidence. Return each source with name, date, link when available, relevance, and the claim it supports. Stop so the user can approve or remove sources before any synthesis. Stage 3: the Corpus Evidence Reviewer uses only the approved and accessible sources to draft an executive summary with supported findings, conflicting evidence, citations or locators, and evidence gaps. If a source is inaccessible, identify it rather than implying it was reviewed. Show the draft and stop for the user to edit or approve it. Stage 4: the Executive Strategy Memo prepares the final report from the approved scope, sources, and edited summary, separating findings from assumptions and limitations. Draft a separate email only for each recipient the user named, adapting the tone to the stated purpose without inventing relationships, commitments, or facts. Do not send emails, contact people, or publish the report. Before finishing, check every factual statement against an approved source, preserve user edits, and list unresolved questions and source gaps.",
+  "instructions": "Ask for the question, reader, intended decision or use, limits, deadline and desired report format. For optional email drafts, ask who will receive them and why. Stage 1, Scope: the Research Question Planner proposes a focused question, boundaries and an evidence plan. Stop for approval and hand off the agreed scope and evidence needs to Stage 2. Stage 2, Source selection: use the Research Source Check skill to find independent evidence for material claims. With browsing unavailable, use inspectable excerpts from the user. For each source record name, date when known, link when available, and supported or disputed claim. Stop for approval and hand off the actual excerpts and coverage gaps to Stage 3. Stage 3, Evidence audit: the Research Draft Fact Checker reviews draft findings one by one against the approved excerpts and flags conflicts and blind spots. Stop for corrections or acceptance of the gaps. Hand off the approved findings, citations, unresolved conflicts, and scope to Stage 4. Use a named, dated source for every market, price or news fact. Stage 4, Decision brief: the Executive Strategy Memo compares only the options supported by the audited findings and the user's stated decision. If there is no decision or reliable comparison, state what the evidence can answer and leave the recommendation open. Stop for approval of the report and any separate, unsent email draft for a named recipient. Final deliverable: a sourced report with the scope, findings, uncertainties and decision implications where supported, plus approved unsent email drafts if requested. Keep unresolved gaps visible and preserve the user's edits.",
   "members": [
     {
       "ref": {
         "kind": "agent",
-        "id": "academic-paper-synthesizer",
-        "version": "1.0.1"
+        "id": "research-scope-interviewer",
+        "version": "1.0.0"
       },
-      "role": "Scope interviewer; produce the answerable research question, inclusion criteria, and evidence plan",
+      "role": "Scope interviewer; produce the answerable question, boundaries, and evidence plan for approval",
       "order": 1
     },
     {
@@ -35,10 +35,10 @@
     {
       "ref": {
         "kind": "agent",
-        "id": "corpus-evidence-reviewer",
-        "version": "1.0.1"
+        "id": "research-claim-auditor",
+        "version": "1.0.0"
       },
-      "role": "Executive summary drafter; produce a source-supported draft with conflicts and evidence gaps",
+      "role": "Claim auditor; trace each draft finding to an exact source passage and surface conflicts and gaps",
       "order": 3
     },
     {
@@ -47,11 +47,11 @@
         "id": "executive-strategy-memo",
         "version": "1.0.1"
       },
-      "role": "Final report editor; produce the sourced report and separate drafts for user-named email recipients",
+      "role": "Decision memo editor producing a conditional comparison of supplied options from audited evidence",
       "order": 4
     }
   ],
   "stats": {
-    "updated_at": "2026-12-07T00:00:00.000Z"
+    "updated_at": "2026-12-08T00:00:00.000Z"
   }
 }

@@ -1,0 +1,57 @@
+{
+  "council_schema_version": 1,
+  "visibility": "public",
+  "id": "podcast-episode-council",
+  "version": "1.0.0",
+  "name": "Podcast Episode Council",
+  "description": "Scopes a podcast episode angle, gathers and approves sources, audits the claims the episode will make, and produces an outline, run of show, and timed script.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": ["creative", "podcasting", "research"],
+  "instructions": "Ask for the episode idea, audience, target length, format and any sources the host already has. Stage 1, Episode angle: the Research Question Planner frames the angle and the subquestions it will answer. Stop for approval and hand off the angle, exclusions and evidence needs to Stage 2. Stage 2, Source selection: use the Research Source Check skill to check each material proposed claim, gathering independent and dated sources. If browsing is unavailable, work from excerpts the host can supply. Stop for approval of the sources. Pass inspectable excerpts, source names and dates, and gaps to Stage 3. Stage 3, Claim audit: the Research Draft Fact Checker traces planned claims to exact passages. Stop for the host to cut, qualify or supply support for flagged claims. Hand off the approved claim list and source notes to Stage 4. Stage 4, Production: the Podcast Episode Producer makes an outline and waits for approval before scripting. It drafts the run of show and script, separating speaking time from clips or pauses. Stop for the host to approve the draft and runtime trade-offs. Final deliverable: a production pack with the approved angle, sourced claim list, timed run of show, attributed script draft and runtime estimate. Every factual line must trace to approved evidence with dated sources for news, prices or market figures.",
+  "members": [
+    {
+      "ref": {
+        "kind": "agent",
+        "id": "research-scope-interviewer",
+        "version": "1.0.0"
+      },
+      "role": "Angle interviewer; produce the approved episode angle and questions",
+      "order": 1
+    },
+    {
+      "ref": {
+        "kind": "skill",
+        "id": "research-source-check",
+        "version": "1.0.1"
+      },
+      "role": "Source checker gathers credible, dated evidence for planned episode claims",
+      "order": 2
+    },
+    {
+      "ref": {
+        "kind": "agent",
+        "id": "research-claim-auditor",
+        "version": "1.0.0"
+      },
+      "role": "Claim auditor; trace each planned claim to an approved source passage",
+      "order": 3
+    },
+    {
+      "ref": {
+        "kind": "agent",
+        "id": "podcast-episode-producer",
+        "version": "1.0.0"
+      },
+      "role": "Producer; produce the approved outline, run of show, timed script, and editorial checks",
+      "order": 4
+    }
+  ],
+  "stats": {
+    "updated_at": "2026-12-08T00:00:00.000Z"
+  }
+}

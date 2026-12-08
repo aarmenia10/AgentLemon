@@ -65,6 +65,82 @@ const DEPTH_PASS_SKILLS = [
   'wacc-calculator',
 ]
 
+const EXPECTED_SEED_AGENT_IDS = [
+  'campaign-brief-crew',
+  'story-continuity-editor',
+  'corpus-evidence-reviewer',
+  'incident-hypothesis-review',
+  'sec-10k-auditor',
+  'react19-tailwind-modernizer',
+  'solidity-reentrancy-guard',
+  'postgres-index-tuner',
+  'academic-paper-synthesizer',
+  'fastapi-mcp-scaffolder',
+  'k8s-manifest-hardening',
+  'executive-strategy-memo',
+  'python-regex-deobfuscator',
+  'churn-risk-forecaster',
+  'exam-prep-coach',
+  'financial-model-reviewer',
+  'valuation-analyst',
+  'bug-reproduction-coach',
+  'code-change-review-coach',
+  'household-money-review-coach',
+  'debt-payoff-strategy-coach',
+  'thirteen-week-cash-flow-planner',
+  'job-offer-compensation-coach',
+  'research-scope-interviewer',
+  'research-claim-auditor',
+  'decision-evidence-mapper',
+  'interview-theme-synthesizer',
+  'release-readiness-coach',
+  'vendor-quote-decision-coach',
+  'customer-case-resolution-coach',
+  'workflow-handoff-designer',
+  'weekly-business-review-facilitator',
+  'podcast-episode-producer',
+  'presentation-coach',
+  'freelance-scope-and-quote-planner',
+  'course-project-planner',
+  'assignment-rubric-reviewer',
+  'career-transition-mapper',
+  'scholarship-application-planner',
+  'networking-outreach-coach',
+  'money-goals-planner',
+  'contract-plain-language-reviewer',
+  'portfolio-rebalancing-coach',
+  'spreadsheet-automation-builder',
+]
+
+test('official agent seed ids match the curated registry list', () => {
+  assert.deepEqual(
+    SEED_AGENTS.map(({ id }) => id),
+    EXPECTED_SEED_AGENT_IDS,
+  )
+})
+
+test('the second round of official agents has only task-specific final steps and checks', () => {
+  const firstReviewed = EXPECTED_SEED_AGENT_IDS.indexOf(
+    'bug-reproduction-coach',
+  )
+  for (const agent of SEED_AGENTS.slice(firstReviewed)) {
+    const { instructions, verification_rules } = agent.prompt_blueprint
+    assert.equal(agent.version, '1.0.0', agent.id)
+    assert.deepEqual(agent.tools_required, [], agent.id)
+    assert.ok(instructions.length > 0, agent.id)
+    assert.ok(
+      !instructions.includes(
+        'Check the deliverable against every verification rule, the requested scope, and output schema before returning.',
+      ),
+      agent.id,
+    )
+    assert.ok(
+      verification_rules.length >= 4 && verification_rules.length <= 6,
+      agent.id,
+    )
+  }
+})
+
 test('official skills preserve sample text, validate, lint clean, and pass portability checks', async () => {
   const [skills, councils, fixtureText] = await Promise.all([
     loadSeedSkills(),
@@ -87,11 +163,17 @@ test('official skills preserve sample text, validate, lint clean, and pass porta
   assert.deepEqual(
     councils.map(({ id }) => id),
     [
+      'bug-fix-council',
+      'career-pivot-council',
       'exam-prep-council',
       'financial-model-council',
+      'household-money-review-council',
       'investment-memo-council',
       'job-application-council',
+      'podcast-episode-council',
       'research-brief-council',
+      'small-business-cash-review-council',
+      'student-capstone-council',
     ],
   )
   for (const seed of skills) {
@@ -299,11 +381,17 @@ test('seed councils require and resolve only published official seed members', a
   assert.deepEqual(
     exportedSeedCouncils.councilIndex.councils.map(({ id }) => id),
     [
+      'bug-fix-council',
+      'career-pivot-council',
       'exam-prep-council',
       'financial-model-council',
+      'household-money-review-council',
       'investment-memo-council',
       'job-application-council',
+      'podcast-episode-council',
       'research-brief-council',
+      'small-business-cash-review-council',
+      'student-capstone-council',
     ],
   )
   const isPublished = memberIsPublished(inventoryForMembers)
