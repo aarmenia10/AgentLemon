@@ -1047,14 +1047,16 @@ test('existing items: at save time catalog agents get only unused_input warnings
     await readFile('public/catalog.json', 'utf8'),
   )
   const actual = Object.fromEntries(
-    catalog.map((agent) => {
-      const warnings = checkSelfContained(agent, 'agent')
-      assert.ok(
-        warnings.every((w) => w.code === 'unused_input'),
-        agent.id,
-      )
-      return [agent.id, warnings.map((w) => w.match)]
-    }).filter(([, matches]) => matches.length > 0),
+    catalog
+      .map((agent) => {
+        const warnings = checkSelfContained(agent, 'agent')
+        assert.ok(
+          warnings.every((w) => w.code === 'unused_input'),
+          agent.id,
+        )
+        return [agent.id, warnings.map((w) => w.match)]
+      })
+      .filter(([, matches]) => matches.length > 0),
   )
   assert.deepEqual(actual, expected)
 })

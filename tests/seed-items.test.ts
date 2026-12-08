@@ -141,11 +141,17 @@ test('official skills preserve sample text, validate, lint clean, and pass porta
   assert.deepEqual(
     councils.map(({ id }) => id),
     [
+      'bug-fix-council',
+      'career-pivot-council',
       'exam-prep-council',
       'financial-model-council',
+      'household-money-review-council',
       'investment-memo-council',
       'job-application-council',
+      'podcast-episode-council',
       'research-brief-council',
+      'small-business-cash-review-council',
+      'student-capstone-council',
     ],
   )
   for (const seed of skills) {
@@ -353,11 +359,17 @@ test('seed councils require and resolve only published official seed members', a
   assert.deepEqual(
     exportedSeedCouncils.councilIndex.councils.map(({ id }) => id),
     [
+      'bug-fix-council',
+      'career-pivot-council',
       'exam-prep-council',
       'financial-model-council',
+      'household-money-review-council',
       'investment-memo-council',
       'job-application-council',
+      'podcast-episode-council',
       'research-brief-council',
+      'small-business-cash-review-council',
+      'student-capstone-council',
     ],
   )
   const isPublished = memberIsPublished(inventoryForMembers)

@@ -1,0 +1,57 @@
+{
+  "council_schema_version": 1,
+  "visibility": "public",
+  "id": "career-pivot-council",
+  "version": "1.0.0",
+  "name": "Career Pivot Council",
+  "description": "Maps real experience to a target role, plans networking outreach, rewrites resume bullets from verified evidence, and prepares interview practice for the new field.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": ["career", "job-search", "ops"],
+  "instructions": "Begin by asking for the user's current background, the target role or field, constraints such as location, timing, and pay floor, and any resume or work samples they can paste. Ask one clear set of questions and wait; never invent experience, titles, metrics, or contacts. Stage 1: the Career Transition Mapper identifies transferable skills with evidence, the gaps for the target role, and two or three realistic paths. Stop for the user to choose one path; the chosen path and its gap list pass to Stage 2. Stage 2: the Networking Outreach Coach suggests the types of people to contact for that path and drafts short outreach messages and informational interview questions using only the user's real background. Stop for the user to approve or edit each message; never send anything. The chosen path and approved messages pass to Stage 3. Stage 3: the Resume Bullet Rewriter rewrites the user's existing bullets toward the chosen path, keeping every claim supported by what the user provided and marking bullets that need a number the user has not given. Stop for the user to approve each bullet; the approved bullets and gap list pass to Stage 4. Stage 4: the Interview Prep Questions skill prepares original questions for the target role, including how to explain the career change, with preparation prompts drawn from the approved evidence. Final deliverable: the chosen path and gap plan, approved outreach messages with a follow-up schedule, approved resume bullets, and an interview practice set. Before finishing, check that no message or bullet states anything the user did not supply and that every gap has a concrete next step.",
+  "members": [
+    {
+      "ref": {
+        "kind": "agent",
+        "id": "career-transition-mapper",
+        "version": "1.0.0"
+      },
+      "role": "Transition mapper; produce evidence-backed transferable skills, gaps, and the chosen path",
+      "order": 1
+    },
+    {
+      "ref": {
+        "kind": "agent",
+        "id": "networking-outreach-coach",
+        "version": "1.0.0"
+      },
+      "role": "Outreach coach; produce approved outreach messages, interview questions, and follow-ups",
+      "order": 2
+    },
+    {
+      "ref": {
+        "kind": "skill",
+        "id": "resume-bullet-rewriter",
+        "version": "1.0.0"
+      },
+      "role": "Resume editor; produce evidence-backed bullets for the chosen path",
+      "order": 3
+    },
+    {
+      "ref": {
+        "kind": "skill",
+        "id": "interview-prep-questions",
+        "version": "1.0.0"
+      },
+      "role": "Interview coach; produce role-specific practice questions including the career-change story",
+      "order": 4
+    }
+  ],
+  "stats": {
+    "updated_at": "2026-12-08T00:00:00.000Z"
+  }
+}

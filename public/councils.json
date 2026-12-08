@@ -4,6 +4,121 @@
     {
       "council_schema_version": 1,
       "visibility": "public",
+      "id": "bug-fix-council",
+      "version": "1.0.0",
+      "name": "Bug Fix Council",
+      "description": "Turns a software bug report into a confirmed reproduction, reviews the proposed fix against its goal, and prepares a go/no-go release checklist with rollback criteria.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "coding",
+        "devops",
+        "debugging"
+      ],
+      "members": [
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "bug-reproduction-coach",
+            "version": "1.0.0"
+          },
+          "role": "Reproduction coach; produce a confirmed reproduction and cause from the user's reported checks",
+          "order": 1
+        },
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "code-change-review-coach",
+            "version": "1.0.0"
+          },
+          "role": "Change reviewer; produce evidence-backed findings and test gaps for the fix",
+          "order": 2
+        },
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "release-readiness-coach",
+            "version": "1.0.0"
+          },
+          "role": "Release coach; produce go/no-go gates, rollout steps, and rollback criteria",
+          "order": 3
+        }
+      ],
+      "stats": {
+        "updated_at": "2026-12-08T00:00:00.000Z"
+      },
+      "instructions_bytes": 1342,
+      "member_count": 3
+    },
+    {
+      "council_schema_version": 1,
+      "visibility": "public",
+      "id": "career-pivot-council",
+      "version": "1.0.0",
+      "name": "Career Pivot Council",
+      "description": "Maps real experience to a target role, plans networking outreach, rewrites resume bullets from verified evidence, and prepares interview practice for the new field.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "career",
+        "job-search",
+        "ops"
+      ],
+      "members": [
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "career-transition-mapper",
+            "version": "1.0.0"
+          },
+          "role": "Transition mapper; produce evidence-backed transferable skills, gaps, and the chosen path",
+          "order": 1
+        },
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "networking-outreach-coach",
+            "version": "1.0.0"
+          },
+          "role": "Outreach coach; produce approved outreach messages, interview questions, and follow-ups",
+          "order": 2
+        },
+        {
+          "ref": {
+            "kind": "skill",
+            "id": "resume-bullet-rewriter",
+            "version": "1.0.0"
+          },
+          "role": "Resume editor; produce evidence-backed bullets for the chosen path",
+          "order": 3
+        },
+        {
+          "ref": {
+            "kind": "skill",
+            "id": "interview-prep-questions",
+            "version": "1.0.0"
+          },
+          "role": "Interview coach; produce role-specific practice questions including the career-change story",
+          "order": 4
+        }
+      ],
+      "stats": {
+        "updated_at": "2026-12-08T00:00:00.000Z"
+      },
+      "instructions_bytes": 1639,
+      "member_count": 4
+    },
+    {
+      "council_schema_version": 1,
+      "visibility": "public",
       "id": "exam-prep-council",
       "version": "1.0.0",
       "name": "Exam Prep Council",
@@ -124,6 +239,59 @@
       },
       "instructions_bytes": 1657,
       "member_count": 4
+    },
+    {
+      "council_schema_version": 1,
+      "visibility": "public",
+      "id": "household-money-review-council",
+      "version": "1.0.0",
+      "name": "Household Money Review Council",
+      "description": "Reconciles a month of household spending with the user, compares debt payoff strategies on confirmed terms, then turns the confirmed surplus into a prioritized savings plan.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "personal-finance",
+        "budgeting"
+      ],
+      "members": [
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "household-money-review-coach",
+            "version": "1.0.0"
+          },
+          "role": "Budget reconciler; produce confirmed category totals and the income-to-outflow reconciliation",
+          "order": 1
+        },
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "debt-payoff-strategy-coach",
+            "version": "1.0.0"
+          },
+          "role": "Debt planner; compare payoff strategies on confirmed terms and check the chosen schedule to zero",
+          "order": 2
+        },
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "money-goals-planner",
+            "version": "1.0.0"
+          },
+          "role": "Savings planner; allocate the remaining confirmed surplus to prioritized goals with estimated dates",
+          "order": 3
+        }
+      ],
+      "stats": {
+        "updated_at": "2026-12-08T00:00:00.000Z"
+      },
+      "instructions_bytes": 1762,
+      "member_count": 3
     },
     {
       "council_schema_version": 1,
@@ -252,10 +420,72 @@
     {
       "council_schema_version": 1,
       "visibility": "public",
-      "id": "research-brief-council",
+      "id": "podcast-episode-council",
       "version": "1.0.0",
+      "name": "Podcast Episode Council",
+      "description": "Scopes a podcast episode angle, gathers and approves sources, audits the claims the episode will make, and produces an outline, run of show, and timed script.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "creative",
+        "podcasting",
+        "research"
+      ],
+      "members": [
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "research-scope-interviewer",
+            "version": "1.0.0"
+          },
+          "role": "Angle interviewer; produce the approved episode angle and questions",
+          "order": 1
+        },
+        {
+          "ref": {
+            "kind": "skill",
+            "id": "research-source-check",
+            "version": "1.0.1"
+          },
+          "role": "Source gatherer; produce credible, dated sources for the episode",
+          "order": 2
+        },
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "research-claim-auditor",
+            "version": "1.0.0"
+          },
+          "role": "Claim auditor; trace each planned claim to an approved source passage",
+          "order": 3
+        },
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "podcast-episode-producer",
+            "version": "1.0.0"
+          },
+          "role": "Producer; produce the approved outline, run of show, timed script, and editorial checks",
+          "order": 4
+        }
+      ],
+      "stats": {
+        "updated_at": "2026-12-08T00:00:00.000Z"
+      },
+      "instructions_bytes": 1462,
+      "member_count": 4
+    },
+    {
+      "council_schema_version": 1,
+      "visibility": "public",
+      "id": "research-brief-council",
+      "version": "1.0.1",
       "name": "Research Brief Council",
-      "description": "Interviews for a bounded research brief, gathers sources for user approval, drafts an executive summary for user edits, then prepares a sourced report and requested email drafts.",
+      "description": "Interviews for a bounded research brief, gathers sources for user approval, audits the draft findings against those sources, then prepares a sourced report and requested email drafts.",
       "author": {
         "uid": "agentforge",
         "name": "AgentLemon",
@@ -271,10 +501,10 @@
         {
           "ref": {
             "kind": "agent",
-            "id": "academic-paper-synthesizer",
-            "version": "1.0.1"
+            "id": "research-scope-interviewer",
+            "version": "1.0.0"
           },
-          "role": "Scope interviewer; produce the answerable research question, inclusion criteria, and evidence plan",
+          "role": "Scope interviewer; produce the answerable question, boundaries, and evidence plan for approval",
           "order": 1
         },
         {
@@ -289,10 +519,10 @@
         {
           "ref": {
             "kind": "agent",
-            "id": "corpus-evidence-reviewer",
-            "version": "1.0.1"
+            "id": "research-claim-auditor",
+            "version": "1.0.0"
           },
-          "role": "Executive summary drafter; produce a source-supported draft with conflicts and evidence gaps",
+          "role": "Claim auditor; trace each draft finding to an exact source passage and surface conflicts and gaps",
           "order": 3
         },
         {
@@ -306,9 +536,124 @@
         }
       ],
       "stats": {
-        "updated_at": "2026-12-07T00:00:00.000Z"
+        "updated_at": "2026-12-08T00:00:00.000Z"
       },
-      "instructions_bytes": 1874,
+      "instructions_bytes": 1857,
+      "member_count": 4
+    },
+    {
+      "council_schema_version": 1,
+      "visibility": "public",
+      "id": "small-business-cash-review-council",
+      "version": "1.0.0",
+      "name": "Small Business Cash Review Council",
+      "description": "Reviews a small business week with the owner, builds a 13-week cash forecast from approved assumptions, and has the forecast independently checked before the owner acts on it.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "finance",
+        "small-business",
+        "cash-flow"
+      ],
+      "members": [
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "weekly-business-review-facilitator",
+            "version": "1.0.0"
+          },
+          "role": "Weekly reviewer; produce owner-confirmed explanations and the cash drivers to forecast",
+          "order": 1
+        },
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "thirteen-week-cash-flow-planner",
+            "version": "1.0.0"
+          },
+          "role": "Forecaster; produce the approved 13-week forecast, timing gaps, and scenarios",
+          "order": 2
+        },
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "financial-model-reviewer",
+            "version": "1.0.0"
+          },
+          "role": "Independent reviewer; check reconciliation, double counting, and assumptions in the forecast",
+          "order": 3
+        }
+      ],
+      "stats": {
+        "updated_at": "2026-12-08T00:00:00.000Z"
+      },
+      "instructions_bytes": 1591,
+      "member_count": 3
+    },
+    {
+      "council_schema_version": 1,
+      "visibility": "public",
+      "id": "student-capstone-council",
+      "version": "1.0.0",
+      "name": "Student Capstone Council",
+      "description": "Plans a course capstone from the brief and rubric, scopes the research question, gathers approved sources, and reviews the learner's own draft against the rubric without writing graded work.",
+      "author": {
+        "uid": "agentforge",
+        "name": "AgentLemon",
+        "handle": "agentlemon",
+        "verified": true
+      },
+      "tags": [
+        "study",
+        "research",
+        "education"
+      ],
+      "members": [
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "course-project-planner",
+            "version": "1.0.0"
+          },
+          "role": "Project planner; produce rubric-mapped milestones on the learner's schedule",
+          "order": 1
+        },
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "research-scope-interviewer",
+            "version": "1.0.0"
+          },
+          "role": "Scope interviewer; produce the approved research question and evidence plan",
+          "order": 2
+        },
+        {
+          "ref": {
+            "kind": "skill",
+            "id": "research-source-check",
+            "version": "1.0.1"
+          },
+          "role": "Source checker; produce credible, dated sources the learner can read",
+          "order": 3
+        },
+        {
+          "ref": {
+            "kind": "agent",
+            "id": "assignment-rubric-reviewer",
+            "version": "1.0.0"
+          },
+          "role": "Rubric reviewer; produce criterion-linked feedback on the learner's own draft",
+          "order": 4
+        }
+      ],
+      "stats": {
+        "updated_at": "2026-12-08T00:00:00.000Z"
+      },
+      "instructions_bytes": 1594,
       "member_count": 4
     }
   ]

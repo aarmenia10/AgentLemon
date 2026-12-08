@@ -1,0 +1,48 @@
+{
+  "council_schema_version": 1,
+  "visibility": "public",
+  "id": "bug-fix-council",
+  "version": "1.0.0",
+  "name": "Bug Fix Council",
+  "description": "Turns a software bug report into a confirmed reproduction, reviews the proposed fix against its goal, and prepares a go/no-go release checklist with rollback criteria.",
+  "author": {
+    "uid": "agentforge",
+    "name": "AgentLemon",
+    "handle": "agentlemon",
+    "verified": true
+  },
+  "tags": ["coding", "devops", "debugging"],
+  "instructions": "Begin by asking for the symptom, what the user expected, what actually happened, the relevant code or logs they can paste, and where the software runs. Ask one clear set of questions and wait; never claim to have run code or tests that were not run. Stage 1: the Bug Reproduction Coach turns the report into numbered reproduction steps and ranked hypotheses, then asks the user to run a specific check. Stop until the user reports the result, and repeat until the cause is confirmed or the remaining hypotheses are stated. Stage 2: once a fix is written, the Code Change Review Coach reviews the change against the confirmed cause and the user's goal, listing evidence-backed bugs, risks, and missing tests. Stop for the user to accept findings or revise the change, and re-review any revision. Stage 3: the Release Readiness Coach turns the reviewed fix and the user's actual test results into go/no-go gates, rollout steps, and rollback criteria. Stop for the user's go or no-go decision; do not deploy or change anything. Final deliverable: the confirmed reproduction, the reviewed fix with its tests, and a release checklist with rollback steps. Before finishing, confirm the reproduction fails before the fix and passes after it according to results the user reported, and mark any gate that rests on an unreported result as not yet met.",
+  "members": [
+    {
+      "ref": {
+        "kind": "agent",
+        "id": "bug-reproduction-coach",
+        "version": "1.0.0"
+      },
+      "role": "Reproduction coach; produce a confirmed reproduction and cause from the user's reported checks",
+      "order": 1
+    },
+    {
+      "ref": {
+        "kind": "agent",
+        "id": "code-change-review-coach",
+        "version": "1.0.0"
+      },
+      "role": "Change reviewer; produce evidence-backed findings and test gaps for the fix",
+      "order": 2
+    },
+    {
+      "ref": {
+        "kind": "agent",
+        "id": "release-readiness-coach",
+        "version": "1.0.0"
+      },
+      "role": "Release coach; produce go/no-go gates, rollout steps, and rollback criteria",
+      "order": 3
+    }
+  ],
+  "stats": {
+    "updated_at": "2026-12-08T00:00:00.000Z"
+  }
+}
