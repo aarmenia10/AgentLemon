@@ -1,4 +1,5 @@
 import { displayAuthorHandle, displayAuthorName } from './authorBranding'
+import { catalogComparators, type CatalogSort } from './catalogSort'
 /**
  * Public skills, read from static files only (invariant 3): `skills.json` for
  * the list and `skills/<id>/<version>.json` for one version's text. No
@@ -125,18 +126,10 @@ export const skillRepository: SkillRepository = createSkillRepository()
 
 /* ---------- Search, shared by the skills page and its tests ---------- */
 
-export type SkillSort = 'newest' | 'name'
-
-export const SKILL_SORT_OPTIONS: readonly { key: SkillSort; label: string }[] =
-  [
-    { key: 'newest', label: 'Newest' },
-    { key: 'name', label: 'A to Z' },
-  ]
-
 export interface SkillQuery {
   keyword: string
   tag: string | null
-  sort: SkillSort
+  sort: CatalogSort
 }
 
 export const DEFAULT_SKILL_QUERY: SkillQuery = {
@@ -173,12 +166,7 @@ export function querySkills(
       (query.tag === null || s.tags.includes(query.tag)) &&
       matches(s, query.keyword),
   )
-  return sorted.sort(
-    query.sort === 'name'
-      ? (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)
-      : (a, b) =>
-          Date.parse(b.stats.updated_at) - Date.parse(a.stats.updated_at),
-  )
+  return sorted.sort(catalogComparators[query.sort])
 }
 
 /** Total UTF-8 bytes of a skill's files, from the index or a full record. */

@@ -3,7 +3,7 @@ import { Hero } from '@/components/Hero'
 import type { HelixStage } from '@/components/home/HelixScene'
 import { KindDots } from '@/components/home/HomeCard'
 import { FeaturedSection } from '@/components/home/FeaturedSection'
-import { homeWrap } from '@/components/home/HomeSection'
+import { HomeSectionHeading, homeWrap } from '@/components/home/HomeSection'
 import { TrendingSection } from '@/components/home/TrendingSection'
 import { ArrowIcon } from '@/components/ui'
 import { loadFeatured } from '@/lib/featured'
@@ -68,13 +68,11 @@ function ExplorePanel() {
     >
       <div className="flex flex-col gap-6 rounded-[32px] border border-line/55 bg-surface px-5 py-6 min-[761px]:p-10">
         <div className="flex flex-col gap-2">
-          <p className="eyebrow text-accent-fg">Explore</p>
-          <h2
+          <HomeSectionHeading
             id="home-explore"
-            className="text-[32px] leading-[1.15] font-semibold tracking-[-0.02em]"
-          >
-            Explore the registry.
-          </h2>
+            title="Explore the registry."
+            eyebrow="Explore"
+          />
           <p className="text-fg-muted">
             Every council is built from agents and skills. Start with one piece,
             or take the whole strand.

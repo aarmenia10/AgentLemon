@@ -112,7 +112,6 @@ export async function loadFeatured(
       week_of === null ||
       week === undefined ||
       week > today ||
-      today - week > 14 * DAY ||
       !Array.isArray(items) ||
       items.length === 0 ||
       items.length > MAX_FEATURED_ITEMS ||

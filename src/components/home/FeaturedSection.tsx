@@ -1,4 +1,8 @@
-import { formatFeaturedWeek, type loadFeatured } from '@/lib/featured'
+import {
+  currentFeaturedWeek,
+  formatFeaturedWeek,
+  type loadFeatured,
+} from '@/lib/featured'
 import { homeItemLink } from '@/lib/homeFeed'
 import { HomeCard } from './HomeCard'
 import { HomeSection, homeGrid } from './HomeSection'
@@ -13,7 +17,11 @@ export function FeaturedSection({
   return (
     <HomeSection
       id="home-featured"
-      eyebrow="This week"
+      eyebrow={
+        featured.week_of === currentFeaturedWeek()
+          ? 'This week'
+          : 'Recent picks'
+      }
       title="Weekly picks"
       aside={
         <p className="py-3 text-xs font-medium text-fg-muted">

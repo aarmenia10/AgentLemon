@@ -1,14 +1,21 @@
-import { displayAuthorHandle } from '@/lib/authorBranding'
-import { useEffect, useState } from 'react'
-import { PageShell } from '@/components/PageShell'
-import { inputClass, textLink } from '@/components/studio/parts'
+import { SearchX, TriangleAlert, Users } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { CatalogCard } from '@/components/catalog/CatalogCard'
+import {
+  CatalogPage,
+  catalogGridClass,
+  catalogMessageClass,
+} from '@/components/catalog/CatalogPage'
+import { NewCouncilButton } from '@/components/councils/NewCouncilButton'
+import { AuthorTag, cn, primaryButtonClass } from '@/components/ui'
+import { catalogComparators, type CatalogSort } from '@/lib/catalogSort'
 import { queryCouncils } from '@/lib/councilSearch'
-import { Link } from '@/router/Router'
 import { publicCouncils } from '@/services/councilPublic'
 import type { CouncilIndexEntry } from '@/types/council'
 
 let cachedEntries: CouncilIndexEntry[] | null = null
 let cachedSearch = ''
+let cachedSort: CatalogSort = 'newest'
 
 export default function CouncilsPage() {
   const [entries, setEntries] = useState<CouncilIndexEntry[] | null>(
@@ -16,6 +23,7 @@ export default function CouncilsPage() {
   )
   const [error, setError] = useState(false)
   const [search, setSearch] = useState(cachedSearch)
+  const [sort, setSort] = useState(cachedSort)
   useEffect(() => {
     let active = true
     publicCouncils
@@ -31,62 +39,83 @@ export default function CouncilsPage() {
       active = false
     }
   }, [])
-  const visible = entries ? queryCouncils(entries, search) : undefined
+  const visible = useMemo(
+    () =>
+      entries && queryCouncils(entries, search).sort(catalogComparators[sort]),
+    [entries, search, sort],
+  )
+
+  function updateSearch(keyword: string) {
+    cachedSearch = keyword
+    setSearch(keyword)
+  }
+
   return (
-    <PageShell title="Councils">
-      <div className="space-y-5">
-        <p>
-          Discover teams of AI agents and skills that work together to complete
-          more complex tasks.
-        </p>
-        <label className="block max-w-lg space-y-1">
-          <span>Search councils</span>
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => {
-              cachedSearch = e.target.value
-              setSearch(cachedSearch)
-            }}
-            className={inputClass() + ' h-10'}
+    <CatalogPage
+      title="Councils"
+      description="Discover teams of AI agents and skills that work together on complex tasks."
+      action={<NewCouncilButton label="Build a council" />}
+      itemName="council"
+      search={search}
+      searchPlaceholder="Search councils, tags, or members"
+      onSearch={updateSearch}
+      sort={sort}
+      onSort={(value) => {
+        cachedSort = value
+        setSort(value)
+      }}
+      resultCount={visible?.length}
+    >
+      {error ? (
+        <div role="alert" className={catalogMessageClass}>
+          <TriangleAlert
+            className="mx-auto size-8 text-fg-muted"
+            aria-hidden="true"
           />
-        </label>
-        {error ? (
-          <p role="alert" className="text-danger-text">
+          <p className="mt-3 font-medium">
             Could not load public councils. Reload to try again.
           </p>
-        ) : !visible ? (
-          <p role="status">Loading councils…</p>
-        ) : !visible.length ? (
-          <p>
-            {entries?.length
-              ? 'No councils match your search.'
-              : 'No public councils yet.'}
-          </p>
-        ) : (
-          <ul className="grid gap-4 sm:grid-cols-2">
-            {visible.map((council) => (
-              <li
-                key={council.id}
-                className="min-w-0 space-y-2 rounded-3xl bg-surface p-6"
-              >
-                <Link
-                  to={'/councils/' + council.id}
-                  className={textLink + ' text-lg'}
-                >
-                  {council.name}
-                </Link>
-                <p>{council.description}</p>
-                <p className="text-xs">
-                  {council.member_count} members · @
-                  {displayAuthorHandle(council.author.handle)} ·{' '}
-                  {council.tags.join(', ')}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </PageShell>
+        </div>
+      ) : !visible ? (
+        <p role="status">Loading councils…</p>
+      ) : entries?.length === 0 ? (
+        <p className={catalogMessageClass}>No public councils yet.</p>
+      ) : visible.length === 0 ? (
+        <div className={catalogMessageClass}>
+          <SearchX
+            className="mx-auto size-8 text-fg-muted"
+            aria-hidden="true"
+          />
+          <p className="mt-3 font-medium">No councils match your search.</p>
+          <button
+            type="button"
+            onClick={() => updateSearch('')}
+            className={cn(primaryButtonClass, 'mt-4')}
+          >
+            Clear search
+          </button>
+        </div>
+      ) : (
+        <ul className={catalogGridClass}>
+          {visible.map((council) => (
+            <li key={council.id}>
+              <CatalogCard
+                kind="council"
+                item={council}
+                footer={
+                  <>
+                    <AuthorTag author={council.author} />
+                    <span className="inline-flex shrink-0 items-center gap-1">
+                      <Users className="size-3.5" aria-hidden="true" />
+                      {council.member_count} members
+                    </span>
+                  </>
+                }
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </CatalogPage>
   )
 }
