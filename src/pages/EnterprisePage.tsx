@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   Bytes,
   collection,
@@ -19,12 +19,145 @@ import {
 } from 'firebase/firestore'
 import { useAuth } from '@/auth/AuthProvider'
 import { PageShell } from '@/components/PageShell'
-import { cn, primaryButtonClass, secondaryButtonClass } from '@/components/ui'
+import { KindDots } from '@/components/home/HomeCard'
+import { homeWrap } from '@/components/home/HomeSection'
+import {
+  ArrowIcon,
+  cn,
+  primaryButtonClass,
+  secondaryButtonClass,
+} from '@/components/ui'
 import RequestDemo from '@/components/RequestDemo'
 import { getFirebaseServices } from '@/lib/firebase'
 
 const input = 'w-full rounded-xl border border-line bg-surface-2 p-2'
 const panel = 'space-y-3 rounded-2xl border border-line/55 bg-surface-2 p-4'
+
+const sampleLibrary = [
+  { name: 'Board Memo Editor', kind: 'skill', label: 'Skill' },
+  { name: 'Financial Model Reviewer', kind: 'agent', label: 'Agent' },
+  { name: 'New Hire Briefing', kind: 'skill', label: 'Skill' },
+] as const
+
+const textAction =
+  'inline-flex min-h-11 items-center text-sm font-semibold text-fg underline underline-offset-4 hover:text-accent-fg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-fg'
+
+function EnterpriseLanding({ onTryDemo }: { onTryDemo: () => void }) {
+  const auth = useAuth()
+  const walkthrough = useRef<HTMLButtonElement>(null)
+  const [walkthroughOpen, setWalkthroughOpen] = useState(false)
+
+  return (
+    <main className="flex-1">
+      <div className={cn(homeWrap, 'pt-6 pb-14 md:pt-10 md:pb-24')}>
+        <div className="mb-8 flex justify-end border-b border-line/55 pb-3 md:mb-14">
+          <button
+            type="button"
+            className={textAction}
+            onClick={() =>
+              auth.openSignIn({ reason: 'Sign in using your company email.' })
+            }
+          >
+            Employee sign in
+          </button>
+        </div>
+
+        <div className="grid items-center gap-10 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-16">
+          <div className="flex min-w-0 flex-col items-start gap-5">
+            <p className="eyebrow text-accent-fg">AgentLemon Enterprise</p>
+            <h1
+              tabIndex={-1}
+              className="text-[clamp(2.25rem,5vw,4rem)] leading-[1.06] font-semibold tracking-[-0.03em] text-balance outline-none"
+            >
+              A private library for your team’s AI agents and skills
+            </h1>
+            <p className="max-w-[30em] text-lg leading-relaxed text-pretty text-fg-muted">
+              Give colleagues one place to find, download, and reuse the tools
+              your team builds.
+            </p>
+
+            <div className="mt-1">
+              <button
+                type="button"
+                className={primaryButtonClass}
+                aria-describedby="enterprise-demo-requirement"
+                onClick={onTryDemo}
+              >
+                Try a demo workspace
+                <ArrowIcon />
+              </button>
+              <p
+                id="enterprise-demo-requirement"
+                className="mt-2 text-sm text-fg-muted"
+              >
+                Requires a verified work email
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-x-6">
+              <button
+                ref={walkthrough}
+                type="button"
+                className={textAction}
+                aria-haspopup="dialog"
+                onClick={() => setWalkthroughOpen(true)}
+              >
+                Book a walkthrough
+              </button>
+              <button
+                type="button"
+                className={textAction}
+                onClick={() =>
+                  auth.openSignIn({
+                    mode: 'sign-up',
+                    reason: 'Register using your company email.',
+                  })
+                }
+              >
+                Register your company
+              </button>
+            </div>
+          </div>
+
+          <section
+            aria-labelledby="sample-company-library"
+            className="rounded-3xl border border-line/55 bg-surface p-5 sm:p-8"
+          >
+            <h2
+              id="sample-company-library"
+              className="text-lg font-semibold tracking-normal"
+            >
+              Sample company library
+            </h2>
+            <ul className="mt-4 divide-y divide-line/55 border-t border-line/55">
+              {sampleLibrary.map(({ name, kind, label }) => (
+                <li
+                  key={name}
+                  className="flex items-center justify-between gap-3 py-4"
+                >
+                  <span className="text-sm font-semibold sm:text-base">
+                    {name}
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-2 text-sm text-fg-muted">
+                    <KindDots kind={kind} />
+                    {label}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      </div>
+      <RequestDemo
+        open={walkthroughOpen}
+        onClosed={() => {
+          setWalkthroughOpen(false)
+          walkthrough.current?.focus()
+        }}
+      />
+    </main>
+  )
+}
 
 export default function EnterprisePage() {
   const auth = useAuth()
@@ -32,6 +165,9 @@ export default function EnterprisePage() {
   const [demo, setDemo] = useState(() =>
     new URLSearchParams(window.location.search).has('demo'),
   )
+  if (auth.status !== 'restoring' && !user && !demo)
+    return <EnterpriseLanding onTryDemo={() => setDemo(true)} />
+
   return (
     <PageShell title={demo ? 'Enterprise Demo' : 'AgentLemon Enterprise'}>
       <RequestDemo />
