@@ -57,6 +57,7 @@ export function accountItems(options: {
 }): SidebarItem[] {
   const items: SidebarItem[] = [
     { id: 'me', to: '/me', label: 'My items', icon: LayoutGrid },
+    { id: 'friends', to: '/friends', label: 'Friends', icon: Users },
     {
       id: 'stacks',
       to: '/stacks',
@@ -72,7 +73,6 @@ export function accountItems(options: {
     },
     { id: 'new-agent', to: '/studio', label: 'New agent', icon: Plus },
     { id: 'new-skill', to: '/skills/new', label: 'New skill', icon: FilePlus2 },
-    { id: 'friends', to: '/friends', label: 'Friends', icon: Users },
     { id: 'settings', to: '/settings', label: 'Settings', icon: Settings },
   ]
   if (options.founder)
