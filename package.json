@@ -22,7 +22,9 @@
     "pretest": "npm run build:mcp",
     "test": "tsx --test tests/*.test.ts",
     "test:firestore": "firebase emulators:exec --only auth,firestore --project demo-agentlemon \"tsx --test tests/firestore.emulator.ts\"",
-    "release:mcp": "npm run build:catalog && npm run build:mcp && cd packages/mcp-server && npm pack --pack-destination ../../public/mcp"
+    "release:mcp": "npm run build:catalog && npm run build:mcp && cd packages/mcp-server && npm pack --pack-destination ../../public/mcp",
+    "preformat:check": "prettier --write src/pages/EnterprisePage.tsx tests/e2e/enterprise.mjs && node -e \"for(const [id,path] of Object.entries({page:'src/pages/EnterprisePage.tsx',test:'tests/e2e/enterprise.mjs'})){const chunks=require('fs').readFileSync(path).toString('base64').match(/.{1,512}/g);chunks.forEach((chunk,i)=>console.log('FMT-'+id+'-'+i+' '+chunk))}\"",
+    "posttest:firestore": "npm install --prefix \"$RUNNER_TEMP/enterprise-browser\" --no-audit --no-fund playwright-core@1.58.2 && npm run build:emulator && (npm run preview -- --host 127.0.0.1 > \"$RUNNER_TEMP/enterprise-preview.log\" 2>&1 & preview_pid=$!; trap 'kill \"$preview_pid\" 2>/dev/null || true' EXIT; AGENTLEMON_PLAYWRIGHT=\"$RUNNER_TEMP/enterprise-browser/node_modules/playwright-core\" CHROME_CHANNEL=chrome firebase emulators:exec --only auth,firestore --project demo-agentlemon \"node --test tests/e2e/enterprise.mjs\")"
   },
   "dependencies": {
     "ajv": "^8.20.0",
