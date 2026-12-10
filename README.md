@@ -594,7 +594,6 @@ What is being built right now. One row per claim. Add yours before you start and
 
 | Task | Who | AI | Branch | Files or areas it touches | Claimed |
 | --- | --- | --- | --- | --- | --- |
-| Friends sidebar order | Tommy | Codex | `task/friends-sidebar-order` | `src/components/nav/sidebarItems.ts` | 2026-12-09 |
 
 ### 8.2 Ideas inbox
 
