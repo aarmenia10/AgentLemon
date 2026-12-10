@@ -72,6 +72,7 @@ function ExplorePanel() {
             id="home-explore"
             title="Explore the registry."
             eyebrow="Explore"
+            eyebrowFirst
           />
           <p className="text-fg-muted">
             Every council is built from agents and skills. Start with one piece,

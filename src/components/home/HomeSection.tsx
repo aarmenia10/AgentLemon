@@ -9,20 +9,25 @@ export function HomeSectionHeading({
   id,
   title,
   eyebrow,
+  eyebrowFirst = false,
 }: {
   id: string
   title: string
   eyebrow: string
+  /** The Explore panel keeps its label above the heading (owner, 2026-12-10). */
+  eyebrowFirst?: boolean
 }) {
+  const label = <p className="eyebrow text-accent-fg">{eyebrow}</p>
   return (
     <div className="flex flex-col gap-2">
+      {eyebrowFirst && label}
       <h2
         id={id}
         className="text-[32px] leading-[1.15] font-semibold tracking-[-0.02em]"
       >
         {title}
       </h2>
-      <p className="eyebrow text-accent-fg">{eyebrow}</p>
+      {!eyebrowFirst && label}
     </div>
   )
 }
