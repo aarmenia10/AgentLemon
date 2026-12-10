@@ -451,6 +451,10 @@ Approved by the owner on 2026-12-05 (decision log). Brief: `prompts/stacks.md`. 
 | ST-4 | Connector: auto-place items saved from chat, log own-item loads, `get_my_stack`, guide section 14 | Claude Code | ST-1, ST-2 | Saving a skill from Claude puts it in the Claude stack and the live feed; "what's on my stack?" returns the brief and logs a read; the guide change ships in a released connector | done, merged 2026-12-05. Local server 0.3.7 released in `public/mcp/`; connector 0.2.0 deploys on merge to `main`. Not yet tried in the real Claude or ChatGPT apps |
 | ST-5 | Handoff notes: `save_handoff` and `get_handoff` at `users/{uid}/handoffs/{council_id}`, private, 20 KB cap, safety-linted | unassigned | ST-4, owner OK | One AI saves a stage's output and the next AI reads it without the user pasting | blocked on the owner's written OK in the decision log (open question 4) |
 
+### Enterprise landing
+
+Done. `/enterprise` shows the sample library to every visitor. The primary action follows the signed-in account’s verification, setup, approval, or workspace membership. Desktop and mobile browser coverage lives in `tests/e2e/enterprise.mjs`.
+
 ### Phase 4: Hosted execution and revenue
 
 Unscheduled. Hosted agent execution, paid agents with a platform fee, and private enterprise registries. Every item here breaks invariant 1 or 2 and needs a paid plan, so none of it starts without a written decision from the owner.
