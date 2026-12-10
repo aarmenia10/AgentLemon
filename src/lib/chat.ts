@@ -55,6 +55,12 @@ export type ChatSettings = typeof CHAT_DEFAULTS
 export type ChatItemRef = { kind: HomeItemKind; id: string }
 export const chatItemKey = ({ kind, id }: ChatItemRef) => `${kind}:${id}`
 export const chatSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+// Matches the edge class in firestore.rules: whitespace, plus invisible
+// characters (zero-width, soft hyphen, direction marks) that would otherwise
+// let a blank-looking message through.
+const CHAT_EDGE =
+  /^[\s\p{Z}\u000B\u00AD\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]+|[\s\p{Z}\u000B\u00AD\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]+$/gu
+export const trimChatText = (text: string) => text.replace(CHAT_EDGE, '')
 export const CHAT_LINK_REL = 'noopener noreferrer nofollow ugc'
 
 type ChatLink = {

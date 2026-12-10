@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { chatItemRefs, chatParts } from '../src/lib/chat'
+import { chatItemRefs, chatParts, trimChatText } from '../src/lib/chat'
 
 test('chat links keep plain text and punctuation and display the real external domain', () => {
   const text =
@@ -66,4 +66,11 @@ test('unsafe URL forms cannot turn into clickable links or public catalog cards'
       },
     ],
   )
+})
+
+test('chat text trims invisible edge characters the rules refuse', () => {
+  assert.equal(trimChatText('\u200b\u200b'), '')
+  assert.equal(trimChatText(' \u200bhello\ufeff\u200f\n'), 'hello')
+  assert.equal(trimChatText('a\u200db'), 'a\u200db')
+  assert.equal(trimChatText('👩‍💻'), '👩‍💻')
 })

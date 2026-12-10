@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Send } from 'lucide-react'
 import { useAuth } from '@/auth/AuthProvider'
 import { inputClass, primaryButton, textLink } from '@/components/studio/parts'
-import { chatItemRefs, MAX_MESSAGE_LENGTH } from '@/lib/chat'
+import { chatItemRefs, MAX_MESSAGE_LENGTH, trimChatText } from '@/lib/chat'
 import { Link } from '@/router/Router'
 import {
   postChatMessage,
@@ -162,7 +162,7 @@ export function ChatComposer({
       </p>
     )
 
-  const count = Array.from(text.trim()).length
+  const count = Array.from(trimChatText(text)).length
   const canSend =
     !sending &&
     remaining === 0 &&
@@ -173,7 +173,7 @@ export function ChatComposer({
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!canSend || !handle || !catalog) return
-    const message = text.trim()
+    const message = trimChatText(text)
     setError('')
     setNotice('')
     setSending(true)

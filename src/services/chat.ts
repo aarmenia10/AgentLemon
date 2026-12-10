@@ -27,6 +27,7 @@ import {
   type ChatItemRef,
   type ChatReportReason,
   type ChatSettings,
+  trimChatText,
 } from '@/lib/chat'
 import { getFirebaseServices } from '@/lib/firebase'
 
@@ -278,7 +279,7 @@ export async function reportChatMessage(
     if ((await tx.get(ref)).exists()) return false
     tx.set(ref, {
       reason,
-      note: note.trim() || null,
+      note: trimChatText(note) || null,
       created_at: serverTimestamp(),
       dismissed: false,
     })
