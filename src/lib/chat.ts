@@ -90,7 +90,7 @@ function parseLink(text: string): ChatLink | null {
   const agent =
     url.pathname === '/agents' ? url.searchParams.get('agent') : null
   const id = path?.[2] ?? agent
-  if (id && id.length <= 128 && chatSlug.test(id)) {
+  if (id && id.length <= MAX_MESSAGE_LENGTH && chatSlug.test(id)) {
     const kind = (path?.[1].slice(0, -1) ?? 'agent') as HomeItemKind
     return { text, href: homeItemLink(kind, id), item: { kind, id } }
   }

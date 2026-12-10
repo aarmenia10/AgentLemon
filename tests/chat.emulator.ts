@@ -256,6 +256,7 @@ test('phase 1 chat rules', async (t) => {
           { items: {} },
           { items: [{ kind: 'bad', id: 'example' }] },
           { items: [{ kind: 'agent', id: '/example' }] },
+          { items: [{ kind: 'agent', id: 'a'.repeat(1001) }] },
           { items: [{ kind: 'agent', id: 'example', bad: true }] },
           { items: [{ kind: 'agent', id: 10 }] },
           {
@@ -271,9 +272,9 @@ test('phase 1 chat rules', async (t) => {
           post(alice, 'chat-alice', {
             id,
             patch: {
-              text: 'A\nline with /agents/example',
+              text: `A\nline with /agents/${'a'.repeat(200)}`,
               items: [
-                { kind: 'agent', id: 'example' },
+                { kind: 'agent', id: 'a'.repeat(200) },
                 { kind: 'skill', id: 'sample' },
                 { kind: 'council', id: 'demo' },
               ],

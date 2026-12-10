@@ -29,9 +29,10 @@ test('chat links keep plain text and punctuation and display the real external d
 })
 
 test('chat cards recognize only published, deduplicated local links', () => {
+  const longId = 'long-skill-'.repeat(14) + 'example'
   const known = new Set([
     'agent:sql-helper',
-    'skill:pdf',
+    `skill:${longId}`,
     'council:team',
     'skill:fourth',
   ])
@@ -40,13 +41,13 @@ test('chat cards recognize only published, deduplicated local links', () => {
     '/skills/unpublished',
     'https://agentlemon.web.app/agents/sql-helper',
     '/agents?agent=sql-helper',
-    'https://agentlemon.web.app/skills/pdf',
+    `https://agentlemon.web.app/skills/${longId}`,
     '/councils/team',
     '/skills/fourth',
   ].join(' ')
   assert.deepEqual(chatItemRefs(links, known), [
     { kind: 'agent', id: 'sql-helper' },
-    { kind: 'skill', id: 'pdf' },
+    { kind: 'skill', id: longId },
     { kind: 'council', id: 'team' },
   ])
 })
