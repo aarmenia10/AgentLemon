@@ -401,7 +401,10 @@ export function createCouncilStore(db: Firestore, uid: string) {
         version: String(version),
       }
     },
-    async create(input: CouncilInput) {
+    async create(
+      input: CouncilInput,
+      stage?: (tx: Transaction) => Promise<unknown>,
+    ) {
       const person = await getDocFromServer(doc(db, 'users', uid))
       if (!person.exists())
         throw new Error('Choose your username before saving a council.')
@@ -426,6 +429,7 @@ export function createCouncilStore(db: Firestore, uid: string) {
         const target = ref(liveSource, input.id)
         if ((await tx.get(target)).exists())
           throw new Error('That council ID is taken.')
+        await stage?.(tx)
         tx.set(target, value)
       })
       return value.id

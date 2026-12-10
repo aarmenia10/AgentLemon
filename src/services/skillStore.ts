@@ -31,7 +31,10 @@ import { buildSkillRecord, type RecordIdentity } from './itemRecords'
 type ReviewStatus = SkillRecord['review_status']
 
 export interface SkillStore {
-  createSkill(manifest: SkillManifest): Promise<void>
+  createSkill(
+    manifest: SkillManifest,
+    stage?: (tx: Transaction) => Promise<unknown>,
+  ): Promise<void>
   updateSkill(manifest: SkillManifest): Promise<{ staged: boolean }>
   setSkillVisibility(
     id: string,
@@ -214,7 +217,10 @@ export function createSkillStore(db: Firestore, uid: string): SkillStore {
     }
   }
   return {
-    async createSkill(manifest: SkillManifest): Promise<void> {
+    async createSkill(
+      manifest: SkillManifest,
+      stage?: (tx: Transaction) => Promise<unknown>,
+    ): Promise<void> {
       await runTransaction(db, async (tx) => {
         const skillRef = ref(manifest.id)
         const [skill, person] = await Promise.all([
@@ -223,6 +229,7 @@ export function createSkillStore(db: Firestore, uid: string): SkillStore {
         ])
         if (skill.exists()) throw new Error('Skill id is taken')
         if (!person.exists()) throw new Error('Create your profile first')
+        await stage?.(tx)
         tx.set(
           skillRef,
           record(

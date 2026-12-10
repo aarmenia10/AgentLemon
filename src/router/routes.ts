@@ -21,6 +21,8 @@ export type RouteName =
   | 'friends'
   | 'studio'
   | 'review'
+  | 'rooms'
+  | 'room'
   | 'profile'
   | 'councils'
   | 'council'
@@ -54,6 +56,8 @@ export const SIGNED_IN_ROUTES: readonly RouteName[] = [
   'friends',
   'studio',
   'review',
+  'rooms',
+  'room',
   'skill-upload',
   'suggestions',
   'stacks',
@@ -73,6 +77,7 @@ const STATIC: Record<string, RouteName> = {
   '/friends': 'friends',
   '/studio': 'studio',
   '/review': 'review',
+  '/rooms': 'rooms',
   '/skills': 'skills',
   '/councils': 'councils',
   '/stacks': 'stacks',
@@ -112,6 +117,14 @@ export function matchRoute(pathname: string): Route {
   if (council) {
     const id = agentIdSchema.safeParse(decodeSegment(council[1]))
     if (id.success) return { name: 'council', params: { id: id.data } }
+    return notFound()
+  }
+
+  const room = /^\/rooms\/([^/]+)$/.exec(path)
+  if (room) {
+    const id = decodeSegment(room[1])
+    if (id !== null && id.length <= 64 && agentIdSchema.safeParse(id).success)
+      return { name: 'room', params: { id } }
     return notFound()
   }
 
@@ -199,6 +212,9 @@ export function routeTitle(route: Route): string {
       return `Manifest Studio · ${SITE}`
     case 'review':
       return `Review queue · ${SITE}`
+    case 'rooms':
+    case 'room':
+      return `Rooms · ${SITE}`
     case 'profile':
       return `@${displayAuthorHandle(route.params.handle)} · ${SITE}`
     case 'councils':

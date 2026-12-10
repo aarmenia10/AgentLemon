@@ -456,6 +456,11 @@ Approved by the owner on 2026-12-05 (decision log). Brief: `prompts/stacks.md`. 
 
 Done. `/enterprise` shows the sample library to every visitor. The primary action follows the signed-in account’s verification, setup, approval, or workspace membership. Desktop and mobile browser coverage lives in `tests/e2e/enterprise.mjs`.
 
+### Chat rooms
+
+- **Phase 1 is in draft review.** `/rooms` offers premade rooms, live text and public catalog cards for signed-in users. Review → Chat sets up the six rooms and handles settings and message reports.
+- **Phase 2** adds one-way follows and follower counts on profiles. **Phase 3** adds custom rooms, followers-only access, member caps, and owner moderation.
+
 ### Phase 4: Hosted execution and revenue
 
 Unscheduled. Hosted agent execution, paid agents with a platform fee, and private enterprise registries. Every item here breaks invariant 1 or 2 and needs a paid plan, so none of it starts without a written decision from the owner.
@@ -594,7 +599,6 @@ What is being built right now. One row per claim. Add yours before you start and
 
 | Task | Who | AI | Branch | Files or areas it touches | Claimed |
 | --- | --- | --- | --- | --- | --- |
-| Chat rooms, phase 1 | Aidan | Codex | `codex/chat-rooms-phase-1` | Rooms, navigation, Review, chat services, Firestore rules and tests | 2026-12-09 |
 
 ### 8.2 Ideas inbox
 

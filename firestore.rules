@@ -88,6 +88,13 @@ service cloud.firestore {
         allow delete: if signedIn() && request.auth.uid == uid
           && doc in ['preferences', 'stacks', 'stack_activity'];
       }
+      match /chat_blocks/{blockedUid} {
+        allow read, delete: if signedIn() && request.auth.uid == uid;
+        allow create: if signedIn() && request.auth.uid == uid && uid != blockedUid
+          && validChatUid(blockedUid)
+          && request.resource.data.keys().hasOnly(['created_at'])
+          && request.resource.data.created_at == request.time;
+      }
     }
     match /handles/{handle} {
       allow get: if signedIn();
@@ -1063,6 +1070,162 @@ service cloud.firestore {
       allow list, delete: if false;
       allow create: if validBugRateLimitCreate(id);
       allow update: if validBugRateLimitUpdate(id);
+    }
+
+    // Phase 1 only grants access to premade, public rooms.
+    function chatRoomPath(roomId) {
+      return /databases/$(database)/documents/chat_rooms/$(roomId);
+    }
+    function chatMessagePath(roomId, messageId) {
+      return /databases/$(database)/documents/chat_rooms/$(roomId)/messages/$(messageId);
+    }
+    function chatRatePath(roomId, uid) {
+      return /databases/$(database)/documents/chat_rooms/$(roomId)/rate_limits/$(uid);
+    }
+    function chatBanPath(uid) {
+      return /databases/$(database)/documents/chat_bans/$(uid);
+    }
+    function chatMutePath(roomId, uid) {
+      return /databases/$(database)/documents/chat_rooms/$(roomId)/mutes/$(uid);
+    }
+    function validChatUid(uid) {
+      return uid is string && uid.size() <= 128 && uid.matches('[^/]+');
+    }
+    function validChatSlug(id, max) {
+      return id is string && id.size() <= max && id.matches('[a-z0-9]+(-[a-z0-9]+)*');
+    }
+    function validChatText(text, max) {
+      return text is string && text.size() <= max
+        && text.matches('[^\\s\\p{Z}\\x{FEFF}\\x{000B}]([\\s\\S]*[^\\s\\p{Z}\\x{FEFF}\\x{000B}])?');
+    }
+    function validSlowMode(seconds) {
+      return seconds is int && seconds >= 0 && seconds <= 3600;
+    }
+    function publicPremadeRoom(data) {
+      return data.kind == 'premade' && data.visibility == 'public';
+    }
+    function readableChatRoom(roomId) {
+      return signedIn() && publicPremadeRoom(get(chatRoomPath(roomId)).data);
+    }
+    function validChatRoom(data) {
+      return data.keys().hasOnly(['name', 'description', 'kind', 'visibility', 'owner_uid',
+          'slow_mode_seconds', 'created_at', 'created_by', 'archived'])
+        && publicPremadeRoom(data) && data.owner_uid == null
+        && data.archived is bool && validSlowMode(data.slow_mode_seconds)
+        && validChatText(data.name, 80) && validChatText(data.description, 240)
+        && data.created_at is timestamp && validChatUid(data.created_by);
+    }
+    function validChatItem(item) {
+      return item is map && item.keys().hasOnly(['kind', 'id'])
+        && item.kind in ['agent', 'skill', 'council'] && validChatSlug(item.id, 128);
+    }
+    function validChatItems(items) {
+      return items is list && items.size() <= 3 && items.toSet().size() == items.size()
+        && (items.size() < 1 || validChatItem(items[0]))
+        && (items.size() < 2 || validChatItem(items[1]))
+        && (items.size() < 3 || validChatItem(items[2]));
+    }
+    function noActiveChatRestriction(path) {
+      return !exists(path) || (get(path).data.ends_at != null && get(path).data.ends_at <= request.time);
+    }
+    function validChatRestriction(data) {
+      return data.keys().hasOnly(['ends_at', 'created_at', 'created_by'])
+        && (data.ends_at == null || (data.ends_at is timestamp && data.ends_at > request.time))
+        && data.created_at == request.time && data.created_by == request.auth.uid;
+    }
+    function validChatPost(roomId, messageId, data) {
+      let uid = request.auth.uid;
+      let room = get(chatRoomPath(roomId)).data;
+      let rate = chatRatePath(roomId, uid);
+      let next = getAfter(rate).data;
+      return publicPremadeRoom(room) && room.archived == false
+        && messageId.matches('[a-zA-Z0-9]{20}')
+        && data.keys().hasOnly(['author_uid', 'author_handle', 'text', 'items', 'created_at', 'deleted'])
+        && data.author_uid == uid && validHandle(data.author_handle)
+        && get(userPath(uid)).data.handle == data.author_handle
+        && validChatText(data.text, 1000) && validChatItems(data.items)
+        && data.created_at == request.time && data.deleted == false
+        && noActiveChatRestriction(chatBanPath(uid))
+        && noActiveChatRestriction(chatMutePath(roomId, uid))
+        && next.last_message_id == messageId && next.last_post_at == request.time
+        && (!exists(rate) || get(rate).data.last_post_at + duration.value(room.slow_mode_seconds, 's') <= request.time);
+    }
+    function validChatRate(roomId, data) {
+      let message = chatMessagePath(roomId, data.last_message_id);
+      let next = getAfter(message).data;
+      return data.keys().hasOnly(['last_message_id', 'last_post_at'])
+        && data.last_message_id is string && data.last_message_id.matches('[a-zA-Z0-9]{20}')
+        && data.last_post_at == request.time && !exists(message)
+        && next.author_uid == request.auth.uid && next.created_at == request.time;
+    }
+    function validChatReport(roomId, messageId, data) {
+      return readableChatRoom(roomId)
+        && get(chatMessagePath(roomId, messageId)).data.deleted == false
+        && data.keys().hasOnly(['reason', 'note', 'created_at', 'dismissed'])
+        && data.reason in ['spam', 'harmful', 'misleading', 'other']
+        && (data.note == null || validChatText(data.note, 500))
+        && data.created_at == request.time && data.dismissed == false;
+    }
+    match /chat_rooms/{roomId} {
+      allow get: if signedIn() && (isAdmin() || !exists(chatRoomPath(roomId)) || publicPremadeRoom(resource.data));
+      allow list: if signedIn() && bounded() && (isAdmin() || publicPremadeRoom(resource.data));
+      allow create: if isAdmin() && validChatSlug(roomId, 64) && validChatRoom(request.resource.data)
+        && request.resource.data.created_at == request.time && request.resource.data.created_by == request.auth.uid
+        && request.resource.data.archived == false;
+      allow update: if isAdmin() && validChatRoom(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'slow_mode_seconds', 'archived']);
+
+      match /messages/{messageId} {
+        allow get: if readableChatRoom(roomId);
+        allow list: if bounded() && readableChatRoom(roomId);
+        allow create: if verifiedEmail() && validChatPost(roomId, messageId, request.resource.data);
+        // Keep the timestamp and author for the thread, while removing the content.
+        allow update: if readableChatRoom(roomId)
+          && (request.auth.uid == resource.data.author_uid || isAdmin())
+          && resource.data.deleted == false && request.resource.data.deleted == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted', 'text', 'items'])
+          && request.resource.data.text == '' && request.resource.data.items == [];
+
+        match /chat_reports/{reporterUid} {
+          allow create: if signedIn() && request.auth.uid == reporterUid
+            && validChatReport(roomId, messageId, request.resource.data);
+          allow update: if isAdmin() && resource.data.dismissed == false
+            && request.resource.data.dismissed == true
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dismissed']);
+        }
+      }
+      match /rate_limits/{uid} {
+        allow get: if signedIn() && request.auth.uid == uid;
+        allow create, update: if verifiedEmail() && request.auth.uid == uid
+          && validChatRate(roomId, request.resource.data);
+      }
+      match /mutes/{uid} {
+        allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+        allow create, update: if isAdmin() && validChatUid(uid) && exists(chatRoomPath(roomId))
+          && validChatRestriction(request.resource.data);
+        allow delete: if isAdmin();
+      }
+    }
+    // As with item reports, reporters can get their own record, while only
+    // reviewers can query the collection group. A dismissed report keeps its id.
+    match /{path=**}/chat_reports/{reporterUid} {
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == reporterUid);
+      allow list: if isAdmin() && bounded();
+    }
+    match /chat_settings/{id} {
+      allow get: if signedIn() && id == 'current';
+      allow create, update: if id == 'current' && isAdmin()
+        && request.resource.data.keys().hasOnly(['follower_threshold', 'non_public_room_member_cap', 'default_slow_mode_seconds'])
+        && request.resource.data.follower_threshold is int
+        && request.resource.data.follower_threshold >= 0 && request.resource.data.follower_threshold <= 1000000000
+        && request.resource.data.non_public_room_member_cap is int
+        && request.resource.data.non_public_room_member_cap >= 1 && request.resource.data.non_public_room_member_cap <= 1000000
+        && validSlowMode(request.resource.data.default_slow_mode_seconds);
+    }
+    match /chat_bans/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update: if isAdmin() && validChatUid(uid) && validChatRestriction(request.resource.data);
+      allow delete: if isAdmin();
     }
     match /enterprise_demo_inbox/{id} {
       allow create: if validInquiryCreate(id);

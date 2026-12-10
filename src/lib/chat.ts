@@ -1,0 +1,142 @@
+import { homeItemLink, type HomeItemKind } from './homeFeed'
+
+export const CHAT_PAGE_SIZE = 50
+export const MAX_MESSAGE_LENGTH = 1000
+export const MAX_CHAT_ITEMS = 3
+export const MAX_SLOW_MODE = 3600
+export const CHAT_DEFAULTS = {
+  follower_threshold: 1000,
+  non_public_room_member_cap: 250,
+  default_slow_mode_seconds: 5,
+}
+
+export const PREMADE_ROOMS = [
+  {
+    id: 'general',
+    name: 'General',
+    description: 'Meet other members and talk about AgentLemon.',
+  },
+  {
+    id: 'finance-markets',
+    name: 'Finance & Markets',
+    description: 'Compare market research, finance workflows, and tools.',
+  },
+  {
+    id: 'study',
+    name: 'Study',
+    description: 'Share study methods, resources, and what you are learning.',
+  },
+  {
+    id: 'career',
+    name: 'Career',
+    description: 'Talk about career changes, applications, and interviews.',
+  },
+  {
+    id: 'coding',
+    name: 'Coding',
+    description: 'Discuss projects, programming questions, and coding tools.',
+  },
+  {
+    id: 'show-tell',
+    name: 'Show & Tell',
+    description: 'Share a project or workflow you built and what you learned.',
+  },
+] as const
+
+export const CHAT_REPORT_REASONS = {
+  spam: 'Spam',
+  harmful: 'Harmful content',
+  misleading: 'Misleading content',
+  other: 'Other',
+} as const
+
+export type ChatReportReason = keyof typeof CHAT_REPORT_REASONS
+export type ChatSettings = typeof CHAT_DEFAULTS
+export type ChatItemRef = { kind: HomeItemKind; id: string }
+export const chatItemKey = ({ kind, id }: ChatItemRef) => `${kind}:${id}`
+export const chatSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+export const CHAT_LINK_REL = 'noopener noreferrer nofollow ugc'
+
+type ChatLink = {
+  text: string
+  href: string
+  domain?: string
+  item?: ChatItemRef
+}
+type ChatPart = string | ChatLink
+const site = 'https://agentlemon.web.app'
+
+function parseLink(text: string): ChatLink | null {
+  if (text.includes('\\')) return null
+  let url: URL
+  try {
+    url = new URL(text, site)
+  } catch {
+    return null
+  }
+  if (
+    !['https:', 'http:'].includes(url.protocol) ||
+    url.username ||
+    url.password
+  )
+    return null
+  const internal = url.hostname === 'agentlemon.web.app' && url.port === ''
+  if (!internal) return { text, href: url.href, domain: url.host }
+  if (url.pathname.startsWith('//')) return null
+
+  const path = /^(?:\/(agents|skills|councils)\/([a-z0-9-]+))\/?$/.exec(
+    url.pathname,
+  )
+  const agent =
+    url.pathname === '/agents' ? url.searchParams.get('agent') : null
+  const id = path?.[2] ?? agent
+  if (id && id.length <= 128 && chatSlug.test(id)) {
+    const kind = (path?.[1].slice(0, -1) ?? 'agent') as HomeItemKind
+    return { text, href: homeItemLink(kind, id), item: { kind, id } }
+  }
+  return { text, href: `${url.pathname}${url.search}${url.hash}` }
+}
+
+/** Split plain text into link tokens without dropping whitespace or punctuation. */
+export function chatParts(text: string): ChatPart[] {
+  const parts: ChatPart[] = []
+  let cursor = 0
+  for (const match of text.matchAll(
+    /(^|[\s([{"'])(https?:\/\/[^\s<>"']+|\/(?!\/)[^\s<>"']+)/giu,
+  )) {
+    const start = match.index + match[1].length
+    let label = match[2].replace(/[.,!?;:]+$/u, '')
+    for (const [open, close] of [
+      ['(', ')'],
+      ['[', ']'],
+      ['{', '}'],
+    ]) {
+      while (
+        label.endsWith(close) &&
+        label.split(close).length > label.split(open).length
+      )
+        label = label.slice(0, -1)
+    }
+    const link = label ? parseLink(label) : null
+    if (!link) continue
+    if (cursor < start) parts.push(text.slice(cursor, start))
+    parts.push(link)
+    cursor = start + label.length
+  }
+  if (cursor < text.length) parts.push(text.slice(cursor))
+  return parts
+}
+
+export function chatItemRefs(
+  text: string,
+  published: ReadonlySet<string>,
+): ChatItemRef[] {
+  const refs = new Map<string, ChatItemRef>()
+  for (const part of chatParts(text)) {
+    if (typeof part === 'string' || !part.item) continue
+    const key = chatItemKey(part.item)
+    if (published.has(key)) refs.set(key, part.item)
+    if (refs.size === MAX_CHAT_ITEMS) break
+  }
+  return [...refs.values()]
+}
