@@ -175,6 +175,40 @@ test('follows and private accounts', async (t) => {
         await assertFails(s('carol').listFollowers('bob', 'active'))
       },
     )
+    await t.test('pages of followers and following do not repeat', async () => {
+      await s('dave').setPrivate(false)
+      for (const u of ['alice', 'bob', 'carol']) await s(u).follow('dave')
+      const first = await s('erin').listFollowers('dave', 'active', 2)
+      assert.equal(first.items.length, 2)
+      const second = await s('erin').listFollowers(
+        'dave',
+        'active',
+        2,
+        first.cursor!,
+      )
+      const ids = [...first.items, ...second.items].map((i) => i.follower_uid)
+      assert.equal(ids.length, 3)
+      assert.equal(new Set(ids).size, 3)
+      // erin follows two public accounts (active) and two private ones (pending).
+      for (const target of ['dave', 'carol', 'alice', 'bob']) {
+        await s('erin').unfollow(target)
+        await s('erin').follow(target)
+      }
+      for (const status of ['active', 'pending'] as const) {
+        const f1 = await s('erin').listFollowing(status, 1)
+        assert.equal(f1.items.length, 1)
+        assert.notEqual(f1.cursor, 'erin')
+        assert.equal(f1.cursor, f1.items[0].target_uid)
+        const f2 = await s('erin').listFollowing(status, 1, f1.cursor!)
+        assert.equal(f2.items.length, 1)
+        assert.notEqual(f2.items[0].target_uid, f1.items[0].target_uid)
+      }
+      // A stranger asking about a follow that does not exist gets null.
+      assert.equal(await s('erin').getFollow('alice', 'carol'), null)
+      for (const u of ['alice', 'bob', 'carol']) await s(u).unfollow('dave')
+      for (const target of ['dave', 'carol', 'alice', 'bob'])
+        await s('erin').unfollow(target)
+    })
     await t.test('unfollow, decline and remove', async () => {
       await assertSucceeds(s('erin').unfollow('bob'))
       await s('erin').follow('bob')

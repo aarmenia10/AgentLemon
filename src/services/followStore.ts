@@ -37,13 +37,15 @@ export function createFollowStore(db: Firestore, uid: string) {
     doc(db, 'users', uidPart(target), 'followers', uidPart(follower))
   const privacyRef = (owner: string) =>
     doc(db, 'account_privacy', uidPart(owner))
-  function pageOf(result: Awaited<ReturnType<typeof getDocs>>): Page<Follow> {
-    return {
-      items: result.docs.map(
-        (d) => ({ ...(d.data() as object), id: d.id }) as Follow,
-      ),
-      cursor: result.docs.at(-1)?.id ?? null,
-    }
+  /** The cursor is the other person's uid, which is what the next page asks for. */
+  function pageOf(
+    result: Awaited<ReturnType<typeof getDocs>>,
+    cursorField: 'follower_uid' | 'target_uid',
+  ): Page<Follow> {
+    const items = result.docs.map(
+      (d) => ({ ...(d.data() as object), id: d.id }) as Follow,
+    )
+    return { items, cursor: items.at(-1)?.[cursorField] ?? null }
   }
   return {
     async isPrivate(owner: string): Promise<boolean> {
@@ -94,8 +96,17 @@ export function createFollowStore(db: Firestore, uid: string) {
       await deleteDoc(followRef(follower, uid))
     },
     async getFollow(follower: string, target: string): Promise<Follow | null> {
-      const snap = await getDoc(followRef(follower, target))
-      return snap.exists() ? ({ ...snap.data(), id: snap.id } as Follow) : null
+      try {
+        const snap = await getDoc(followRef(follower, target))
+        return snap.exists()
+          ? ({ ...snap.data(), id: snap.id } as Follow)
+          : null
+      } catch (error) {
+        // Rules refuse a read of someone else's missing follow; treat it as none.
+        if ((error as { code?: string }).code === 'permission-denied')
+          return null
+        throw error
+      }
     },
     /** Who follows `owner`. Private accounts show active followers only to approved followers and friends. */
     async listFollowers(
@@ -120,6 +131,7 @@ export function createFollowStore(db: Firestore, uid: string) {
             ...constraints,
           ),
         ),
+        'follower_uid',
       )
     },
     /** Your own following list. Other people's lists are not exposed. */
@@ -140,6 +152,7 @@ export function createFollowStore(db: Firestore, uid: string) {
       }
       return pageOf(
         await getDocs(query(collectionGroup(db, 'followers'), ...constraints)),
+        'target_uid',
       )
     },
     async countFollowers(owner: string): Promise<number> {
