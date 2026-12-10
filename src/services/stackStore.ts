@@ -14,7 +14,6 @@ import {
   onSnapshot,
   runTransaction,
   type DocumentSnapshot,
-  type Transaction,
 } from 'firebase/firestore'
 import {
   appendActivity,
@@ -73,35 +72,7 @@ export function createStackStore(db: Firestore, uid: string) {
   const stacksRef = () => doc(db, 'users', uid, 'private', 'stacks')
   const activityRef = () => doc(db, 'users', uid, 'private', 'stack_activity')
 
-  // Also used when an item and its first placement are created together.
-  async function stageChange(
-    tx: Transaction,
-    change: StackChange,
-    events: readonly Omit<ActivityEvent, 'at'>[] = [],
-    now = () => new Date().toISOString(),
-  ): Promise<{ doc: StacksDoc; activity: StackActivityDoc | null }> {
-    const [current, log] = await Promise.all([
-      tx.get(stacksRef()),
-      events.length ? tx.get(activityRef()) : Promise.resolve(null),
-    ])
-    if (!current.exists())
-      throw new Error('Set up stacks before changing them.')
-    const base = validateStacksDoc(current.data())
-    if (!base.ok) throw new Error('Your stacks could not be read.')
-    const next = checked({ ...change(base.value), updated_at: now() })
-    tx.set(stacksRef(), next)
-    let activity: StackActivityDoc | null = null
-    if (events.length) {
-      activity = log?.exists() ? readActivity(log.data()) : null
-      for (const event of events)
-        activity = appendActivity(activity, { ...event, at: now() })
-      tx.set(activityRef(), activity!)
-    }
-    return { doc: next, activity }
-  }
-
   return {
-    stageChange,
     /** Both documents. Either is null when it does not exist yet. */
     async load(): Promise<{
       doc: StacksDoc | null
@@ -199,7 +170,26 @@ export function createStackStore(db: Firestore, uid: string) {
       events: readonly Omit<ActivityEvent, 'at'>[] = [],
       now = () => new Date().toISOString(),
     ): Promise<{ doc: StacksDoc; activity: StackActivityDoc | null }> {
-      return runTransaction(db, (tx) => stageChange(tx, change, events, now))
+      return runTransaction(db, async (tx) => {
+        const [current, log] = await Promise.all([
+          tx.get(stacksRef()),
+          events.length ? tx.get(activityRef()) : Promise.resolve(null),
+        ])
+        if (!current.exists())
+          throw new Error('Set up stacks before changing them.')
+        const base = validateStacksDoc(current.data())
+        if (!base.ok) throw new Error('Your stacks could not be read.')
+        const next = checked({ ...change(base.value), updated_at: now() })
+        tx.set(stacksRef(), next)
+        let activity: StackActivityDoc | null = null
+        if (events.length) {
+          activity = log?.exists() ? readActivity(log.data()) : null
+          for (const event of events)
+            activity = appendActivity(activity, { ...event, at: now() })
+          tx.set(activityRef(), activity!)
+        }
+        return { doc: next, activity }
+      })
     },
 
     /** Remove every event (Settings, "Clear activity"). */

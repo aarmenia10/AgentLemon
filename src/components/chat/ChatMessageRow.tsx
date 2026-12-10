@@ -124,7 +124,7 @@ export function ChatMessageRow({
             {cards.length > 0 && (
               <div className="mt-2 grid max-w-lg gap-1.5">
                 {cards.map((item) => (
-                  <ChatItemCard key={chatItemKey(item)} item={item} uid={uid} />
+                  <ChatItemCard key={chatItemKey(item)} item={item} />
                 ))}
               </div>
             )}

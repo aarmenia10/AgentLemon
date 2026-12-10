@@ -156,10 +156,7 @@ export function createAgentStore(db: Firestore, uid: string) {
     }
   }
   return {
-    async createAgent(
-      manifest: AgentManifest,
-      stage?: (tx: Transaction) => Promise<unknown>,
-    ): Promise<void> {
+    async createAgent(manifest: AgentManifest): Promise<void> {
       await runTransaction(db, async (tx) => {
         const agentRef = ref(manifest.id)
         const [agent, person] = await Promise.all([
@@ -168,7 +165,6 @@ export function createAgentStore(db: Firestore, uid: string) {
         ])
         if (agent.exists()) throw new Error('Agent id is taken')
         if (!person.exists()) throw new Error('Create your profile first')
-        await stage?.(tx)
         tx.set(
           agentRef,
           record(
