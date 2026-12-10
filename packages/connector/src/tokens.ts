@@ -74,8 +74,58 @@ export function tokenCodec(
     )
   }
 
+  // Client secrets are not stored: HMAC(key named in the client id, client id).
+  async function secretKey(clientId: string) {
+    const [prefix, id, payload, extra] = clientId.split('.')
+    const bytes = material.get(id)
+    if (
+      prefix !== 'al1' ||
+      !payload ||
+      extra !== undefined ||
+      !bytes ||
+      (ring.previous?.kid === id && now() >= ring.previous.expires)
+    )
+      throw new Error('Unknown encryption key')
+    const master = await crypto.subtle.importKey('raw', bytes, 'HKDF', false, [
+      'deriveKey',
+    ])
+    return crypto.subtle.deriveKey(
+      {
+        name: 'HKDF',
+        hash: 'SHA-256',
+        salt: new Uint8Array(),
+        info: encoder.encode('agentlemon-connector/v1/client-secret'),
+      },
+      master,
+      { name: 'HMAC', hash: 'SHA-256', length: 256 },
+      false,
+      ['sign', 'verify'],
+    )
+  }
+
   return {
     randomId: (length: number) => base64url(random(length)),
+    async clientSecret(clientId: string) {
+      const key = await secretKey(clientId)
+      return base64url(
+        new Uint8Array(
+          await crypto.subtle.sign('HMAC', key, encoder.encode(clientId)),
+        ),
+      )
+    },
+    async checkClientSecret(clientId: string, secret: string) {
+      try {
+        const key = await secretKey(clientId)
+        return await crypto.subtle.verify(
+          'HMAC',
+          key,
+          decode64url(secret),
+          encoder.encode(clientId),
+        )
+      } catch {
+        return false
+      }
+    },
     async seal(typ: Type, data: object, exp: number | null) {
       const id = ring.current
       const iv = new Uint8Array(random(12))

@@ -5,6 +5,7 @@ import {
   SITE_ORIGIN,
   WRITE,
 } from '../../../src/services/connectorConfig'
+import { listedRedirect } from './clients'
 import {
   exchange,
   FirebaseExchangeError,
@@ -45,8 +46,12 @@ const PINNED_CLIENTS: Record<
     client_name: 'ChatGPT',
   },
 }
+// Loopback redirects: any port; /callback (Claude Code, Cursor), /oauth/callback
+// (Gemini CLI) and / (VS Code).
 const LOOPBACK =
-  /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::([0-9]{1,5}))?\/callback$/
+  /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::([0-9]{1,5}))?(\/callback|\/oauth\/callback|\/)$/
+const GRACE = 120
+const AUTH_METHODS = ['none', 'client_secret_post', 'client_secret_basic']
 export const SETUP_MESSAGE = 'Account sign-in is not set up yet.'
 
 export interface OAuthEnv {
@@ -65,6 +70,8 @@ interface Registration {
   redirect_uris: string[]
   client_name: string
   application_type: 'native' | 'web'
+  // Absent on clients registered before 2026-12-10: public client.
+  auth?: string
 }
 interface Flow {
   client: string
@@ -165,8 +172,12 @@ function loopback(uri: string) {
     ? match[1]
     : null
 }
-const allowed = (uri: string) =>
-  uri === CLAUDE_CALLBACK || uri === CHATGPT_CALLBACK || loopback(uri) !== null
+// Host plus path, so a CIMD or DCR entry for one path never covers another.
+const loopbackKey = (uri: string) => {
+  const host = loopback(uri)
+  return host && `${host}${LOOPBACK.exec(uri)![3]}`
+}
+const allowed = (uri: string) => listedRedirect(uri) || loopback(uri) !== null
 const clientName = (value: unknown) =>
   typeof value === 'string'
     ? value
@@ -333,9 +344,8 @@ export function createOAuth(options: OAuthOptions = {}) {
       !registration?.redirect_uris.some(
         (candidate) =>
           candidate === uri ||
-          (cimd &&
-            loopback(uri) !== null &&
-            loopback(candidate) === loopback(uri)),
+          (loopbackKey(uri) !== null &&
+            loopbackKey(candidate) === loopbackKey(uri)),
       )
     )
       return errorPage('The client or its redirect could not be verified.')
@@ -392,11 +402,8 @@ export function createOAuth(options: OAuthOptions = {}) {
     codec: ReturnType<typeof tokenCodec>,
   ) {
     const input = await readJson(request).catch(() => null)
-    if (
-      !input ||
-      (input.token_endpoint_auth_method !== undefined &&
-        input.token_endpoint_auth_method !== 'none')
-    )
+    const method = input?.token_endpoint_auth_method ?? 'none'
+    if (!input || typeof method !== 'string' || !AUTH_METHODS.includes(method))
       return oauthError('invalid_client_metadata')
     const uris = input.redirect_uris
     if (
@@ -410,13 +417,21 @@ export function createOAuth(options: OAuthOptions = {}) {
       redirect_uris: [...new Set(uris)],
       client_name: clientName(input.client_name),
       application_type: input.application_type === 'native' ? 'native' : 'web',
+      ...(method !== 'none' && { auth: method }),
     }
+    const clientId = await codec.seal('client', client, null)
     return json(
       {
-        ...client,
-        client_id: await codec.seal('client', client, null),
+        redirect_uris: client.redirect_uris,
+        client_name: client.client_name,
+        application_type: client.application_type,
+        client_id: clientId,
         client_id_issued_at: now(),
-        token_endpoint_auth_method: 'none',
+        ...(method !== 'none' && {
+          client_secret: await codec.clientSecret(clientId),
+          client_secret_expires_at: 0,
+        }),
+        token_endpoint_auth_method: method,
         grant_types: ['authorization_code', 'refresh_token'],
         response_types: ['code'],
       },
@@ -578,8 +593,37 @@ export function createOAuth(options: OAuthOptions = {}) {
       return oauthError('invalid_request')
     const type = params.get('grant_type')
     const invalid = () => oauthError('invalid_grant')
+    // Client authentication: form fields or HTTP Basic (RFC 6749 2.3.1).
+    let clientId = params.get('client_id')
+    let secret = params.get('client_secret')
+    const basic = /^Basic ([A-Za-z0-9+/=]+)$/i.exec(
+      request.headers.get('Authorization') ?? '',
+    )?.[1]
+    if (basic) {
+      try {
+        const [id, ...rest] = atob(basic).split(':')
+        const given = decodeURIComponent(id.replace(/\+/g, ' '))
+        if (clientId && clientId !== given) return oauthError('invalid_client')
+        clientId = given
+        secret = decodeURIComponent(rest.join(':').replace(/\+/g, ' '))
+      } catch {
+        return oauthError('invalid_client')
+      }
+    }
+    if (clientId && !clientId.startsWith('https://')) {
+      const registered = await codec.open<Registration>('client', clientId)
+      if (
+        registered?.auth &&
+        registered.auth !== 'none' &&
+        !(secret && (await codec.checkClientSecret(clientId, secret)))
+      )
+        return json({ error: 'invalid_client' }, 401, {
+          'WWW-Authenticate': 'Basic realm="AgentLemon"',
+        })
+    }
     try {
       let previous: GrantToken | null
+      let retry = false
       if (type === 'authorization_code') {
         const code = await codec.open<Code>('code', params.get('code'))
         const verifier = params.get('code_verifier') ?? ''
@@ -592,6 +636,7 @@ export function createOAuth(options: OAuthOptions = {}) {
           return invalid()
         previous = code
       } else if (type === 'refresh_token') {
+        retry = true
         previous = await codec.open<GrantToken>(
           'rt',
           params.get('refresh_token'),
@@ -599,7 +644,7 @@ export function createOAuth(options: OAuthOptions = {}) {
       } else return oauthError('unsupported_grant_type')
       if (
         !previous ||
-        previous.client !== params.get('client_id') ||
+        previous.client !== clientId ||
         previous.resource !== ACCOUNT_RESOURCE ||
         (params.get('resource') ?? ACCOUNT_RESOURCE) !== previous.resource ||
         previous.consent + ABSOLUTE <= now()
@@ -612,18 +657,27 @@ export function createOAuth(options: OAuthOptions = {}) {
       const exp = Math.min(user.expires - 300, old.consent + ABSOLUTE)
       if (exp <= at) return invalid()
       const db = firestore(fetcher, user.idToken, options.project)
+      let nextGen = old.gen + 1
       const ok = await changeGrants(db, old.uid, (state) => {
         const grant = state.grants[old.grant]
         if (state.epoch !== old.epoch || !active(grant, at))
           return { write: false, result: false }
-        if (grant.gen > old.gen) {
+        // An old refresh token seen again right after its replacement was
+        // issued is a lost-response retry, not theft (never for codes).
+        const resend =
+          retry &&
+          grant.gen === old.gen + 1 &&
+          at - grant.refreshed.getTime() / 1000 <= GRACE
+        if (grant.gen > old.gen && !resend) {
           delete state.grants[old.grant]
           return { write: true, result: false }
         }
-        if (grant.gen !== old.gen) return { write: false, result: false }
+        if (grant.gen !== old.gen && !resend)
+          return { write: false, result: false }
+        nextGen = grant.gen + 1
         state.grants[old.grant] = {
           ...grant,
-          gen: old.gen + 1,
+          gen: nextGen,
           refreshed: new Date(at * 1000),
         }
         return { write: true, result: true }
@@ -632,7 +686,7 @@ export function createOAuth(options: OAuthOptions = {}) {
       const next: GrantToken = {
         uid: old.uid,
         grant: old.grant,
-        gen: old.gen + 1,
+        gen: nextGen,
         epoch: old.epoch,
         firebaseRefresh: user.refreshToken,
         client: old.client,
@@ -707,7 +761,15 @@ export function createOAuth(options: OAuthOptions = {}) {
           scopes_supported: [READ, WRITE],
           bearer_methods_supported: ['header'],
         })
-      if (request.method === 'GET' && path === AUTH_METADATA)
+      if (
+        request.method === 'GET' &&
+        [
+          AUTH_METADATA,
+          '/.well-known/openid-configuration',
+          `${AUTH_METADATA}/account/mcp`,
+          '/.well-known/openid-configuration/account/mcp',
+        ].includes(path)
+      )
         return json(
           {
             issuer: CONNECTOR_ORIGIN,
@@ -717,7 +779,7 @@ export function createOAuth(options: OAuthOptions = {}) {
             response_types_supported: ['code'],
             grant_types_supported: ['authorization_code', 'refresh_token'],
             code_challenge_methods_supported: ['S256'],
-            token_endpoint_auth_methods_supported: ['none'],
+            token_endpoint_auth_methods_supported: AUTH_METHODS,
             client_id_metadata_document_supported: true,
             authorization_response_iss_parameter_supported: true,
             scopes_supported: [READ, WRITE, 'offline_access'],
