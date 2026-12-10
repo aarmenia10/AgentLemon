@@ -10,6 +10,7 @@ import { useTheme } from './theme/ThemeProvider'
 
 // Every page but the home page is its own chunk. None of them, and nothing
 // that reaches Firebase, is in the startup bundle (tests/auth-ui.test.ts).
+const RoomsPage = lazy(() => import('./pages/RoomsPage'))
 const PAGES: Record<Exclude<RouteName, 'home'>, ComponentType> = {
   agents: lazy(() => import('./pages/AgentsPage')),
   search: lazy(() => import('./pages/SearchPage')),
@@ -20,6 +21,8 @@ const PAGES: Record<Exclude<RouteName, 'home'>, ComponentType> = {
   friends: lazy(() => import('./pages/FriendsPage')),
   studio: lazy(() => import('./pages/StudioPage')),
   review: lazy(() => import('./pages/ReviewPage')),
+  rooms: RoomsPage,
+  room: RoomsPage,
   profile: lazy(() => import('./pages/ProfilePage')),
   councils: lazy(() => import('./pages/CouncilsPage')),
   council: lazy(() => import('./pages/CouncilPage')),

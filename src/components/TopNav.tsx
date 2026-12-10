@@ -11,9 +11,8 @@ const navButton =
 
 /**
  * The top bar. Left to right: the logo and the "AgentLemon" wordmark, the
- * Academy, Agents, Skills, Councils, and Enterprise tabs, then (pushed to the
- * right) the search field and the account control. The search is the only
- * part that narrows when the bar is tight; no tab is ever dropped. A solid page-colored bar, 64px tall from md
+ * site tabs, then (pushed to the right) the search field and account control.
+ * The wordmark gives the tabs and search more room on tablets. The bar is 64px tall from md
  * up, with a hairline under it. Below md the tabs move into the sidebar (the
  * account control's menu opens it) and the search field collapses to an icon.
  */
@@ -32,7 +31,7 @@ export function TopNav() {
           <span className="grid size-9 place-items-center">
             <LemonMark className="size-6" />
           </span>
-          <Wordmark className="hidden sm:block" />
+          <Wordmark className="hidden sm:block md:hidden lg:block" />
         </Link>
 
         <nav

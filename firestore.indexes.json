@@ -47,6 +47,14 @@
         { "fieldPath": "visibility", "order": "ASCENDING" },
         { "fieldPath": "review_status", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "chat_reports",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        { "fieldPath": "dismissed", "order": "ASCENDING" },
+        { "fieldPath": "created_at", "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": [
