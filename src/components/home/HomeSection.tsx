@@ -5,10 +5,29 @@ import { cn } from '../ui'
 export const homeWrap =
   'mx-auto box-border max-w-[1200px] px-5 min-[761px]:px-10'
 
-/**
- * A home page section below the hero: 48px above and below (32px on a
- * phone), a mono eyebrow over a 32px heading, and an optional note beside it.
- */
+export function HomeSectionHeading({
+  id,
+  title,
+  eyebrow,
+}: {
+  id: string
+  title: string
+  eyebrow: string
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <h2
+        id={id}
+        className="text-[32px] leading-[1.15] font-semibold tracking-[-0.02em]"
+      >
+        {title}
+      </h2>
+      <p className="eyebrow text-accent-fg">{eyebrow}</p>
+    </div>
+  )
+}
+
+/** A section below the hero, with an optional note beside the heading. */
 export function HomeSection({
   id,
   eyebrow,
@@ -29,16 +48,8 @@ export function HomeSection({
       aria-labelledby={id}
       className={cn(homeWrap, 'py-8 min-[761px]:py-12', className)}
     >
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-2">
-          <p className="eyebrow text-accent-fg">{eyebrow}</p>
-          <h2
-            id={id}
-            className="text-[32px] leading-[1.15] font-semibold tracking-[-0.02em]"
-          >
-            {title}
-          </h2>
-        </div>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-x-4 gap-y-0">
+        <HomeSectionHeading id={id} title={title} eyebrow={eyebrow} />
         {aside}
       </div>
       {children}

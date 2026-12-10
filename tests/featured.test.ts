@@ -8,6 +8,11 @@ import {
   loadFeatured,
   type FeaturedFeed,
 } from '../src/lib/featured'
+import { RouterProvider } from '../src/router/Router'
+
+Object.assign(globalThis, {
+  window: { location: { pathname: '/', search: '' } },
+})
 
 const now = new Date('2026-11-23T20:00:00Z')
 const item: FeaturedFeed['items'][number] = {
@@ -23,7 +28,11 @@ const signal = new AbortController().signal
 
 async function renderFeatured() {
   const featured = await loadFeatured(signal, now)
-  return renderToStaticMarkup(createElement(FeaturedSection, { featured }))
+  return renderToStaticMarkup(
+    createElement(RouterProvider, {
+      children: createElement(FeaturedSection, { featured }),
+    }),
+  )
 }
 
 test('featured weeks start on Monday in UTC', () => {
@@ -38,13 +47,19 @@ test('featured weeks start on Monday in UTC', () => {
   )
 })
 
-test('the home view hides empty and stale featured feeds, including a dated empty list', async (t) => {
-  for (const feed of [
-    { week_of: null, items: [] },
-    { week_of: '2026-11-23', items: [] },
-    { week_of: '2026-11-02', items: [item] },
-  ]) {
-    await t.test(JSON.stringify(feed.week_of), async (subtest) => {
+test('the home view hides invalid featured feeds', async (t) => {
+  for (const [name, feed] of Object.entries({
+    'future week': { week_of: '2026-11-30', items: [item] },
+    'null week': { week_of: null, items: [item] },
+    'malformed week': { week_of: '2026-11-22', items: [item] },
+    'empty list': { week_of: '2026-11-23', items: [] },
+    'oversized list': { week_of: '2026-11-23', items: Array(4).fill(item) },
+    'malformed item': {
+      week_of: '2026-11-23',
+      items: [item, { ...item, name: null }],
+    },
+  })) {
+    await t.test(name, async (subtest) => {
       const request = subtest.mock.method(globalThis, 'fetch', async () =>
         Response.json(feed),
       )
@@ -70,15 +85,30 @@ test('the home view hides featured picks when the fetch fails', async (t) => {
   }
 })
 
-test('the home view keeps the saved order and notes through the 14-day cutoff', async (t) => {
+test('the current featured week is labeled This week', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now })
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ week_of: '2026-11-23', items: [item] }),
+  )
+  const html = await renderFeatured()
+  assert.match(html, /<\/h2><p[^>]*>This week<\/p>/)
+  assert.match(html, /<time dateTime="2026-11-23">November 23<\/time>/)
+})
+
+test('weeks-old featured picks stay visible with their date, saved order, and notes', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now })
   const feed: FeaturedFeed = {
-    week_of: '2026-11-09',
-    items: [{ ...item, kind: 'skill', id: 'public-skill' }, item],
+    week_of: '2026-11-02',
+    items: [
+      { ...item, kind: 'skill', id: 'public-skill', name: 'Public Skill' },
+      item,
+    ],
   }
   t.mock.method(globalThis, 'fetch', async () => Response.json(feed))
   assert.deepEqual(await loadFeatured(signal, now), feed)
-  assert.equal(
-    await loadFeatured(signal, new Date('2026-11-24T00:00:00Z')),
-    null,
-  )
+  const html = await renderFeatured()
+  assert.match(html, /<\/h2><p[^>]*>Recent picks<\/p>/)
+  assert.match(html, /<time dateTime="2026-11-02">November 2<\/time>/)
+  assert.match(html, /Public Skill.*Story Continuity Editor/)
+  assert.match(html, /Start here\./)
 })
