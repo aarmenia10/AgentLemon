@@ -40,6 +40,7 @@ import './ratings-export.emulator'
 import './featured.emulator'
 import './stacks.emulator'
 import './chat.emulator'
+import './follows.emulator'
 
 async function snapshotPublicFiles() {
   const files = new Map<string, string>()

@@ -7,6 +7,9 @@ service cloud.firestore {
     function userPath(uid) { return /databases/$(database)/documents/users/$(uid); }
     function handlePath(handle) { return /databases/$(database)/documents/handles/$(handle); }
     function relationshipPath(uid, other) { return /databases/$(database)/documents/users/$(uid)/relationships/$(other); }
+    function privacyPath(uid) { return /databases/$(database)/documents/account_privacy/$(uid); }
+    function followPath(target, follower) { return /databases/$(database)/documents/users/$(target)/followers/$(follower); }
+    function accountPrivate(uid) { return exists(privacyPath(uid)) && get(privacyPath(uid)).data.private == true; }
     function validHandle(handle) {
       return handle is string && handle.matches('^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$')
         && !(handle in ['agentforge', 'agentlemon', 'admin', 'support']);
@@ -80,6 +83,35 @@ service cloud.firestore {
           && mirrored();
         allow delete: if participant() && !existsAfter(relationshipPath(other, uid));
       }
+      match /followers/{follower} {
+        function followData() { return request.resource.data; }
+        function canSeeFollowers() {
+          return !accountPrivate(uid)
+            || exists(followPath(uid, request.auth.uid))
+               && get(followPath(uid, request.auth.uid)).data.status == 'active'
+            || exists(relationshipPath(uid, request.auth.uid))
+               && get(relationshipPath(uid, request.auth.uid)).data.status == 'accepted';
+        }
+        allow get: if signedIn() && (request.auth.uid in [uid, follower]
+          || resource.data.status == 'active' && canSeeFollowers());
+        // Not bounded(): count() queries carry no limit. The client always pages.
+        allow list: if signedIn()
+          && (request.auth.uid == uid || resource.data.status == 'active' && canSeeFollowers());
+        allow create: if verifiedEmail() && request.auth.uid == follower && follower != uid
+          && followData().keys().hasOnly(['follower_uid', 'target_uid', 'status', 'created_at'])
+          && followData().keys().hasAll(['follower_uid', 'target_uid', 'status', 'created_at'])
+          && followData().follower_uid == follower && followData().target_uid == uid
+          && exists(userPath(follower)) && exists(userPath(uid))
+          && ((accountPrivate(uid) && followData().status == 'pending')
+            || (!accountPrivate(uid) && followData().status == 'active'))
+          && followData().created_at == request.time;
+        // The target approves a pending request. Nothing else may change.
+        allow update: if signedIn() && request.auth.uid == uid
+          && resource.data.status == 'pending' && request.resource.data.status == 'active'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+        // Unfollow, cancel, decline or remove a follower.
+        allow delete: if signedIn() && request.auth.uid in [uid, follower];
+      }
       match /private/{doc} {
         allow read: if signedIn() && request.auth.uid == uid
           && doc in ['preferences', 'stacks', 'stack_activity'];
@@ -95,6 +127,20 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['created_at'])
           && request.resource.data.created_at == request.time;
       }
+    }
+    // One-way follows and public/private accounts. A private account holds new
+    // follows as pending until it approves them. Follows live at users/{target}/followers/{follower}.
+    match /account_privacy/{uid} {
+      allow get: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['private'])
+        && request.resource.data.keys().hasAll(['private'])
+        && request.resource.data.private is bool;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+    // A user's own following list. Others' lists are not exposed.
+    match /{path=**}/followers/{follower} {
+      allow list: if signedIn() && resource.data.follower_uid == request.auth.uid;
     }
     match /handles/{handle} {
       allow get: if signedIn();
