@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react'
 import {
   Bytes,
   collection,
@@ -53,16 +60,22 @@ function EnterpriseLanding({ children }: { children?: ReactNode }) {
     <main className="flex-1">
       <div className={cn(homeWrap, 'pt-6 pb-14 md:pt-10 md:pb-24')}>
         <div className="mb-8 flex min-h-14 justify-end border-b border-line/55 pb-3 md:mb-14">
-          {signedOut && <button
-            type="button"
-            className={textAction}
-            onClick={() =>
-              auth.openSignIn({ reason: 'Sign in using your company email.' })
-            }
-          >
-            Employee sign in
-          </button>}
-          {auth.status === 'signed-in' && <span className="self-center break-all text-sm text-fg-muted">{auth.user?.email}</span>}
+          {signedOut && (
+            <button
+              type="button"
+              className={textAction}
+              onClick={() =>
+                auth.openSignIn({ reason: 'Sign in using your company email.' })
+              }
+            >
+              Employee sign in
+            </button>
+          )}
+          {auth.status === 'signed-in' && (
+            <span className="self-center break-all text-sm text-fg-muted">
+              {auth.user?.email}
+            </span>
+          )}
         </div>
 
         <div className="grid items-center gap-10 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-16">
@@ -79,26 +92,32 @@ function EnterpriseLanding({ children }: { children?: ReactNode }) {
               your team builds.
             </p>
 
-            {signedOut ? <div className="mt-1">
-              <Link
-                to="/enterprise?demo"
-                className={primaryButtonClass}
-                aria-describedby="enterprise-demo-requirement"
-              >
-                Try a demo workspace
-                <ArrowIcon />
-              </Link>
-              <p
-                id="enterprise-demo-requirement"
-                className="mt-2 text-sm text-fg-muted"
-              >
-                Requires a verified work email
-              </p>
-            </div> : children}
+            {signedOut ? (
+              <div className="mt-1">
+                <Link
+                  to="/enterprise?demo"
+                  className={primaryButtonClass}
+                  aria-describedby="enterprise-demo-requirement"
+                >
+                  Try a demo workspace
+                  <ArrowIcon />
+                </Link>
+                <p
+                  id="enterprise-demo-requirement"
+                  className="mt-2 text-sm text-fg-muted"
+                >
+                  Requires a verified work email
+                </p>
+              </div>
+            ) : (
+              children
+            )}
 
             <div className="flex flex-wrap gap-x-6">
               {auth.status === 'signed-in' && (
-                <Link className={textAction} to="/enterprise?demo">Try a demo workspace</Link>
+                <Link className={textAction} to="/enterprise?demo">
+                  Try a demo workspace
+                </Link>
               )}
               <button
                 ref={walkthrough}
@@ -109,18 +128,20 @@ function EnterpriseLanding({ children }: { children?: ReactNode }) {
               >
                 Book a walkthrough
               </button>
-              {signedOut && <button
-                type="button"
-                className={textAction}
-                onClick={() =>
-                  auth.openSignIn({
-                    mode: 'sign-up',
-                    reason: 'Register using your company email.',
-                  })
-                }
-              >
-                Register your company
-              </button>}
+              {signedOut && (
+                <button
+                  type="button"
+                  className={textAction}
+                  onClick={() =>
+                    auth.openSignIn({
+                      mode: 'sign-up',
+                      reason: 'Register using your company email.',
+                    })
+                  }
+                >
+                  Register your company
+                </button>
+              )}
             </div>
           </div>
 
@@ -167,35 +188,33 @@ function EnterpriseLanding({ children }: { children?: ReactNode }) {
 function VerifyEmail() {
   const auth = useAuth()
   return (
-        <div className="space-y-3">
-          <p>Verify your company email before continuing.</p>
-          <div className="flex flex-wrap gap-3">
-            <button
-              className={primaryButtonClass}
-              onClick={() =>
-                void auth
-                  .sendVerificationEmail()
-                  .catch(() =>
-                    alert('Could not send verification email. Try again.'),
-                  )
-              }
-            >
-              Send verification email
-            </button>
-            <button
-              className={secondaryButtonClass}
-              onClick={() =>
-                void auth
-                  .refreshUser()
-                  .catch(() =>
-                    alert('Could not refresh your account. Try again.'),
-                  )
-              }
-            >
-              I have verified my email
-            </button>
-          </div>
-        </div>
+    <div className="space-y-3">
+      <p>Verify your company email before continuing.</p>
+      <div className="flex flex-wrap gap-3">
+        <button
+          className={primaryButtonClass}
+          onClick={() =>
+            void auth
+              .sendVerificationEmail()
+              .catch(() =>
+                alert('Could not send verification email. Try again.'),
+              )
+          }
+        >
+          Send verification email
+        </button>
+        <button
+          className={secondaryButtonClass}
+          onClick={() =>
+            void auth
+              .refreshUser()
+              .catch(() => alert('Could not refresh your account. Try again.'))
+          }
+        >
+          I have verified my email
+        </button>
+      </div>
+    </div>
   )
 }
 
@@ -210,36 +229,45 @@ export default function EnterprisePage() {
     return (
       <PageShell title="Enterprise Demo">
         <RequestDemo />
-        <Link className={textAction} to="/enterprise">Back to AgentLemon Enterprise</Link>
+        <Link className={textAction} to="/enterprise">
+          Back to AgentLemon Enterprise
+        </Link>
         <p className="my-4">
           Try a private demo workspace with a verified company email. No DNS
-          verification is required. Demo access does not verify company ownership.
+          verification is required. Demo access does not verify company
+          ownership.
         </p>
-        {auth.status === 'restoring' ? restoring : !user ? (
-        <div className="flex flex-wrap gap-3">
-          <button
-            className={secondaryButtonClass}
-            onClick={() =>
-              auth.openSignIn({
-                mode: 'sign-up',
-                reason: 'Register using your company email.',
-              })
-            }
-          >
-            Register company
-          </button>
-          <button
-            className={secondaryButtonClass}
-            onClick={() =>
-              auth.openSignIn({ reason: 'Sign in using your company email.' })
-            }
-          >
-            Employee sign in
-          </button>
-        </div>
-        ) : !user.emailVerified ? <VerifyEmail /> : (
-          <DemoWorkspace key={user.uid + ':' + user.email + ':' + params.get('demo')}
-            uid={user.uid} email={user.email}
+        {auth.status === 'restoring' ? (
+          restoring
+        ) : !user ? (
+          <div className="flex flex-wrap gap-3">
+            <button
+              className={secondaryButtonClass}
+              onClick={() =>
+                auth.openSignIn({
+                  mode: 'sign-up',
+                  reason: 'Register using your company email.',
+                })
+              }
+            >
+              Register company
+            </button>
+            <button
+              className={secondaryButtonClass}
+              onClick={() =>
+                auth.openSignIn({ reason: 'Sign in using your company email.' })
+              }
+            >
+              Employee sign in
+            </button>
+          </div>
+        ) : !user.emailVerified ? (
+          <VerifyEmail />
+        ) : (
+          <DemoWorkspace
+            key={user.uid + ':' + user.email + ':' + params.get('demo')}
+            uid={user.uid}
+            email={user.email}
           />
         )}
       </PageShell>
@@ -252,13 +280,24 @@ export default function EnterprisePage() {
   if (auth.status === 'restoring') actions = restoring
   else if (user && !user.emailVerified) actions = <VerifyEmail />
   else if (user) {
-    actions = <Workspace key={user.uid + ':' + user.email} uid={user.uid} email={user.email} open={workspace} setup={setup} />
-    if (workspace || setup) return (
-      <PageShell title={workspace ? 'Your workspace' : 'Company setup'}>
-        <Link className={textAction} to="/enterprise">Back to AgentLemon Enterprise</Link>
-        {actions}
-      </PageShell>
+    actions = (
+      <Workspace
+        key={user.uid + ':' + user.email}
+        uid={user.uid}
+        email={user.email}
+        open={workspace}
+        setup={setup}
+      />
     )
+    if (workspace || setup)
+      return (
+        <PageShell title={workspace ? 'Your workspace' : 'Company setup'}>
+          <Link className={textAction} to="/enterprise">
+            Back to AgentLemon Enterprise
+          </Link>
+          {actions}
+        </PageShell>
+      )
   }
   return <EnterpriseLanding>{actions}</EnterpriseLanding>
 }
@@ -406,31 +445,67 @@ function DemoAccess({
 
 type CompanyAccount = { uid: string; email: string }
 
-function Workspace({ uid, email, open, setup }: CompanyAccount & { open: boolean; setup: boolean }) {
+function Workspace({
+  uid,
+  email,
+  open,
+  setup,
+}: CompanyAccount & { open: boolean; setup: boolean }) {
   const domain = email.split('@')[1]?.toLowerCase() ?? ''
   const { db } = getFirebaseServices()
   const [membership, setMembership] = useState<DocumentData | null>()
   const [failed, setFailed] = useState(false)
-  useEffect(() => onSnapshot(
-    doc(db, 'enterprise_orgs', domain, 'members', uid),
-    { includeMetadataChanges: true },
-    (snap) => setMembership(snap.metadata.fromCache ? undefined : snap.data() ?? null),
-    () => setFailed(true),
-  ), [db, domain, uid])
-
-  if (failed) return <p role="status">Could not check company access. Reload to try again.</p>
-  if (membership === undefined) return <p role="status">Checking company access…</p>
-  if (!membership) return <CompanySetup uid={uid} email={email} domain={domain} open={setup} />
-  if (!membership.active) return <p role="status">Company access is disabled. Contact your company administrator.</p>
-  if (!open) return (
-    <Link to="/enterprise?workspace" className={primaryButtonClass}>Open your workspace <ArrowIcon /></Link>
+  useEffect(
+    () =>
+      onSnapshot(
+        doc(db, 'enterprise_orgs', domain, 'members', uid),
+        { includeMetadataChanges: true },
+        (snap) =>
+          setMembership(
+            snap.metadata.fromCache ? undefined : (snap.data() ?? null),
+          ),
+        () => setFailed(true),
+      ),
+    [db, domain, uid],
   )
+
+  if (failed)
+    return (
+      <p role="status">Could not check company access. Reload to try again.</p>
+    )
+  if (membership === undefined)
+    return <p role="status">Checking company access…</p>
+  if (!membership)
+    return <CompanySetup uid={uid} email={email} domain={domain} open={setup} />
+  if (!membership.active)
+    return (
+      <p role="status">
+        Company access is disabled. Contact your company administrator.
+      </p>
+    )
+  if (!open)
+    return (
+      <Link to="/enterprise?workspace" className={primaryButtonClass}>
+        Open your workspace <ArrowIcon />
+      </Link>
+    )
   return (
-    <Repository key={membership.role} domain={domain} uid={uid} email={email} admin={membership.role === 'admin'} />
+    <Repository
+      key={membership.role}
+      domain={domain}
+      uid={uid}
+      email={email}
+      admin={membership.role === 'admin'}
+    />
   )
 }
 
-function CompanySetup({ uid, email, domain, open }: CompanyAccount & { domain: string; open: boolean }) {
+function CompanySetup({
+  uid,
+  email,
+  domain,
+  open,
+}: CompanyAccount & { domain: string; open: boolean }) {
   const { db } = getFirebaseServices()
   const [pending, setPending] = useState<boolean>()
   const [challenge, setChallenge] = useState<string>()
@@ -442,13 +517,33 @@ function CompanySetup({ uid, email, domain, open }: CompanyAccount & { domain: s
   useEffect(() => {
     const options = { includeMetadataChanges: true }
     const onError = () => setFailed(true)
-    const stopRequest = onSnapshot(doc(db, 'enterprise_orgs', domain, 'requests', uid), options, (snap) => {
-      setPending(snap.metadata.fromCache || snap.metadata.hasPendingWrites ? undefined : snap.exists())
-    }, onError)
-    const stopRegistration = onSnapshot(doc(db, 'enterprise_registrations', uid), options, (snap) => {
-      const data = snap.data()
-      setChallenge(snap.metadata.fromCache || snap.metadata.hasPendingWrites ? undefined : data?.domain === domain ? (data.challenge ?? '') : '')
-    }, onError)
+    const stopRequest = onSnapshot(
+      doc(db, 'enterprise_orgs', domain, 'requests', uid),
+      options,
+      (snap) => {
+        setPending(
+          snap.metadata.fromCache || snap.metadata.hasPendingWrites
+            ? undefined
+            : snap.exists(),
+        )
+      },
+      onError,
+    )
+    const stopRegistration = onSnapshot(
+      doc(db, 'enterprise_registrations', uid),
+      options,
+      (snap) => {
+        const data = snap.data()
+        setChallenge(
+          snap.metadata.fromCache || snap.metadata.hasPendingWrites
+            ? undefined
+            : data?.domain === domain
+              ? (data.challenge ?? '')
+              : '',
+        )
+      },
+      onError,
+    )
     return () => {
       stopRequest()
       stopRegistration()
@@ -469,75 +564,99 @@ function CompanySetup({ uid, email, domain, open }: CompanyAccount & { domain: s
     }
   }
 
-
-  if (failed) return <p role="status">Could not check company setup. Reload to try again.</p>
-  if (pending === undefined || challenge === undefined) return <p role="status">Checking company setup…</p>
-  const pendingNotice = pending && <p role="status">Access requested. Waiting for your company administrator’s approval.</p>
-  if (!open) return (
-    <>
-      {pendingNotice}
-      {challenge && (
-        <Link to="/enterprise?setup" className={primaryButtonClass}>
-          Continue company setup
-        </Link>
-      )}
-      {!pending && (
-        <button type="button" className={challenge ? textAction : primaryButtonClass} disabled={busy} onClick={() => void act(async () => {
-          await setDoc(doc(db, 'enterprise_orgs', domain, 'requests', uid), { email })
-        })}>Request workspace access</button>
-      )}
-      {!challenge && <Link to="/enterprise?setup" className={textAction}>Register your company</Link>}
-      {message && <p role="status">{message}</p>}
-    </>
+  if (failed)
+    return (
+      <p role="status">Could not check company setup. Reload to try again.</p>
+    )
+  if (pending === undefined || challenge === undefined)
+    return <p role="status">Checking company setup…</p>
+  const pendingNotice = pending && (
+    <p role="status">
+      Access requested. Waiting for your company administrator’s approval.
+    </p>
   )
+  if (!open)
+    return (
+      <>
+        {pendingNotice}
+        {challenge && (
+          <Link to="/enterprise?setup" className={primaryButtonClass}>
+            Continue company setup
+          </Link>
+        )}
+        {!pending && (
+          <button
+            type="button"
+            className={challenge ? textAction : primaryButtonClass}
+            disabled={busy}
+            onClick={() =>
+              void act(async () => {
+                await setDoc(
+                  doc(db, 'enterprise_orgs', domain, 'requests', uid),
+                  { email },
+                )
+              })
+            }
+          >
+            Request workspace access
+          </button>
+        )}
+        {!challenge && (
+          <Link to="/enterprise?setup" className={textAction}>
+            Register your company
+          </Link>
+        )}
+        {message && <p role="status">{message}</p>}
+      </>
+    )
   return (
     <>
       {pendingNotice}
       <p className="my-3">Signed in as {email}</p>
-          <form
-            className={panel}
-            onSubmit={(event) => {
-              event.preventDefault()
-              void act(async () => {
-                const token = crypto.randomUUID()
-                await setDoc(doc(db, 'enterprise_registrations', uid), {
-                  domain,
-                  name: name.trim(),
-                  challenge: token,
-                })
-              })
-            }}
-          >
-            <h2 className="text-2xl font-semibold">Register a company</h2>
+      <form
+        className={panel}
+        onSubmit={(event) => {
+          event.preventDefault()
+          void act(async () => {
+            const token = crypto.randomUUID()
+            await setDoc(doc(db, 'enterprise_registrations', uid), {
+              domain,
+              name: name.trim(),
+              challenge: token,
+            })
+          })
+        }}
+      >
+        <h2 className="text-2xl font-semibold">Register a company</h2>
+        <p>
+          Company domains must be verified by proving control of their DNS
+          records.
+        </p>
+        <label className="block">
+          Company name
+          <input
+            className={input}
+            required
+            maxLength={100}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </label>
+        <button className={primaryButtonClass} disabled={busy}>
+          Generate verification challenge
+        </button>
+        {challenge && (
+          <div className="break-all text-sm">
             <p>
-              Company domains must be verified by proving control of their DNS
-              records.
+              Add the following DNS TXT record, then contact AgentLemon
+              Enterprise support for verification:
             </p>
-            <label className="block">
-              Company name
-              <input
-                className={input}
-                required
-                maxLength={100}
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-              />
-            </label>
-            <button className={primaryButtonClass} disabled={busy}>
-              Generate verification challenge
-            </button>
-            {challenge && (
-              <div className="break-all text-sm">
-                <p>
-                  Add the following DNS TXT record, then contact AgentLemon
-                  Enterprise support for verification:
-                </p>
-                <p>Host: _agentforce-enterprise.{domain}</p>
-                <p>Value: agentforce-enterprise={challenge}</p>
-                <p>Registration reference: {uid}</p>
-              </div>
-            )}
-          </form>
+            <p>Host: _agentforce-enterprise.{domain}</p>
+            <p>Value: agentforce-enterprise={challenge}</p>
+            <p>Registration reference: {uid}</p>
+          </div>
+        )}
+      </form>
       <p role="status">{message}</p>
     </>
   )
