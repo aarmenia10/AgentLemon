@@ -11,6 +11,7 @@ interface RequireAccountProps {
   purpose: string
   /** The line at the top of the sign-in dialog. */
   reason: string
+  promptOnArrival?: boolean
   children: ReactNode
 }
 
@@ -24,6 +25,7 @@ export default function RequireAccount({
   title,
   purpose,
   reason,
+  promptOnArrival = true,
   children,
 }: RequireAccountProps) {
   const { status, user, openSignIn } = useAuth()
@@ -42,11 +44,11 @@ export default function RequireAccount({
       go('/', { replace: true })
       return
     }
-    if (!asked.current) {
+    if (promptOnArrival && !asked.current) {
       asked.current = true
       openSignIn({ reason })
     }
-  }, [signedIn, status, go, openSignIn, reason])
+  }, [signedIn, status, go, openSignIn, reason, promptOnArrival])
 
   if (status === 'restoring') return <PageHold />
   if (signedIn) return <>{children}</>

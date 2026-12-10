@@ -1,5 +1,5 @@
 import { CouncilReviewQueue } from '@/components/councils/CouncilReviewQueue'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import RequireAccount from '@/components/RequireAccount'
 import { PageHold, PageShell } from '@/components/PageShell'
 import { FeaturedEditor } from '@/components/review/FeaturedEditor'
@@ -21,7 +21,12 @@ export default function ReviewPage() {
 }
 
 type Access = 'checking' | 'admin' | 'not-admin' | 'error'
-type Items = 'agents' | 'skills' | 'councils' | 'reports' | 'featured'
+type Items = 'agents' | 'skills' | 'councils' | 'reports' | 'featured' | 'chat'
+const ChatReview = lazy(() =>
+  import('@/components/review/ChatReview').then(({ ChatReview }) => ({
+    default: ChatReview,
+  })),
+)
 
 function ReviewerOnly() {
   const [access, setAccess] = useState<Access>('checking')
@@ -73,6 +78,7 @@ function ReviewerOnly() {
             ['councils', 'Councils'],
             ['reports', 'Reports'],
             ['featured', 'Featured'],
+            ['chat', 'Chat'],
           ] as const
         ).map(([value, label]) => (
           <button
@@ -110,6 +116,11 @@ function ReviewerOnly() {
       <div hidden={items !== 'featured'}>
         {seen.has('featured') && <FeaturedEditor />}
       </div>
+      {items === 'chat' && (
+        <Suspense fallback={<p role="status">Loading chat review…</p>}>
+          <ChatReview />
+        </Suspense>
+      )}
     </PageShell>
   )
 }

@@ -130,6 +130,8 @@ test('every route has a title and the gated set is exact', () => {
     'friends',
     'me',
     'review',
+    'room',
+    'rooms',
     'skill-upload',
     'stack-settings',
     'stacks',
@@ -194,4 +196,20 @@ test('stacks routes are signed in and validate the stack id', () => {
     routeTitle(matchRoute('/stacks/claude')),
     'claude · Stacks · AgentLemon',
   )
+})
+
+test('rooms match the signed-in list and a valid room id', () => {
+  assert.deepEqual(matchRoute('/rooms'), { name: 'rooms', params: {} })
+  assert.deepEqual(matchRoute('/rooms/finance-markets/'), {
+    name: 'room',
+    params: { id: 'finance-markets' },
+  })
+  for (const path of [
+    '/rooms/General',
+    '/rooms/a/b',
+    '/rooms/%2F',
+    `/rooms/${'a'.repeat(65)}`,
+  ])
+    assert.equal(matchRoute(path).name, 'not-found')
+  assert.equal(routeTitle(matchRoute('/rooms/general')), 'Rooms · AgentLemon')
 })

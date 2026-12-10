@@ -1,0 +1,258 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { Send } from 'lucide-react'
+import { useAuth } from '@/auth/AuthProvider'
+import { inputClass, primaryButton, textLink } from '@/components/studio/parts'
+import { chatItemRefs, MAX_MESSAGE_LENGTH, trimChatText } from '@/lib/chat'
+import { Link } from '@/router/Router'
+import {
+  postChatMessage,
+  watchChatRestriction,
+  watchLastChatPost,
+  type ChatRestriction,
+  type ChatRoom,
+} from '@/services/chat'
+
+type PostingState = {
+  postedAt?: number | null
+  mute?: ChatRestriction | null
+  ban?: ChatRestriction | null
+}
+
+function active(restriction: ChatRestriction | null | undefined, now: number) {
+  return (
+    !!restriction &&
+    (restriction.ends_at === null || restriction.ends_at.toMillis() > now)
+  )
+}
+
+export function ChatComposer({
+  room,
+  uid,
+  handle,
+  catalog,
+}: {
+  room: ChatRoom
+  uid: string
+  handle: string | null | undefined
+  catalog: ReadonlySet<string> | null
+}) {
+  const { user } = useAuth()
+  const [state, setState] = useState<PostingState>({})
+  const [text, setText] = useState('')
+  const [now, setNow] = useState(() => Date.now())
+  const [failed, setFailed] = useState(false)
+  const [error, setError] = useState('')
+  const [sending, setSending] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [localPost, setLocalPost] = useState(0)
+
+  useEffect(() => {
+    if (room.archived || !user?.emailVerified || !handle) return
+    const fail = () => setFailed(true)
+    const stops = [
+      watchLastChatPost(
+        room.id,
+        uid,
+        (time) => {
+          setState((value) => ({
+            ...value,
+            postedAt: time?.toMillis() ?? null,
+          }))
+          setNow(Date.now())
+          setLocalPost(0)
+        },
+        fail,
+      ),
+      watchChatRestriction(
+        uid,
+        room.id,
+        (mute) => {
+          setState((value) => ({ ...value, mute }))
+          setNow(Date.now())
+        },
+        fail,
+      ),
+      watchChatRestriction(
+        uid,
+        undefined,
+        (ban) => {
+          setState((value) => ({ ...value, ban }))
+          setNow(Date.now())
+        },
+        fail,
+      ),
+    ]
+    return () => {
+      stops.forEach((stop) => stop())
+    }
+  }, [room.id, room.archived, uid, user?.emailVerified, handle])
+
+  const cooldownUntil =
+    Math.max(state.postedAt ?? 0, localPost) + room.slow_mode_seconds * 1000
+  const remaining = Math.max(0, Math.ceil((cooldownUntil - now) / 1000))
+  const muted = active(state.mute, now)
+  const banned = active(state.ban, now)
+  const expires =
+    remaining > 0 ||
+    (muted && !!state.mute?.ends_at) ||
+    (banned && !!state.ban?.ends_at)
+  useEffect(() => {
+    if (!expires) return
+    const timer = window.setInterval(() => setNow(Date.now()), 250)
+    return () => window.clearInterval(timer)
+  }, [expires])
+
+  if (room.archived)
+    return (
+      <p className="rounded-xl bg-surface-2 px-4 py-3 text-fg-muted">
+        This room is archived. You can still read its messages.
+      </p>
+    )
+  if (!user?.emailVerified)
+    return (
+      <p className="rounded-xl bg-surface-2 px-4 py-3">
+        Confirm your email before posting.{' '}
+        <Link to="/settings" className={textLink}>
+          Email settings
+        </Link>
+      </p>
+    )
+  if (handle === null)
+    return (
+      <p className="rounded-xl bg-surface-2 px-4 py-3">
+        Choose a username before posting.{' '}
+        <Link to="/settings" className={textLink}>
+          Account settings
+        </Link>
+      </p>
+    )
+  if (failed)
+    return (
+      <p role="alert" className="text-danger-text">
+        Could not check your posting access. Reload to try again.
+      </p>
+    )
+  if (
+    handle === undefined ||
+    state.postedAt === undefined ||
+    state.ban === undefined ||
+    state.mute === undefined
+  )
+    return (
+      <p role="status" className="text-fg-muted">
+        Checking posting access…
+      </p>
+    )
+  const blocked = banned ? state.ban : muted ? state.mute : null
+  if (blocked)
+    return (
+      <p className="rounded-xl bg-surface-2 px-4 py-3">
+        {banned
+          ? 'You are banned from posting in chat.'
+          : 'You are muted in this room.'}{' '}
+        {blocked.ends_at && (
+          <>
+            Posting opens again{' '}
+            <time dateTime={blocked.ends_at.toDate().toISOString()}>
+              {blocked.ends_at.toDate().toLocaleString()}
+            </time>
+            .
+          </>
+        )}
+      </p>
+    )
+
+  const count = Array.from(trimChatText(text)).length
+  const canSend =
+    !sending &&
+    remaining === 0 &&
+    count > 0 &&
+    count <= MAX_MESSAGE_LENGTH &&
+    catalog !== null
+
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!canSend || !handle || !catalog) return
+    const message = trimChatText(text)
+    setError('')
+    setNotice('')
+    setSending(true)
+    const sentAt = Date.now()
+    try {
+      await postChatMessage(
+        room.id,
+        uid,
+        handle,
+        message,
+        chatItemRefs(message, catalog),
+      )
+      setText('')
+      setLocalPost(sentAt)
+      setNow(Date.now())
+      setNotice('Message sent.')
+    } catch {
+      setError(
+        'Could not send the message. Check your posting access and try again.',
+      )
+    } finally {
+      setSending(false)
+    }
+  }
+
+  return (
+    <form onSubmit={send} className="space-y-2 border-t border-line pt-3">
+      <label htmlFor="room-message" className="block font-medium">
+        Message
+      </label>
+      <textarea
+        id="room-message"
+        className={`${inputClass(count > MAX_MESSAGE_LENGTH)} min-h-20 resize-y py-2.5`}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        maxLength={MAX_MESSAGE_LENGTH * 2}
+        aria-describedby="room-count room-slow-mode"
+        aria-invalid={count > MAX_MESSAGE_LENGTH}
+        disabled={sending}
+        rows={2}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-x-3 text-xs text-fg-muted">
+          <span
+            id="room-count"
+            className={
+              count > MAX_MESSAGE_LENGTH ? 'text-danger-text' : undefined
+            }
+          >
+            {count} / {MAX_MESSAGE_LENGTH}
+          </span>
+          <span id="room-slow-mode">
+            {remaining > 0
+              ? `You can post in ${remaining}s`
+              : room.slow_mode_seconds > 0
+                ? `Slow mode · ${room.slow_mode_seconds}s between posts`
+                : 'Slow mode off'}
+          </span>
+        </div>
+        <button type="submit" className={primaryButton} disabled={!canSend}>
+          <Send className="size-4" aria-hidden="true" />
+          {sending ? 'Sending…' : 'Send'}
+        </button>
+      </div>
+      {count > MAX_MESSAGE_LENGTH && (
+        <p className="text-danger-text">
+          Shorten your message to {MAX_MESSAGE_LENGTH} characters.
+        </p>
+      )}
+      {error && (
+        <p className="text-danger-text" role="alert">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="sr-only">
+          {notice}
+        </p>
+      )}
+    </form>
+  )
+}
