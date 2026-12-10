@@ -1095,8 +1095,9 @@ service cloud.firestore {
       return id is string && id.size() <= max && id.matches('[a-z0-9]+(-[a-z0-9]+)*');
     }
     function validChatText(text, max) {
-      return text is string && text.size() <= max
-        && text.matches('[^\\s\\p{Z}\\x{FEFF}\\x{000B}]([\\s\\S]*[^\\s\\p{Z}\\x{FEFF}\\x{000B}])?');
+      let edge = '[^\\s\\p{Z}\\x{FEFF}\\x{000B}]';
+      // RE2 quantifies Unicode code points, matching the composer's count.
+      return text is string && text.matches('(?s)' + edge + '(.{0,' + string(max - 2) + '}' + edge + ')?');
     }
     function validSlowMode(seconds) {
       return seconds is int && seconds >= 0 && seconds <= 3600;
