@@ -23,8 +23,7 @@ export function EmailSettings() {
           aria-hidden="true"
         />
         <span>
-          {user.email} is confirmed. You can publish agents and send friend
-          requests.
+          {user.email} is confirmed. You can publish agents and follow people.
         </span>
       </p>
     )
@@ -59,8 +58,8 @@ export function EmailSettings() {
         {user.email} is not confirmed yet
       </p>
       <p className="mt-1 leading-relaxed">
-        Open the link we sent to that address. Publishing and friend requests
-        unlock once it is confirmed.
+        Open the link we sent to that address. Publishing and following unlock
+        once it is confirmed.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button

@@ -1,15 +1,39 @@
 export type FollowState = 'none' | 'pending' | 'active'
 
+/** Where two people stand: friends are two active follows, one each way. */
+export interface Standing {
+  /** My follow of them. */
+  follow: FollowState
+  /** They follow me and I have not been blocked from seeing it. */
+  followsMe: boolean
+}
+
+/** Friends: I follow them and they follow me, both approved. */
+export function areFriends(standing: Standing): boolean {
+  return standing.follow === 'active' && standing.followsMe
+}
+
 /** Button text for where the visitor stands with an account. */
-export function followLabel(follow: FollowState, isPrivate: boolean): string {
-  if (follow === 'active') return 'Following'
+export function followLabel(
+  follow: FollowState,
+  isPrivate: boolean,
+  followsMe = false,
+): string {
+  if (follow === 'active') return followsMe ? 'Friends' : 'Following'
   if (follow === 'pending') return 'Requested'
-  return isPrivate ? 'Request to follow' : 'Follow'
+  if (isPrivate) return 'Request to follow'
+  return followsMe ? 'Follow back' : 'Follow'
 }
 
 /** Hover text for a button that undoes something. */
-export function followTitle(follow: FollowState): string | undefined {
-  if (follow === 'active') return 'Press to unfollow'
+export function followTitle(
+  follow: FollowState,
+  followsMe = false,
+): string | undefined {
+  if (follow === 'active')
+    return followsMe
+      ? 'You follow each other. Press to unfollow and end the friendship'
+      : 'Press to unfollow'
   if (follow === 'pending') return 'Press to cancel your request'
   return undefined
 }

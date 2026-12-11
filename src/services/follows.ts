@@ -67,3 +67,18 @@ export async function countFollowers(uid: string) {
 export async function countFollowing() {
   return (await store()).countFollowing()
 }
+
+/**
+ * My friends: people who follow me and whom I follow, both approved. The
+ * first page also lists old friend records until the one-off migration has
+ * turned them into follows.
+ */
+export async function listFriends(afterFollower?: string) {
+  const found = await (await store()).listFriends(50, afterFollower)
+  if (afterFollower) return found
+  const { listRelationships } = await import('./profiles')
+  const legacy = await listRelationships('accepted', 50)
+  const uids = new Set(found.uids)
+  for (const item of legacy.items) uids.add(item.uid)
+  return { uids: [...uids], cursor: found.cursor }
+}

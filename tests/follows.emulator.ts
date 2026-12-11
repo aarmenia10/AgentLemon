@@ -10,6 +10,7 @@ import {
   collectionGroup,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   limit,
   query,
@@ -257,6 +258,51 @@ test('follows and private accounts', async (t) => {
       // Unblocking lets them follow again.
       await assertSucceeds(deleteDoc(block('alice', 'erin')))
       assert.equal(await s('erin').follow('alice'), 'active')
+    })
+    await t.test(
+      'mutual follows are friends and unfollowing ends it',
+      async () => {
+        await env.withSecurityRulesDisabled(async (c) => {
+          await setDoc(doc(c.firestore(), 'agents', 'erin-friends'), {
+            owner_uid: 'erin',
+            visibility: 'friends',
+            review_status: 'pending',
+          })
+        })
+        const readable = (u: string) =>
+          getDoc(doc(db[u], 'agents', 'erin-friends'))
+        await assertSucceeds(s('dave').setPrivate(false))
+        await assertSucceeds(s('erin').setPrivate(false))
+        await s('carol').unfollow('erin')
+        await s('erin').unfollow('carol')
+        // One-way follow in either direction is not friendship.
+        await s('carol').follow('erin')
+        await assertFails(readable('carol'))
+        await s('carol').unfollow('erin')
+        await s('erin').follow('carol')
+        await assertFails(readable('carol'))
+        // Both directions active: friends.
+        await s('carol').follow('erin')
+        await assertSucceeds(readable('carol'))
+        // Unfollowing from either side ends friends-only access.
+        await s('erin').unfollow('carol')
+        await assertFails(readable('carol'))
+        await s('erin').follow('carol')
+        await assertSucceeds(readable('carol'))
+        await s('carol').unfollow('erin')
+        await assertFails(readable('carol'))
+        await s('erin').unfollow('carol')
+      },
+    )
+    await t.test('a pending request is not friendship', async () => {
+      await assertSucceeds(s('erin').setPrivate(true))
+      assert.equal(await s('dave').follow('erin'), 'pending')
+      assert.equal(await s('erin').follow('dave'), 'active')
+      await assertFails(getDoc(doc(db.dave, 'agents', 'erin-friends')))
+      await assertSucceeds(s('erin').approve('dave'))
+      await assertSucceeds(getDoc(doc(db.dave, 'agents', 'erin-friends')))
+      await s('dave').unfollow('erin')
+      await s('erin').unfollow('dave')
     })
   } finally {
     await env.cleanup()

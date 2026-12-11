@@ -27,8 +27,19 @@ test('profile saves: the owner picks who can read, nobody else writes', async ()
           status: 'accepted',
         })
     })
+    // dave and alice follow each other: friends under the new definition.
+    await env.withSecurityRulesDisabled(async (c) => {
+      for (const [target, follower] of [
+        ['alice', 'dave'],
+        ['dave', 'alice'],
+      ])
+        await setDoc(
+          doc(c.firestore(), 'users', target, 'followers', follower),
+          { follower_uid: follower, target_uid: target, status: 'active' },
+        )
+    })
     const db = Object.fromEntries(
-      ['alice', 'bob', 'carol'].map((u) => [
+      ['alice', 'bob', 'carol', 'dave'].map((u) => [
         u,
         env.authenticatedContext(u).firestore(),
       ]),
@@ -59,6 +70,7 @@ test('profile saves: the owner picks who can read, nobody else writes', async ()
       null,
       'friends only hides from strangers',
     )
+    assert.deepEqual((await store('dave').get('alice'))?.items, [...items])
 
     await assertSucceeds(
       store('alice').save({ items: [...items], visibility: 'public' }),

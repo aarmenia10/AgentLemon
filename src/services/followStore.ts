@@ -155,6 +155,34 @@ export function createFollowStore(db: Firestore, uid: string) {
         'target_uid',
       )
     },
+    /**
+     * One scan of my followers that also follow me back: friends are two active
+     * follows. A page can hold fewer than `pageSize` people; keep paging while
+     * the cursor is set.
+     */
+    async listFriends(
+      pageSize = 50,
+      afterFollower?: string,
+    ): Promise<{ uids: string[]; cursor: string | null }> {
+      const scan = await this.listFollowers(
+        uid,
+        'active',
+        pageSize,
+        afterFollower,
+      )
+      const mine = await Promise.all(
+        scan.items.map((f) => getDoc(followRef(uid, f.follower_uid))),
+      )
+      const uids = scan.items
+        .filter(
+          (_, i) => mine[i].exists() && mine[i].get('status') === 'active',
+        )
+        .map((f) => f.follower_uid)
+      return {
+        uids,
+        cursor: scan.items.length === pageSize ? scan.cursor : null,
+      }
+    },
     async countFollowers(owner: string): Promise<number> {
       const snap = await getCountFromServer(
         query(

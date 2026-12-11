@@ -89,7 +89,7 @@ export default function AccountSections() {
             ) : (
               <p className="mb-4">
                 You have not chosen a username yet. You need one to publish
-                agents and to add friends.
+                agents.
               </p>
             )}
             <UsernameForm
