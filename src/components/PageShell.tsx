@@ -1,4 +1,5 @@
 import { X } from 'lucide-react'
+import { cn } from '@/components/ui'
 import type { ReactNode } from 'react'
 import { closeDetail, useRoute } from '@/router/Router'
 import type { RouteName } from '@/router/routes'
@@ -26,22 +27,39 @@ export function PageShell({
   title,
   children,
   onClose,
+  bare = false,
 }: {
   title: ReactNode
   children?: ReactNode
   onClose?: () => void
+  /** On phones, drop the page padding and panel so the content fills the screen. */
+  bare?: boolean
 }) {
   const { route, go } = useRoute()
   const fallback = closeFallbacks[route.name]
   const close =
     onClose ?? (fallback ? () => closeDetail(go, fallback) : undefined)
   return (
-    <main className="mx-auto w-full flex-1 max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
-      <div className="glass rounded-2xl p-6 sm:p-8">
+    <main
+      className={cn(
+        'mx-auto w-full flex-1 max-w-3xl',
+        bare ? 'px-0 py-0 sm:px-6 sm:py-16' : 'px-4 py-12 sm:px-6 sm:py-16',
+      )}
+    >
+      <div
+        className={cn(
+          bare
+            ? 'p-3 sm:glass sm:rounded-2xl sm:p-8'
+            : 'glass rounded-2xl p-6 sm:p-8',
+        )}
+      >
         <div className="flex items-start justify-between gap-3">
           <h1
             tabIndex={-1}
-            className="min-w-0 break-words text-4xl font-semibold tracking-[-0.02em] outline-none"
+            className={cn(
+              'min-w-0 break-words font-semibold tracking-[-0.02em] outline-none',
+              bare ? 'text-2xl sm:text-4xl' : 'text-4xl',
+            )}
           >
             {title}
           </h1>

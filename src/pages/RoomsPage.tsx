@@ -119,7 +119,7 @@ function RoomPage({ id, uid }: { id: string; uid: string }) {
   const [failed, setFailed] = useState(false)
   useEffect(() => watchChatRoom(id, setRoom, () => setFailed(true)), [id])
   return (
-    <PageShell title={room?.name ?? 'Room'}>
+    <PageShell title={room?.name ?? 'Room'} bare>
       <Link
         to="/rooms"
         className={`${textLink} inline-flex items-center gap-1.5`}
@@ -344,7 +344,7 @@ function RoomThread({ room, uid }: { room: ChatRoom; uid: string }) {
           <div
             ref={scroll}
             data-chat-scroller
-            className="h-[min(54dvh,35rem)] min-h-52 overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface"
+            className="h-[min(54dvh,35rem)] min-h-52 overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface max-sm:-mx-3 max-sm:h-[calc(100dvh-28rem)] max-sm:min-h-64 max-sm:rounded-none max-sm:border-x-0"
             aria-label="Conversation"
             tabIndex={0}
           >
