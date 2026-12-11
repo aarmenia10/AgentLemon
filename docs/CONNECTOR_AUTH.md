@@ -99,17 +99,15 @@ Step by step, with the rules each step enforces:
 
 ## 5. Allowlists and redirect rules
 
-Redirect URIs accepted, in both CIMD and DCR:
+Redirect URIs accepted, in both CIMD and DCR (updated 2026-12-10): the list in `packages/connector/src/clients.ts` (Claude, ChatGPT, Gemini, Gemini CLI, Cursor, VS Code and GitHub Copilot, Perplexity, Mistral Le Chat, Microsoft Copilot Studio) plus loopback redirects on any port with the path `/callback`, `/oauth/callback` or `/`. Entries are exact addresses or an address prefix followed by plain path segments (no query, fragment, userinfo or dot segments). Loopback entries match per host and path, ignoring the port. Everything else is refused with an error page, which prints the rejected address so the next app can be added in one line.
 
-| Redirect URI                                                                                | For                                    | Confidence                                                                                                                                                       |
-| ------------------------------------------------------------------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `https://claude.ai/api/mcp/auth_callback`                                                   | Claude on web, Desktop, mobile, Cowork | [Certain] [A1]                                                                                                                                                   |
-| `http://localhost/callback`, `http://127.0.0.1/callback`, `http://[::1]/callback`, any port | Claude Code and other native clients   | [Certain] for Claude Code [A1]                                                                                                                                   |
-| `https://chatgpt.com/connector_platform_oauth_redirect`                                     | ChatGPT                                | **UNVERIFIED** [Guessing]. Not confirmed from any page I could read. The owner's first ChatGPT test shows the real value in the Worker's error page; add it then |
+Client secrets (added 2026-12-10, for Gemini and Copilot Studio): DCR accepts `token_endpoint_auth_method` of `none`, `client_secret_post` or `client_secret_basic`. For the secret methods the Worker returns `client_secret = HMAC-SHA256(HKDF(key named in the client id), client_id)`, so nothing is stored. The token endpoint accepts the secret from the form or an HTTP Basic header and answers `401 invalid_client` without it.
+
+Refresh grace window (added 2026-12-10): a refresh token presented again within 120 seconds of its replacement being issued is served as a retry and issues the next generation; after that, reuse ends the connection as before. Authorization codes get no grace.
 
 CIMD `client_id` hosts the Worker will fetch: `claude.ai` (Claude Code's document is `https://claude.ai/oauth/claude-code-client-metadata` [A1]; the hosted apps' document URL is not documented, **UNVERIFIED** but very likely on the same host), and the ChatGPT host once confirmed. Any other host gets an error page.
 
-This allowlist is a deliberate limit on which apps can connect to the account URL. It is the single strongest defense against consent phishing (section 10) and it removes the SSRF question from CIMD fetching [M3], because the Worker only ever fetches from a few known hosts. Adding a client (Cursor, VS Code, a new Claude domain) is a one-line change with a test, and needs the owner's agreement.
+This allowlist is a deliberate limit on which apps can connect to the account URL. It is the single strongest defense against consent phishing (section 10) and it removes the SSRF question from CIMD fetching [M3], because the Worker only ever fetches from a few known hosts. Adding a client is one entry in `clients.ts`, a row in README section 4, and needs the owner's or Tommy's agreement.
 
 ---
 

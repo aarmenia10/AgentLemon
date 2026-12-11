@@ -1,0 +1,204 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { CLIENT_APPS } from '../packages/connector/src/clients'
+import { CALLBACK, ORIGIN, connectorClient } from './connectorFixture'
+
+const register = (
+  client: ReturnType<typeof connectorClient>,
+  redirect_uris: string[],
+  extra: object = {},
+) => client.json('/register', { redirect_uris, ...extra })
+
+test('every listed app registers, and prefix entries take path segments only', async () => {
+  const client = connectorClient()
+  for (const app of CLIENT_APPS) {
+    for (const uri of app.exact ?? [])
+      assert.equal((await register(client, [uri])).status, 201, uri)
+    for (const prefix of app.prefix ?? []) {
+      assert.equal((await register(client, [`${prefix}app1`])).status, 201)
+      assert.equal((await register(client, [`${prefix}a/b-c_d`])).status, 201)
+      for (const bad of [
+        prefix,
+        `${prefix}a?x=1`,
+        `${prefix}a#x`,
+        `${prefix}../x`,
+        `${prefix}a//b`,
+        prefix.replace('https://', 'http://') + 'a',
+        prefix.replace('https://', 'https://u:p@') + 'a',
+      ])
+        assert.equal((await register(client, [bad])).status, 400, bad)
+    }
+  }
+})
+
+test('unlisted apps, look-alike hosts, and plain http are refused', async () => {
+  const client = connectorClient()
+  for (const uri of [
+    'https://example.com/callback',
+    'https://claude.ai.evil.test/api/mcp/auth_callback',
+    'https://evil.test/https://claude.ai/api/mcp/auth_callback',
+    'https://oauth-redirect.googleusercontent.com.evil.test/r/x',
+    'https://oauth-redirect.googleusercontent.com/x/app',
+    'http://vscode.dev/redirect',
+    'cursor://evil.app/oauth/callback',
+    'javascript:alert(1)',
+  ]) {
+    const response = await register(client, [uri])
+    assert.equal(response.status, 400, uri)
+    assert.equal((await response.json()).error, 'invalid_redirect_uri')
+  }
+})
+
+test('Gemini registers six redirects with client_secret_post and gets a verifiable secret', async () => {
+  const client = connectorClient()
+  const gemini = [
+    'oauth-redirect',
+    'oauth-redirect-sandbox',
+    'oauth-redirect-test',
+  ].flatMap((host) =>
+    ['r', 'a'].map(
+      (path) => `https://${host}.googleusercontent.com/${path}/APP1`,
+    ),
+  )
+  const response = await register(client, gemini, {
+    client_name: 'Gemini',
+    token_endpoint_auth_method: 'client_secret_post',
+    grant_types: ['authorization_code', 'refresh_token'],
+  })
+  assert.equal(response.status, 201)
+  const body = await response.json()
+  assert.equal(body.token_endpoint_auth_method, 'client_secret_post')
+  assert.match(body.client_secret, /^[A-Za-z0-9_-]{43}$/)
+  assert.equal(body.client_secret_expires_at, 0)
+  assert.equal(body.redirect_uris.length, 6)
+  const authorize = await client.authorize(body.client_id, {
+    redirect_uri: gemini[0],
+  })
+  assert.equal(authorize.status, 302)
+
+  const token = (fields: Record<string, string>, headers?: HeadersInit) =>
+    client.request('/token', {
+      method: 'POST',
+      headers,
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        code: 'bogus',
+        code_verifier: 'A'.repeat(43),
+        redirect_uri: gemini[0],
+        ...fields,
+      }),
+    })
+  const missing = await token({ client_id: body.client_id })
+  assert.equal(missing.status, 401)
+  assert.equal((await missing.json()).error, 'invalid_client')
+  assert.equal(
+    (await token({ client_id: body.client_id, client_secret: 'x'.repeat(43) }))
+      .status,
+    401,
+  )
+  // A secret from another client does not work.
+  const other = await (
+    await register(client, [CALLBACK], {
+      token_endpoint_auth_method: 'client_secret_basic',
+    })
+  ).json()
+  assert.equal(
+    (
+      await token({
+        client_id: body.client_id,
+        client_secret: other.client_secret,
+      })
+    ).status,
+    401,
+  )
+  // Right secret reaches the code check (a bogus code is invalid_grant).
+  const post = await token({
+    client_id: body.client_id,
+    client_secret: body.client_secret,
+  })
+  assert.equal(post.status, 400)
+  assert.equal((await post.json()).error, 'invalid_grant')
+  const basic = `Basic ${btoa(`${other.client_id}:${other.client_secret}`)}`
+  const viaBasic = await token(
+    { redirect_uri: CALLBACK },
+    { Authorization: basic },
+  )
+  assert.equal(viaBasic.status, 400)
+  assert.equal((await viaBasic.json()).error, 'invalid_grant')
+})
+
+test('public clients stay public, and unknown auth methods are refused', async () => {
+  const client = connectorClient()
+  const response = await register(client, [CALLBACK])
+  const body = await response.json()
+  assert.equal(body.client_secret, undefined)
+  assert.equal(body.token_endpoint_auth_method, 'none')
+  for (const method of ['private_key_jwt', 'client_secret_jwt', 5])
+    assert.equal(
+      (
+        await register(client, [CALLBACK], {
+          token_endpoint_auth_method: method,
+        })
+      ).status,
+      400,
+    )
+})
+
+test('loopback redirects accept /callback, /oauth/callback and / on any port, and match per path', async () => {
+  const client = connectorClient()
+  for (const uri of [
+    'http://localhost:8787/callback',
+    'http://127.0.0.1:33418/',
+    'http://127.0.0.1/',
+    'http://localhost:43111/oauth/callback',
+  ])
+    assert.equal((await register(client, [uri])).status, 201, uri)
+  for (const uri of [
+    'http://localhost:8787/other',
+    'http://127.0.0.2:1/',
+    'http://localhost:70000/callback',
+  ])
+    assert.equal((await register(client, [uri])).status, 400, uri)
+  // VS Code registers port 33418 but authorizes on a different loopback port.
+  const id = await (
+    await register(client, ['http://127.0.0.1/', 'http://127.0.0.1:33418/'])
+  ).json()
+  assert.equal(
+    (
+      await client.authorize(id.client_id, {
+        redirect_uri: 'http://127.0.0.1:59656/',
+      })
+    ).status,
+    302,
+  )
+  assert.equal(
+    (
+      await client.authorize(id.client_id, {
+        redirect_uri: 'http://127.0.0.1:59656/callback',
+      })
+    ).status,
+    400,
+  )
+})
+
+test('discovery aliases serve the same metadata and list every auth method', async () => {
+  const client = connectorClient()
+  const main = await (
+    await client.request('/.well-known/oauth-authorization-server')
+  ).json()
+  assert.deepEqual(main.token_endpoint_auth_methods_supported, [
+    'none',
+    'client_secret_post',
+    'client_secret_basic',
+  ])
+  for (const path of [
+    '/.well-known/openid-configuration',
+    '/.well-known/oauth-authorization-server/account/mcp',
+    '/.well-known/openid-configuration/account/mcp',
+  ]) {
+    const response = await client.request(path)
+    assert.equal(response.status, 200, path)
+    assert.deepEqual(await response.json(), main)
+  }
+  assert.equal(main.issuer, ORIGIN)
+})

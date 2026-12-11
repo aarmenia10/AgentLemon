@@ -154,7 +154,11 @@ test('discovery and registration publish exact metadata and seal only public cli
       response_types_supported: ['code'],
       grant_types_supported: ['authorization_code', 'refresh_token'],
       code_challenge_methods_supported: ['S256'],
-      token_endpoint_auth_methods_supported: ['none'],
+      token_endpoint_auth_methods_supported: [
+        'none',
+        'client_secret_post',
+        'client_secret_basic',
+      ],
       client_id_metadata_document_supported: true,
       authorization_response_iss_parameter_supported: true,
       scopes_supported: [READ, WRITE, 'offline_access'],
@@ -379,16 +383,23 @@ test('token endpoint binds code parameters, requires form data, and revokes on c
   await invalidGrant(await client.redeem(expired.client, expired.code))
 })
 
-test('refresh rotation detects concurrent replay and enforces epoch, idle, and absolute limits', async () => {
+test('refresh rotation allows a two-minute retry, detects later replay, and enforces epoch, idle, and absolute limits', async () => {
   const client = fixture()
   const issued = await client.connect()
   const responses = await Promise.all([
     client.refresh(issued.client, issued.refresh_token),
     client.refresh(issued.client, issued.refresh_token),
   ])
-  assert.deepEqual(responses.map((value) => value.status).sort(), [200, 400])
-  const replacement = await responses.find((value) => value.ok)!.json()
+  // A retry right after a refresh (a lost response) is served again.
+  assert.deepEqual(
+    responses.map((value) => value.status),
+    [200, 200],
+  )
+  const replacement = await responses[0].json()
   assert.notEqual(replacement.refresh_token, issued.refresh_token)
+  // Past the two-minute grace window, an old token is theft: the grant ends.
+  client.advance(121)
+  await invalidGrant(await client.refresh(issued.client, issued.refresh_token))
   await invalidGrant(
     await client.refresh(issued.client, replacement.refresh_token),
   )
