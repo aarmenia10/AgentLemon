@@ -10,7 +10,7 @@
       ],
       "rewrites": [
         {
-          "source": "**",
+          "source": "!/assets/**",
           "destination": "/index.html"
         }
       ],
@@ -179,7 +179,7 @@
       ],
       "rewrites": [
         {
-          "source": "**",
+          "source": "!/assets/**",
           "destination": "/index.html"
         }
       ],

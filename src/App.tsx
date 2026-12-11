@@ -1,4 +1,5 @@
 import { lazy, Suspense, useLayoutEffect, type ComponentType } from 'react'
+import { PageErrorBoundary } from './components/PageErrorBoundary'
 import { PageHold } from './components/PageShell'
 import { TopNav } from './components/TopNav'
 import { cn, GitHubIcon } from './components/ui'
@@ -63,6 +64,7 @@ export default function App() {
   }, [route.name, releasePrePaint])
 
   const Page = route.name === 'home' ? null : PAGES[route.name]
+  const pageKey = `${route.name}:${route.params.handle ?? route.params.id ?? ''}:${route.params.kind ?? ''}:${route.params.version ?? ''}:${route.name === 'council' ? location.search : ''}:${route.name === 'connect' ? location.key : ''}`
 
   return (
     // A column so the footer sits at the bottom of short pages.
@@ -72,12 +74,13 @@ export default function App() {
       {redirect ? (
         <PageHold />
       ) : Page ? (
-        <Suspense fallback={<PageHold />}>
-          {/* Keyed so each arrival mounts fresh, e.g. /u/a to /u/b. */}
-          <Page
-            key={`${route.name}:${route.params.handle ?? route.params.id ?? ''}:${route.params.kind ?? ''}:${route.params.version ?? ''}:${route.name === 'council' ? location.search : ''}:${route.name === 'connect' ? location.key : ''}`}
-          />
-        </Suspense>
+        // Keyed so each arrival mounts fresh, e.g. /u/a to /u/b, and so a
+        // failed page does not stick to the next one.
+        <PageErrorBoundary key={pageKey}>
+          <Suspense fallback={<PageHold />}>
+            <Page />
+          </Suspense>
+        </PageErrorBoundary>
       ) : (
         <HomePage />
       )}
