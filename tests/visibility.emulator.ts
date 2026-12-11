@@ -25,6 +25,7 @@ import { SEED_AGENTS } from '../src/data/seedAgents'
 import type { AgentRecord } from '../src/types/agent'
 import { createAgentStore } from '../src/services/agentStore'
 import { createProfileStore } from '../src/services/profileStore'
+import { createFollowStore } from '../src/services/followStore'
 import { toggleUp } from './voteHelper'
 
 test('visibility, review, admin authority, bounded views, and star rules', async (t) => {
@@ -52,8 +53,8 @@ test('visibility, review, admin authority, bounded views, and star rules', async
   const a = createAgentStore(alice, 'alice')
   const b = createAgentStore(bob, 'bob')
   const moderation = createAgentStore(admin, 'admin-user')
-  const friendsA = createProfileStore(alice, 'alice')
-  const friendsB = createProfileStore(bob, 'bob')
+  const followA = createFollowStore(alice, 'alice')
+  const followB = createFollowStore(bob, 'bob')
   const manifest = (
     id: string,
     visibility: AgentRecord['visibility'] = 'private',
@@ -199,9 +200,9 @@ test('visibility, review, admin authority, bounded views, and star rules', async
         await assertFails(b.getAgentRecord('alice-friends'))
         await assertFails(getDocFromServer(doc(anon, 'agents/alice-friends')))
         await assertFails(moderation.getAgentRecord('alice-friends'))
-        await friendsA.sendFriendRequest('bob')
+        await followA.follow('bob')
         await assertFails(b.getAgentRecord('alice-friends'))
-        await friendsB.acceptFriendRequest('alice')
+        await followB.follow('alice')
         await assertSucceeds(b.getAgentRecord('alice-friends'))
         await env.withSecurityRulesDisabled(async (context) => {
           await updateDoc(doc(context.firestore(), 'agents/alice-friends'), {
@@ -212,13 +213,12 @@ test('visibility, review, admin authority, bounded views, and star rules', async
           createAgentStore(charlie, 'charlie').getAgentRecord('alice-friends'),
         )
         await assertSucceeds(b.getAgentRecord('alice-friends'))
-        await assertSucceeds(friendsB.removeFriendship('alice'))
+        await assertSucceeds(followB.unfollow('alice'))
         // No agent writes or client cleanup occur between removal and these server reads.
         await assertFails(b.getAgentRecord('alice-friends'))
         await assertFails(b.listSharedAgents('alice'))
         await assertSucceeds(a.getAgentRecord('alice-friends'))
-        await friendsA.sendFriendRequest('bob')
-        await friendsB.acceptFriendRequest('alice')
+        await followB.follow('alice')
         await assertSucceeds(b.getAgentRecord('alice-friends'))
       },
     )
@@ -463,7 +463,7 @@ test('visibility, review, admin authority, bounded views, and star rules', async
           'stats.stars': increment(1),
         })
         await assertFails(hidden.commit())
-        await friendsA.removeFriendship('bob')
+        await followA.unfollow('bob')
         await assertFails(
           getDocFromServer(doc(bob, 'agents/alice-friends/stars/bob')),
         )

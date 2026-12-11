@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAuth } from '@/auth/AuthProvider'
 import { AgentGrid } from '@/components/AgentGrid'
 import { AgentDetailModal } from '@/components/detail/AgentDetailModal'
-import { AddFriendButton } from '@/components/profile/AddFriendButton'
 import { FollowButton } from '@/components/profile/FollowButton'
 import { authorProfile } from '@/components/profile/authorProfile'
 import {
@@ -107,13 +106,18 @@ export default function ProfilePage() {
           })
         return
       }
-      const [details, isPrivate, relationship] = await Promise.all([
-        detailsApi.getProfileDetails(uid).catch(() => null),
-        follows.isAccountPrivate(uid).catch(() => false),
-        uid === me
-          ? Promise.resolve(null)
-          : profiles.getRelationship(uid).catch(() => null),
-      ])
+      const other = uid !== me
+      // Friends are two active follows, or an old accepted friend record.
+      const [details, isPrivate, relationship, mine, theirs] =
+        await Promise.all([
+          detailsApi.getProfileDetails(uid).catch(() => null),
+          follows.isAccountPrivate(uid).catch(() => false),
+          other
+            ? profiles.getRelationship(uid).catch(() => null)
+            : Promise.resolve(null),
+          other ? follows.getFollow(me, uid).catch(() => null) : null,
+          other ? follows.getFollow(uid, me).catch(() => null) : null,
+        ])
       if (live)
         setExtras({
           uid,
@@ -121,7 +125,9 @@ export default function ProfilePage() {
           displayName: account?.display_name ?? null,
           details,
           isPrivate,
-          friend: relationship?.status === 'accepted',
+          friend:
+            relationship?.status === 'accepted' ||
+            (mine?.status === 'active' && theirs?.status === 'active'),
         })
     })().catch(() => live && setExtras(null))
     return () => {
@@ -206,7 +212,6 @@ export default function ProfilePage() {
                   showCount={false}
                   onFollowers={onFollowers}
                 />
-                <AddFriendButton handle={handle} authorUid={profile.uid} />
               </>
             ) : undefined
           }

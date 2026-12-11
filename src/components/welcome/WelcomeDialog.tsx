@@ -137,7 +137,7 @@ export function WelcomeDialog({
             ) : (
               <>
                 <p className="mb-4 text-sm text-fg-muted">
-                  You need one to publish agents and to add friends.
+                  You need one to publish agents.
                 </p>
                 <UsernameForm
                   uid={uid}

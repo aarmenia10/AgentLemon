@@ -4,22 +4,17 @@ import { AgentDetailModal } from '@/components/detail/AgentDetailModal'
 import { Notice, smallButton } from '@/components/studio/parts'
 import { describeServiceError } from '@/lib/studioErrors'
 import { listSharedAgents } from '@/services/agents'
-import {
-  getProfile,
-  listRelationships,
-  type Relationship,
-  type UserProfile,
-} from '@/services/profiles'
+import { listFriends } from '@/services/follows'
+import { getProfile, type UserProfile } from '@/services/profiles'
 import type { AgentRecord } from '@/types/agent'
 
-const FRIENDS_PAGE = 20
 const AGENTS_PAGE = 20
 
 /** Renders more of a friend's items under their agents (P3-10: skills). */
 type FriendExtra = (uid: string, name: string) => ReactNode
 
 export function SharedWithMe({ friendExtra }: { friendExtra?: FriendExtra }) {
-  const [friends, setFriends] = useState<Relationship[]>([])
+  const [friends, setFriends] = useState<{ uid: string }[]>([])
   const [profiles, setProfiles] = useState<Map<string, UserProfile | null>>(
     new Map(),
   )
@@ -32,20 +27,17 @@ export function SharedWithMe({ friendExtra }: { friendExtra?: FriendExtra }) {
     setLoading(true)
     setError('')
     try {
-      const page = await listRelationships('accepted', FRIENDS_PAGE, after)
-      setFriends((current) =>
-        after ? [...current, ...page.items] : page.items,
-      )
-      setCursor(
-        page.cursor && page.items.length === FRIENDS_PAGE ? page.cursor : null,
-      )
+      const page = await listFriends(after)
+      const items = page.uids.map((uid) => ({ uid }))
+      setFriends((current) => (after ? [...current, ...items] : items))
+      setCursor(page.cursor)
       // One read per friend on this page, for the name on the row.
       const found = await Promise.all(
-        page.items.map((r) => getProfile(r.uid).catch(() => null)),
+        page.uids.map((uid) => getProfile(uid).catch(() => null)),
       )
       setProfiles((current) => {
         const next = new Map(current)
-        page.items.forEach((r, i) => next.set(r.uid, found[i]))
+        page.uids.forEach((uid, i) => next.set(uid, found[i]))
         return next
       })
     } catch (e) {
@@ -64,7 +56,7 @@ export function SharedWithMe({ friendExtra }: { friendExtra?: FriendExtra }) {
       <div className="rounded-3xl bg-surface p-6 text-center text-fg-muted">
         <p>No friends yet.</p>
         <p className="mt-2">
-          Once you and someone else accept each other as friends, the{' '}
+          Once you and someone else follow each other, you are friends, and the{' '}
           {friendExtra ? 'agents and skills' : 'agents'} they share with friends
           appear here.
         </p>
