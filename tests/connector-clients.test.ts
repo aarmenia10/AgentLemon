@@ -323,3 +323,51 @@ test('the MCP address answers a client that sends a narrow Accept header', async
       )
     }
 })
+
+test('Gemini (User-Agent: Google) gets shallow tool schemas; other clients get the full ones', async () => {
+  const client = connectorClient()
+  const list = async (agent?: string) => {
+    const response = await client.request('/account/mcp', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+        ...(agent && { 'User-Agent': agent }),
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+    })
+    return (await response.json()).result.tools as {
+      name: string
+      inputSchema: unknown
+    }[]
+  }
+  const depth = (value: unknown): number =>
+    value && typeof value === 'object'
+      ? 1 + Math.max(0, ...Object.values(value).map((item) => depth(item)))
+      : 0
+  const has = (value: unknown, word: string): boolean =>
+    JSON.stringify(value).includes(`"${word}"`)
+  const full = await list('Mozilla')
+  const gemini = await list('Google')
+  assert.equal(gemini.length, full.length)
+  assert.deepEqual(
+    gemini.map(({ name }) => name),
+    full.map(({ name }) => name),
+  )
+  const big = (tools: typeof full) =>
+    tools.find(({ name }) => name === 'save_council')!.inputSchema
+  assert.ok(has(big(full), 'oneOf'))
+  assert.ok(!has(big(gemini), 'oneOf'))
+  assert.ok(depth(big(gemini)) < depth(big(full)))
+  assert.ok(depth(big(gemini)) <= 10)
+  for (const tool of gemini) assert.ok(!has(tool.inputSchema, '$schema'))
+  // Small tools are untouched, apart from the dropped $schema key.
+  const { $schema, ...small } = full.find(
+    ({ name }) => name === 'get_my_stack',
+  )!.inputSchema as Record<string, unknown>
+  assert.ok($schema)
+  assert.deepEqual(
+    gemini.find(({ name }) => name === 'get_my_stack')!.inputSchema,
+    small,
+  )
+})

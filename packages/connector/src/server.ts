@@ -56,6 +56,51 @@ const guideText = CONNECTOR_GUIDE_PREFACE + '\n' + REGISTRY_GUIDE
 const guideDescription =
   'How the AgentLemon registry is laid out and how to choose an agent: search several ways, compare candidates, prefer the narrowest full fit, and use no agent when nothing fits.'
 
+/**
+ * A shallow copy of a JSON Schema for clients that reject deep schemas: at
+ * most `limit` levels of nested objects and arrays, no oneOf, anyOf or allOf
+ * (those become an unconstrained value), and no $schema key.
+ */
+type Json = Record<string, unknown>
+export function compactSchema(schema: unknown, limit = 3, depth = 0): unknown {
+  if (!schema || typeof schema !== 'object' || Array.isArray(schema))
+    return schema
+  const node = schema as Json
+  if (node.oneOf || node.anyOf || node.allOf)
+    return node.description ? { description: node.description } : {}
+  const { $schema: _drop, ...rest } = node
+  void _drop
+  if (rest.type === 'object' || rest.properties) {
+    if (depth >= limit)
+      return {
+        type: 'object',
+        ...(typeof rest.description === 'string' && {
+          description: rest.description,
+        }),
+        additionalProperties: true,
+      }
+    return {
+      ...rest,
+      ...(rest.properties !== undefined && {
+        properties: Object.fromEntries(
+          Object.entries(rest.properties as Json).map(([key, value]) => [
+            key,
+            compactSchema(value, limit, depth + 1),
+          ]),
+        ),
+      }),
+    }
+  }
+  if (rest.type === 'array') {
+    return {
+      ...rest,
+      items:
+        depth >= limit ? {} : compactSchema(rest.items ?? {}, limit, depth + 1),
+    }
+  }
+  return rest
+}
+
 const publicTitles: Record<string, string> = {
   search_registry: 'Search for agents',
   compare_agents: 'Compare agents',
@@ -80,6 +125,10 @@ export function createConnectorServer(
     | (() => Promise<Readonly<Record<string, OriginApp>>>) = {},
   readCouncil = hostedCouncilReader(undefined, undefined, origins),
   hint: PrivateItemHint = account ? 'get_item' : 'connector_link',
+  // Gemini validates every advertised tool schema when a connector is added,
+  // and rejects deep or oneOf schemas. For Gemini the list is shallow; calls
+  // are still validated in full by the handlers below.
+  compact = false,
 ) {
   const resolveAgent =
     resolve ?? (async (value: string) => selectAgent(catalog, value, hint))
@@ -122,10 +171,12 @@ export function createConnectorServer(
     ] as const
     if (!account) return { tools: [...tools] }
     const securitySchemes = [{ type: 'noauth' }]
+    const shape = <T extends { inputSchema: unknown }>(tool: T): T =>
+      compact ? { ...tool, inputSchema: compactSchema(tool.inputSchema) } : tool
     return {
       tools: [
         ...tools.map((tool) => ({
-          ...tool,
+          ...shape(tool),
           title: publicTitles[tool.name],
           annotations: { ...tool.annotations, title: publicTitles[tool.name] },
           securitySchemes,
@@ -136,7 +187,7 @@ export function createConnectorServer(
             securitySchemes,
           },
         })),
-        ...accountTools,
+        ...accountTools.map(shape),
       ],
     }
   })

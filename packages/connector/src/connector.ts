@@ -312,6 +312,8 @@ export function createConnector(options: ConnectorOptions = {}) {
         loadOrigins,
         hostedCouncilReader(CATALOG_URL, fetchCatalog, loadOrigins, hint),
         hint,
+        // Gemini identifies itself with User-Agent: Google.
+        /^google\b/i.test(request.headers.get('User-Agent') ?? ''),
       )
       const transport = new WebStandardStreamableHTTPServerTransport({
         sessionIdGenerator: undefined,
