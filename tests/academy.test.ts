@@ -22,6 +22,7 @@ test('Academy steps have stable, unique ids and fit the course time', () => {
     'connect',
     'agent',
     'skill',
+    'council',
     'make-skill',
     'make-agent',
     'next',
@@ -55,6 +56,8 @@ test('the Academy tutor names tools offered by the signed-in connector', async (
       'get_agent',
       'search_skills',
       'get_skill',
+      'search_councils',
+      'get_council',
       'save_skill',
       'save_agent',
       'list_my_items',
@@ -105,4 +108,12 @@ test('Academy connect step is one app-neutral prompt, no per-app menus', () => {
     ...ACADEMY_STEPS.map((step) => JSON.stringify(step)),
   ])
     assert.doesNotMatch(text, apps)
+})
+
+test('the Academy page has exactly three copy boxes', () => {
+  const boxes = ACADEMY_STEPS.flatMap((step) =>
+    [step.copy, step.fallbackCopy].filter(Boolean),
+  )
+  assert.equal(boxes.length, 2)
+  assert.match(academyTutorPrompt(), /council/i)
 })

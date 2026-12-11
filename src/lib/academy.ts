@@ -87,12 +87,8 @@ export const ACADEMY_STEPS: readonly AcademyStep[] = [
     minutes: 2,
     body: [
       'An agent is a ready-made set of instructions that helps your AI act like a specialist for one job. A story editor, for example, can spot details that change from one scene to the next.',
-      'Paste the prompt below into your chat. Your AI uses its AgentLemon tools to search, picks an agent, and follows its instructions on the example.',
+      'If you’re following the guided prompt, your AI does this step for you: it searches AgentLemon, picks an agent, and follows its instructions on a short example.',
     ],
-    copy: {
-      label: 'Copy the agent prompt',
-      text: 'Use AgentLemon to find and use the Story Continuity Editor. In my story, Jo has only one key. Check just these two scenes: Jo loses her key in scene one. In scene two, she opens the door with it. Tell me what needs fixing and suggest one small change.',
-    },
   },
   {
     id: 'skill',
@@ -100,12 +96,17 @@ export const ACADEMY_STEPS: readonly AcademyStep[] = [
     minutes: 2,
     body: [
       'A skill is a short how-to your AI can follow. A meeting notes skill can turn messy notes into a tidy summary.',
-      'An agent gives your AI a role, and a skill gives it steps for a specific task. Try this skill on a few made-up notes.',
+      'An agent gives your AI a role, and a skill gives it steps for a specific task. Your AI tries one on a few made-up notes.',
     ],
-    copy: {
-      label: 'Copy the skill prompt',
-      text: 'Use AgentLemon to find the Meeting Notes Cleanup skill (meeting-notes-cleanup). Follow it with these notes: Sam will send the draft on Friday. Lee will check the dates. We still need to pick a room.',
-    },
+  },
+  {
+    id: 'council',
+    title: 'Try a council',
+    minutes: 1,
+    body: [
+      'A council is a small team of agents that work in stages on a bigger job, such as one agent drafting and another reviewing.',
+      'Your AI finds a council, reads how its members work together, and explains it in plain words. It runs the stages with its own tools.',
+    ],
   },
   {
     id: 'make-skill',
@@ -113,12 +114,8 @@ export const ACADEMY_STEPS: readonly AcademyStep[] = [
     minutes: 2,
     body: [
       'Think of a small task your AI just helped you with. You can save your own version of the steps so you can use them again.',
-      'Try the prompt below in the same chat. Your skill is saved privately, where only you can see it. You’ll find it under My items.',
+      'Your AI shows you the steps, then saves them when you say yes. The skill is private, where only you can see it. You’ll find it under My items.',
     ],
-    copy: {
-      label: 'Copy the make-a-skill prompt',
-      text: 'Turn what we just did into a short skill called My Meeting Recap. Give it steps for pulling out decisions, to-dos, and open questions. Show me the steps, then save it to my AgentLemon when I say yes.',
-    },
     link: { label: 'My items', to: '/me' },
   },
   {
@@ -127,12 +124,8 @@ export const ACADEMY_STEPS: readonly AcademyStep[] = [
     minutes: 2,
     body: [
       'Pick one job you’d like a specialist to do again. Give your AI a role and tell it what a good result looks like.',
-      'Try the prompt below to make a story editor of your own. Your agent is saved privately, where only you can see it. Look for it under My items.',
+      'Your AI shows you its instructions, then saves them when you say yes. The agent is private, where only you can see it. Look for it under My items.',
     ],
-    copy: {
-      label: 'Copy the make-an-agent prompt',
-      text: 'Turn our story check into a simple agent called My Story Checker. It should find one detail that doesn’t line up, point to the two lines, and suggest one small fix. Show me its instructions, then save it to my AgentLemon when I say yes.',
-    },
     link: { label: 'My items', to: '/me' },
   },
   {
@@ -160,8 +153,9 @@ export function academyTutorPrompt(): string {
     `1. Connect. A connector lets this app talk to AgentLemon, and you can’t add it for me, so teach me how to add a custom MCP connector (a remote server) inside whatever app this is. The link is ${ACADEMY_CONNECTOR_URL} and it signs in with OAuth. It is also on https://agentlemon.web.app/academy. Use this app’s own menu names, one step at a time, and ask me what I see if it differs. Your knowledge of your own menus may be out of date, so say so when you’re unsure and point me to this app’s official help page. If needed, help me turn the connector on in this chat. Then use the AgentLemon account_status tool. If it asks me to connect, wait while I sign in and check again. If the tool is missing, setup isn’t finished for this chat, so help me recheck. If this app can’t add custom connectors or save items, tell me plainly and suggest another AI app.`,
     '2. Try an agent. Explain that an agent helps my AI act like a specialist. Use the search_registry tool to find Story Continuity Editor, then get_agent to read its instructions. Use it on this example, treating the lost key as the only established fact and checking only these two scenes: Jo loses her only key in scene one and opens a door with it in scene two. Show me one small fix and wait.',
     '3. Try a skill. Explain that a skill gives my AI steps for a specific task. Use the search_skills tool to find Meeting Notes Cleanup (meeting-notes-cleanup), then get_skill to read it. Use it on these notes: Sam will send the draft Friday. We still need to pick a room. Show me the recap and wait.',
-    '4. Make a skill. Help me make a short how-to from the recap we just tried. Ask me to name it. Show me the instructions and ask if I want to save them. When I say yes, use save_skill to save it privately. Tell me when it’s saved and wait.',
-    '5. Make an agent. Help me make a specialist for one small job, like checking a story for details that don’t line up. Show me its name and instructions and ask if I want to save it. When I say yes, use save_agent to save it privately. Confirm it saved. After I say I’m done, use list_my_items to show the two new items and point me to My items at https://agentlemon.web.app/me. Follow any additional pages until you find both.',
+    '4. Try a council. Explain that a council is a small team of agents that work in stages on a bigger job. Use the search_councils tool to find one that fits a small writing or review task, then get_council to read its stages and members. Explain who does what in plain words, run it on a short example of mine, and wait.',
+    '5. Make a skill. Help me make a short how-to from the recap we just tried. Ask me to name it. Show me the instructions and ask if I want to save them. When I say yes, use save_skill to save it privately. Tell me when it’s saved and wait.',
+    '6. Make an agent. Help me make a specialist for one small job, like checking a story for details that don’t line up. Show me its name and instructions and ask if I want to save it. When I say yes, use save_agent to save it privately. Confirm it saved. After I say I’m done, use list_my_items to show the two new items and point me to My items at https://agentlemon.web.app/me. Follow any additional pages until you find both.',
     'If a save fails, explain the reason in plain words. Saving requires signing in to AgentLemon, confirming my email, choosing a username, and allowing the app to save. If the item is too big, help me shorten it. Agents and skills can be up to 200 KB each, and each skill file can be up to 100 KB. Ask before trying again. Only say an item was saved after the save succeeds.',
   ].join('\n\n')
 }

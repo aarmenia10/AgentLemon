@@ -108,9 +108,8 @@ export default function AcademyPage() {
             />
           </div>
           <p className="mt-4 text-sm leading-relaxed text-fg-muted">
-            Paste it into any AI chat: Claude, ChatGPT, Gemini, or whichever you
-            use. It will walk you through everything below, using its own menu
-            names.
+            Paste it into the chat of any AI you use. It will walk you through
+            everything below, using its own menu names.
           </p>
         </div>
       </section>
