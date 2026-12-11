@@ -5,7 +5,18 @@ import { describeServiceError, isPermissionDenied } from '@/lib/studioErrors'
 import { Link } from '@/router/Router'
 import { RESERVED_HANDLES } from '@/services/profiles'
 import { primaryButton, secondaryButton, textLink } from '../studio/parts'
+import {
+  followerCountLabel,
+  followLabel,
+  followTitle,
+  privateNote,
+} from './followState'
 import { readProfileMemory } from './profileMemory'
+
+/** Keeps the shown count in step with what the visitor just did. */
+function bump(count: number | null, by: number) {
+  return count === null ? null : Math.max(0, count + by)
+}
 
 type Follow = 'none' | 'pending' | 'active'
 type Load =
@@ -115,12 +126,20 @@ export function FollowButton({
       const follows = await import('@/services/follows')
       if (ready.follow === 'none') {
         const result = await follows.followUser(ready.target)
-        setLoad({ ...ready, follow: result })
+        setLoad({
+          ...ready,
+          follow: result,
+          followers: bump(ready.followers, result === 'active' ? 1 : 0),
+        })
         if (result === 'pending')
           setMessage(`Request sent. @${handle} has to approve it.`)
       } else {
         await follows.unfollowUser(ready.target)
-        setLoad({ ...ready, follow: 'none' })
+        setLoad({
+          ...ready,
+          follow: 'none',
+          followers: bump(ready.followers, ready.follow === 'active' ? -1 : 0),
+        })
       }
     } catch (error) {
       setMessage(
@@ -133,20 +152,9 @@ export function FollowButton({
     }
   }
 
-  const label =
-    ready.follow === 'active'
-      ? 'Following'
-      : ready.follow === 'pending'
-        ? 'Requested'
-        : ready.isPrivate
-          ? 'Request to follow'
-          : 'Follow'
-  const title =
-    ready.follow === 'active'
-      ? 'Press to unfollow'
-      : ready.follow === 'pending'
-        ? 'Press to cancel your request'
-        : undefined
+  const label = followLabel(ready.follow, ready.isPrivate)
+  const title = followTitle(ready.follow)
+  const note = privateNote(ready.isPrivate, ready.followers)
 
   return (
     <div className="space-y-2">
@@ -170,16 +178,14 @@ export function FollowButton({
         {ready.followers !== null && (
           <span className="text-sm text-fg-muted">
             <span className="font-semibold text-fg">{ready.followers}</span>{' '}
-            {ready.followers === 1 ? 'follower' : 'followers'}
+            {followerCountLabel(ready.followers)}
           </span>
         )}
       </div>
-      {ready.isPrivate && (
+      {note && (
         <p className="flex items-center gap-1.5 text-sm text-fg-muted">
           <Lock className="size-4 shrink-0" aria-hidden="true" />
-          {ready.followers === null
-            ? 'Private account. Followers are visible once your request is approved.'
-            : 'Private account. Follow requests need approval.'}
+          {note}
         </p>
       )}
       {message && (
