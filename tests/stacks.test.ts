@@ -120,6 +120,20 @@ test('stackAppFromHost maps only confirmed hosts', () => {
   assert.equal(stackAppFromHost('claude.ai'), 'claude')
   assert.equal(stackAppFromHost('CHATGPT.COM'), 'chatgpt')
   assert.equal(stackAppFromHost('gemini.google.com'), 'other')
+  assert.equal(
+    stackAppFromHost('oauth-redirect.googleusercontent.com'),
+    'gemini',
+  )
+  assert.equal(
+    stackAppFromHost('oauth-redirect-test.googleusercontent.com'),
+    'gemini',
+  )
+  assert.equal(stackAppFromHost('vertexaisearch.cloud.google.com'), 'gemini')
+  assert.equal(stackAppFromHost('evil.googleusercontent.com'), 'other')
+  assert.equal(
+    stackAppFromHost('oauth-redirect.googleusercontent.com.evil.test'),
+    'other',
+  )
   assert.equal(stackAppFromHost('localhost'), 'other')
   assert.equal(stackAppFromHost(undefined), 'other')
   assert.equal(stackAppFromHost('evilclaude.ai'), 'other')

@@ -665,6 +665,13 @@ export function stackAppFromHost(host: string | null | undefined): StackApp {
   if (value === 'claude.ai' || value.endsWith('.claude.ai')) return 'claude'
   if (value === 'chatgpt.com' || value.endsWith('.chatgpt.com'))
     return 'chatgpt'
+  // Gemini's connector redirects (Google's connected-apps OAuth guide) and
+  // Gemini CLI's. Confirm against a real grant in Settings > Connected apps.
+  if (
+    /^oauth-redirect(?:-sandbox|-test)?\.googleusercontent\.com$/.test(value) ||
+    value === 'vertexaisearch.cloud.google.com'
+  )
+    return 'gemini'
   return 'other'
 }
 
