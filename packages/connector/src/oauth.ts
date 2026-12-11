@@ -231,6 +231,9 @@ async function readJson(request: Request): Promise<Record<string, unknown>> {
 
 function requestedScopes(scope: string | null) {
   const requested = (scope ?? '').trim().split(/\s+/).filter(Boolean)
+  // Apps that send no scope (Gemini) get the same offer as Claude: read and
+  // save together. The consent page lets the person untick saving.
+  if (!requested.length) return [READ, WRITE]
   if (
     requested.some((value) => ![READ, WRITE, 'offline_access'].includes(value))
   )
