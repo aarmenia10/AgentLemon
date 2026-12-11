@@ -282,6 +282,10 @@ Where they appear:
 - **Uploading on the site:** the Publish step lists them above the save button.
 - **Reading:** `get_item` and `get_skill` add `context_warnings` to the portability block when there are any. `detected_tools` is unchanged.
 
+### 14.1b Tools list
+
+A skill saved from chat carries a root reference file `TOOLS.md`. Its first line names the AI or app it was saved from. Each following line names a tool the skill uses and what the tool does there. The list is best effort, plain text, and never a stored field. `get_skill` and `get_item` return its text as `portability.tools_list`, and the loading AI maps each tool to its own closest equivalent. `save_skill` adds a `tools_list_note` to its response when the saved skill has no `TOOLS.md`. The note is advice, not a block.
+
 ### 14.2 Not packaged
 
 A skill uses a root reference file named `NOT-PACKAGED.md`. Agents use a `## Not packaged` heading and the table in one instruction or the system prompt. Councils use the same heading and table in their instructions. Use these five column headers exactly. Add one row for each dependency, followed by an optional `## Setup` section with steps for the reader.

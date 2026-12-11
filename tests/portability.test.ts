@@ -275,3 +275,22 @@ test('parseOrigins keeps only valid pins with allowed apps', async () => {
   assert.deepEqual(parseOrigins(['claude']), {})
   assert.deepEqual(parseOrigins(null), {})
 })
+
+test('a skill TOOLS.md surfaces as portability.tools_list and is not flagged', () => {
+  const item = skill()
+  item.files.push({
+    path: 'TOOLS.md',
+    kind: 'reference',
+    content:
+      'Saved from: Gemini\n- `web_fetch`: reads course pages\n- pandoc: converts Markdown to .docx\n',
+  })
+  const block = createPortabilityBlock(item)
+  assert.match(block.tools_list ?? '', /Saved from: Gemini/)
+  assert.match(block.note, /closest equivalent/)
+  assert.ok(
+    !(block.context_warnings ?? []).some((w) =>
+      /TOOLS\.md/.test(w.where ?? ''),
+    ),
+  )
+  assert.equal(createPortabilityBlock(skill()).tools_list, undefined)
+})
