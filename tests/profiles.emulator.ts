@@ -186,11 +186,14 @@ test('profiles, handle claims, and mutual relationships enforce ownership and at
             ['alice', 'bob'],
             ['bob', 'alice'],
           ])
-            await setDoc(doc(admin.firestore(), 'users', x, 'relationships', y), {
-              sender_uid: 'alice',
-              status: 'accepted',
-              created_at: new Date(),
-            })
+            await setDoc(
+              doc(admin.firestore(), 'users', x, 'relationships', y),
+              {
+                sender_uid: 'alice',
+                status: 'accepted',
+                created_at: new Date(),
+              },
+            )
         })
         assert.equal((await a.getRelationship('bob'))?.status, 'accepted')
         assert.equal(

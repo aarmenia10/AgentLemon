@@ -9,12 +9,6 @@ import {
 } from 'react'
 import { useAuth } from '@/auth/AuthProvider'
 import { PersonRow, type PersonInfo } from '@/components/friends/PersonRow'
-import {
-  personState,
-  sendBlocker,
-  splitRelationships,
-  type RelationshipLink,
-} from '@/components/friends/relationships'
 import RequireAccount from '@/components/RequireAccount'
 import { PageShell } from '@/components/PageShell'
 import { rememberProfile } from '@/components/profile/profileMemory'
@@ -25,22 +19,20 @@ import {
   smallButton,
 } from '@/components/studio/parts'
 import { cn } from '@/components/ui'
-import { describeServiceError, isPermissionDenied } from '@/lib/studioErrors'
+import { describeServiceError } from '@/lib/studioErrors'
 import { Link } from '@/router/Router'
+import { listFriends, unfollowUser } from '@/services/follows'
 import {
-  acceptFriendRequest,
   getProfile,
-  listRelationships,
   removeFriendship,
   searchProfiles,
-  sendFriendRequest,
 } from '@/services/profiles'
 
 export default function FriendsPage() {
   return (
     <RequireAccount
       title="Friends"
-      purpose="Sign in to find people by username and manage your friends."
+      purpose="Sign in to find people by username and see your friends."
       reason="Sign in to see your friends."
     >
       <PageShell title="Friends">
@@ -49,11 +41,6 @@ export default function FriendsPage() {
     </RequireAccount>
   )
 }
-
-const PAGE_SIZE = 50
-
-/** An error whose message is already written for people. */
-class PlainError extends Error {}
 
 type Load =
   | { state: 'loading' }
@@ -64,21 +51,25 @@ function Friends() {
   const { user } = useAuth()
   const me = user?.uid ?? ''
   const [load, setLoad] = useState<Load>({ state: 'loading' })
-  const [hasProfile, setHasProfile] = useState(false)
-  const [links, setLinks] = useState<RelationshipLink[]>([])
+  const [uids, setUids] = useState<string[]>([])
   const [people, setPeople] = useState<Record<string, PersonInfo>>({})
   const [cursor, setCursor] = useState<string | null>(null)
   const [busyUid, setBusyUid] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null)
 
-  const loadPeople = useCallback(async (uids: string[]) => {
+  const loadPage = useCallback(async (after?: string) => {
+    const page = await listFriends(after)
+    setUids((current) =>
+      after ? [...new Set([...current, ...page.uids])] : page.uids,
+    )
+    setCursor(page.cursor)
     const found = await Promise.all(
-      uids.map((uid) => getProfile(uid).catch(() => null)),
+      page.uids.map((uid) => getProfile(uid).catch(() => null)),
     )
     setPeople((current) => {
       const next = { ...current }
-      uids.forEach((uid, index) => {
+      page.uids.forEach((uid, index) => {
         const profile = found[index]
         next[uid] = {
           uid,
@@ -90,16 +81,6 @@ function Friends() {
     })
   }, [])
 
-  const loadPage = useCallback(
-    async (after?: string) => {
-      const page = await listRelationships(undefined, PAGE_SIZE, after)
-      setLinks((current) => (after ? [...current, ...page.items] : page.items))
-      setCursor(page.items.length === PAGE_SIZE ? page.cursor : null)
-      await loadPeople(page.items.map((item) => item.uid))
-    },
-    [loadPeople],
-  )
-
   useEffect(() => {
     if (!me) return
     let active = true
@@ -107,7 +88,6 @@ function Friends() {
       .then(([profile]) => {
         if (!active) return
         if (profile) rememberProfile(me, profile.handle)
-        setHasProfile(profile !== null)
         setLoad({ state: 'ready' })
       })
       .catch(
@@ -132,78 +112,23 @@ function Friends() {
       </p>
     )
 
-  const split = splitRelationships(links, me)
-  const blocker = sendBlocker(user.emailVerified, hasProfile)
-
-  async function run(uid: string, action: () => Promise<void>, fail: string) {
+  /** Ending a friendship means unfollowing, plus any old friend record. */
+  async function unfriend(uid: string) {
     if (busyUid) return
     setBusyUid(uid)
     setActionError(null)
     try {
-      await action()
+      await removeFriendship(uid).catch(() => undefined)
+      await unfollowUser(uid)
+      setUids((current) => current.filter((item) => item !== uid))
+      setConfirmRemove(null)
     } catch (error) {
       setActionError(
-        error instanceof PlainError
-          ? `${fail} ${error.message}`
-          : isPermissionDenied(error)
-            ? `${fail} The server refused it. Reload the page and try again.`
-            : `${fail} ${describeServiceError(error, 'save')}`,
+        `Could not unfriend. ${describeServiceError(error, 'save')}`,
       )
     } finally {
       setBusyUid(null)
     }
-  }
-
-  const accept = (uid: string) =>
-    run(
-      uid,
-      async () => {
-        await acceptFriendRequest(uid)
-        setLinks((current) =>
-          current.map((link) =>
-            link.uid === uid ? { ...link, status: 'accepted' } : link,
-          ),
-        )
-      },
-      'Could not accept the request.',
-    )
-
-  const remove = (uid: string, fail: string) =>
-    run(
-      uid,
-      async () => {
-        await removeFriendship(uid)
-        setLinks((current) => current.filter((link) => link.uid !== uid))
-        setConfirmRemove(null)
-      },
-      fail,
-    )
-
-  const send = (person: PersonInfo) => {
-    if (blocker) {
-      setActionError(blocker)
-      return
-    }
-    return run(
-      person.uid,
-      async () => {
-        try {
-          await sendFriendRequest(person.uid)
-        } catch (error) {
-          if (isPermissionDenied(error))
-            throw new PlainError(
-              'The server refused it. They may have sent you a request at the same moment. Reload the page to check.',
-            )
-          throw error
-        }
-        setPeople((current) => ({ ...current, [person.uid]: person }))
-        setLinks((current) => [
-          ...current,
-          { uid: person.uid, sender_uid: me, status: 'pending' },
-        ])
-      },
-      'Could not send the request.',
-    )
   }
 
   const personOf = (uid: string): PersonInfo =>
@@ -220,28 +145,10 @@ function Friends() {
           Find people
         </h2>
         <p>
-          Friends see each other&apos;s friends-only agents. A friendship starts
-          when one of you sends a request and the other accepts it.
+          Follow someone from their profile. When you follow each other, you are
+          friends and see each other&apos;s friends-only items.
         </p>
-        {blocker && (
-          <p className="rounded-3xl bg-surface p-4 text-fg">
-            {blocker}{' '}
-            <Link
-              to="/settings"
-              className="font-semibold underline underline-offset-2"
-            >
-              Open Settings
-            </Link>
-          </p>
-        )}
-        <FindPeople
-          me={me}
-          stateOf={(uid) => personState(uid, me, split)}
-          onSend={send}
-          onAccept={accept}
-          busy={busy}
-          blocked={blocker !== null}
-        />
+        <FindPeople me={me} />
       </section>
 
       {actionError && (
@@ -251,71 +158,25 @@ function Friends() {
       )}
 
       <PeopleList
-        id="friends-incoming"
-        title="Requests to you"
-        empty="No requests right now."
-      >
-        {split.incoming.map(({ uid }) => (
-          <PersonRow key={uid} person={personOf(uid)}>
-            <button
-              type="button"
-              onClick={() => accept(uid)}
-              aria-disabled={busy(uid) || undefined}
-              className={cn(primaryButton, 'h-9 px-4 text-xs')}
-            >
-              Accept
-            </button>
-            <button
-              type="button"
-              onClick={() => remove(uid, 'Could not decline the request.')}
-              aria-disabled={busy(uid) || undefined}
-              className={smallButton}
-            >
-              Decline
-            </button>
-          </PersonRow>
-        ))}
-      </PeopleList>
-
-      <PeopleList
-        id="friends-outgoing"
-        title="Requests you sent"
-        empty="You have no requests waiting."
-      >
-        {split.outgoing.map(({ uid }) => (
-          <PersonRow key={uid} person={personOf(uid)}>
-            <button
-              type="button"
-              onClick={() => remove(uid, 'Could not cancel the request.')}
-              aria-disabled={busy(uid) || undefined}
-              className={smallButton}
-            >
-              Cancel request
-            </button>
-          </PersonRow>
-        ))}
-      </PeopleList>
-
-      <PeopleList
         id="friends-list"
         title="Friends"
-        empty="No friends yet. Find people by username above."
+        empty="No friends yet. Follow people and they become friends when they follow you back."
       >
-        {split.friends.map(({ uid }) => {
+        {uids.map((uid) => {
           const person = personOf(uid)
           const name = person.handle ? `@${person.handle}` : 'this friend'
           return (
             <PersonRow key={uid} person={person}>
               {confirmRemove === uid ? (
                 <>
-                  <span className="text-fg">Remove {name}?</span>
+                  <span className="text-fg">Unfollow {name}?</span>
                   <button
                     type="button"
-                    onClick={() => remove(uid, 'Could not remove this friend.')}
+                    onClick={() => void unfriend(uid)}
                     aria-disabled={busy(uid) || undefined}
                     className={cn(dangerButton, 'h-9 px-3 text-xs')}
                   >
-                    Remove
+                    Unfollow
                   </button>
                   <button
                     type="button"
@@ -329,16 +190,27 @@ function Friends() {
                 <button
                   type="button"
                   onClick={() => setConfirmRemove(uid)}
-                  aria-label={`Remove ${name} as a friend`}
+                  aria-label={`Unfollow ${name} and end the friendship`}
                   className={smallButton}
                 >
-                  Remove
+                  Unfollow
                 </button>
               )}
             </PersonRow>
           )
         })}
       </PeopleList>
+
+      <p>
+        Follow requests to approve are in{' '}
+        <Link
+          to="/settings"
+          className="font-semibold underline underline-offset-2"
+        >
+          Settings
+        </Link>
+        .
+      </p>
 
       {cursor && (
         <button
@@ -383,21 +255,7 @@ function PeopleList({
   )
 }
 
-function FindPeople({
-  me,
-  stateOf,
-  onSend,
-  onAccept,
-  busy,
-  blocked,
-}: {
-  me: string
-  stateOf: (uid: string) => ReturnType<typeof personState>
-  onSend: (person: PersonInfo) => void
-  onAccept: (uid: string) => void
-  busy: (uid: string) => boolean
-  blocked: boolean
-}) {
+function FindPeople({ me }: { me: string }) {
   const [text, setText] = useState('')
   const [results, setResults] = useState<PersonInfo[] | null>(null)
   const [searching, setSearching] = useState(false)
@@ -476,14 +334,16 @@ function FindPeople({
             <ul aria-label="Search results" className="divide-y divide-line">
               {results.map((person) => (
                 <PersonRow key={person.uid} person={person}>
-                  <ResultAction
-                    state={person.uid === me ? 'self' : stateOf(person.uid)}
-                    busy={busy(person.uid)}
-                    blocked={blocked}
-                    onSend={() => onSend(person)}
-                    onAccept={() => onAccept(person.uid)}
-                    handle={person.handle ?? ''}
-                  />
+                  {person.uid === me ? (
+                    <span className="text-xs text-fg-muted">This is you</span>
+                  ) : (
+                    <Link
+                      to={`/u/${person.handle ?? ''}`}
+                      className={smallButton}
+                    >
+                      View profile
+                    </Link>
+                  )}
                 </PersonRow>
               ))}
             </ul>
@@ -492,53 +352,4 @@ function FindPeople({
       )}
     </div>
   )
-}
-
-function ResultAction({
-  state,
-  busy,
-  blocked,
-  onSend,
-  onAccept,
-  handle,
-}: {
-  state: ReturnType<typeof personState>
-  busy: boolean
-  blocked: boolean
-  onSend: () => void
-  onAccept: () => void
-  handle: string
-}) {
-  const quiet = 'text-xs text-fg-muted'
-  switch (state) {
-    case 'self':
-      return <span className={quiet}>This is you</span>
-    case 'friend':
-      return <span className={quiet}>Friends</span>
-    case 'outgoing':
-      return <span className={quiet}>Request sent</span>
-    case 'incoming':
-      return (
-        <button
-          type="button"
-          onClick={onAccept}
-          aria-disabled={busy || undefined}
-          className={smallButton}
-        >
-          Accept request
-        </button>
-      )
-    default:
-      return (
-        <button
-          type="button"
-          onClick={onSend}
-          aria-disabled={busy || blocked || undefined}
-          aria-label={`Send a friend request to @${handle}`}
-          className={smallButton}
-        >
-          {busy ? 'Sending' : 'Send request'}
-        </button>
-      )
-  }
 }

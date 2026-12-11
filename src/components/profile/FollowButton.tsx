@@ -26,6 +26,10 @@ type Load =
       kind: 'ready'
       target: string
       follow: Follow
+      /** They follow me (an approved follow). With mine, that is a friendship. */
+      followsMe: boolean
+      /** An old friend record from before friends were mutual follows. */
+      legacyFriend: boolean
       isPrivate: boolean
       /** Null when the follower count is hidden from this visitor. */
       followers: number | null
@@ -74,16 +78,22 @@ export function FollowButton({
           })
         return
       }
-      const [existing, isPrivate, followers] = await Promise.all([
-        follows.getFollow(me, target),
-        follows.isAccountPrivate(target),
-        follows.countFollowers(target).catch(() => null),
-      ])
+      const [existing, theirs, legacy, isPrivate, followers] =
+        await Promise.all([
+          follows.getFollow(me, target),
+          follows.getFollow(target, me),
+          profiles.getRelationship(target).catch(() => null),
+
+          follows.isAccountPrivate(target),
+          follows.countFollowers(target).catch(() => null),
+        ])
       if (live)
         setLoad({
           kind: 'ready',
           target,
           follow: existing?.status ?? 'none',
+          followsMe: theirs?.status === 'active',
+          legacyFriend: legacy?.status === 'accepted',
           isPrivate,
           followers,
         })
@@ -115,6 +125,24 @@ export function FollowButton({
   async function onPress() {
     if (!user || busy) return
     setMessage(null)
+    if (ready.legacyFriend) {
+      // An old friendship ends with its record, plus any follow I hold.
+      setBusy(true)
+      try {
+        const [profiles, follows] = await Promise.all([
+          import('@/services/profiles'),
+          import('@/services/follows'),
+        ])
+        await profiles.removeFriendship(ready.target)
+        if (ready.follow !== 'none') await follows.unfollowUser(ready.target)
+        setLoad({ ...ready, follow: 'none', legacyFriend: false })
+      } catch {
+        setMessage('Could not update. Try again.')
+      } finally {
+        setBusy(false)
+      }
+      return
+    }
     if (ready.follow === 'none' && !user.emailVerified) {
       setMessage(
         'Confirm your email first. Following unlocks once it is confirmed.',
@@ -138,6 +166,7 @@ export function FollowButton({
         setLoad({
           ...ready,
           follow: 'none',
+          legacyFriend: false,
           followers: bump(ready.followers, ready.follow === 'active' ? -1 : 0),
         })
       }
@@ -152,8 +181,14 @@ export function FollowButton({
     }
   }
 
-  const label = followLabel(ready.follow, ready.isPrivate)
-  const title = followTitle(ready.follow)
+  const friends =
+    ready.legacyFriend || (ready.follow === 'active' && ready.followsMe)
+  const label = friends
+    ? 'Friends'
+    : followLabel(ready.follow, ready.isPrivate, ready.followsMe)
+  const title = friends
+    ? followTitle('active', true)
+    : followTitle(ready.follow, ready.followsMe)
   const note = privateNote(ready.isPrivate, ready.followers)
 
   return (
@@ -164,11 +199,15 @@ export function FollowButton({
           onClick={onPress}
           title={title}
           aria-disabled={busy || undefined}
-          className={ready.follow === 'none' ? primaryButton : secondaryButton}
+          className={
+            ready.follow === 'none' && !ready.legacyFriend
+              ? primaryButton
+              : secondaryButton
+          }
         >
           {busy ? (
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-          ) : ready.follow === 'active' ? (
+          ) : ready.follow === 'active' || ready.legacyFriend ? (
             <Check className="size-4" aria-hidden="true" />
           ) : (
             <UserPlus className="size-4" aria-hidden="true" />
