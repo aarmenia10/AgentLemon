@@ -47,7 +47,7 @@ The rules check shape and size. The deep check (unknown stack ids, member keys, 
 
 A new document starts with one "saved from X -> X stack" rule per stack.
 
-`stackAppFromHost(host)` maps a connector grant's host to an app. `claude.ai` and `chatgpt.com` are confirmed from real grant records. Gemini's redirect hosts (`oauth-redirect*.googleusercontent.com`, `vertexaisearch.cloud.google.com`) map to `gemini` from Google's documentation, pending a look at a real grant (2026-12-11). Everything else, including loopback clients, is `other`. Cursor, Codex, and Copilot stacks are filled by hand until their hosts are confirmed (open question 3 in README section 12).
+`stackAppFromHost(host)` maps a connector grant's host to an app. `claude.ai` and `chatgpt.com` are confirmed from real grant records. Gemini's redirect hosts (`oauth-redirect*.googleusercontent.com`, `vertexaisearch.cloud.google.com`) map to `gemini` from Google's documentation, confirmed from a real grant (2026-12-11). Everything else, including loopback clients, is `other`. Cursor, Codex, and Copilot stacks are filled by hand until their hosts are confirmed (open question 3 in README section 12).
 
 ## 4. Councils
 
