@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CLIENT_APPS } from '../packages/connector/src/clients'
-import { CALLBACK, ORIGIN, connectorClient } from './connectorFixture'
+import { READ } from '../src/services/connectorConfig'
+import {
+  CALLBACK,
+  ORIGIN,
+  VERIFIER,
+  accountFixture,
+  connectorClient,
+  rpc,
+  toolBody,
+} from './connectorFixture'
 
 const register = (
   client: ReturnType<typeof connectorClient>,
@@ -201,4 +210,65 @@ test('discovery aliases serve the same metadata and list every auth method', asy
     assert.deepEqual(await response.json(), main)
   }
   assert.equal(main.issuer, ORIGIN)
+})
+
+test('a Gemini-shaped sign-in (secret in the form, no scope, no resource) reaches the account tools', async () => {
+  const client = accountFixture()
+  const redirect = 'https://oauth-redirect.googleusercontent.com/r/APP1'
+  const registered = await (
+    await client.json('/register', {
+      redirect_uris: [redirect],
+      client_name: 'Gemini',
+      token_endpoint_auth_method: 'client_secret_post',
+    })
+  ).json()
+  const authorize = await client.authorize(registered.client_id, {
+    redirect_uri: redirect,
+    scope: null,
+    resource: null,
+  })
+  assert.equal(authorize.status, 302)
+  const hash = new URL(authorize.headers.get('Location')!).hash.slice(1)
+  const r = new URLSearchParams(hash).get('r')!
+  const cookie = authorize.headers.get('Set-Cookie')!.split(';')[0]
+  const finished = await client.finish(
+    await client.complete(r, 'firebase-initial', [READ]),
+    cookie,
+  )
+  const code = new URL(finished.headers.get('Location')!).searchParams.get(
+    'code',
+  )!
+  const token = await client.request('/token', {
+    method: 'POST',
+    body: new URLSearchParams({
+      grant_type: 'authorization_code',
+      client_id: registered.client_id,
+      client_secret: registered.client_secret,
+      code,
+      code_verifier: VERIFIER,
+      redirect_uri: redirect,
+    }),
+  })
+  assert.equal(token.status, 200)
+  const issued = await token.json()
+  assert.equal(issued.scope, READ)
+  const call = async (name: string, args: object = {}) =>
+    toolBody(
+      await client.send(rpc(name, args), '/account/mcp', issued.access_token),
+    )
+  const status = await call('account_status')
+  assert.equal(status.handle, 'alice')
+  assert.ok(status.tools.includes('get_my_stack'))
+  assert.ok(!status.tools.includes('save_skill'))
+  assert.ok(Array.isArray((await call('list_my_items')).items))
+  // Gemini is not a stack app yet, so it is asked to name a stack.
+  const stack = await call('get_my_stack')
+  assert.equal(stack.stack ?? null, null)
+  // A read-only grant refuses writes with a scope challenge, not a crash.
+  const write = await client.send(
+    rpc('save_skill', {}),
+    '/account/mcp',
+    issued.access_token,
+  )
+  assert.equal(write.status, 403)
 })
