@@ -14,11 +14,16 @@ on:
     - cron: '17 * * * *'
 
 concurrency:
-  group: ci-${{ github.ref }}
-  # An hourly run waits for a deploy already in flight. If it cancelled one, it
+  # Hourly exports queue apart from builds. In one shared group, a push to main
+  # cancelled an export in flight (2026-12-11 05:23 UTC) and, with merges every
+  # few minutes, starved the export, so saved weekly picks never went live.
+  # Two runs may now deploy close together, but each rebuilds from the live
+  # Firestore data, so the later hourly export always corrects an older one.
+  group: ci-${{ github.ref }}-${{ (github.event_name == 'schedule' || inputs.scheduled) && 'export' || 'build' }}
+  # An hourly run waits for another export in flight. If it cancelled one, it
   # would then skip its own deploy (catalog unchanged) and the push would be lost.
   # The connector's cron trigger starts the same hourly run with scheduled=true,
-  # so it must wait for a deploy in flight exactly as a schedule run does.
+  # so it must wait for an export in flight exactly as a schedule run does.
   cancel-in-progress: ${{ github.event_name != 'schedule' && !inputs.scheduled }}
 
 permissions:

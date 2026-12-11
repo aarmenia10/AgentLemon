@@ -112,3 +112,13 @@ test('weeks-old featured picks stay visible with their date, saved order, and no
   assert.match(html, /Public Skill.*Story Continuity Editor/)
   assert.match(html, /Start here\./)
 })
+
+test('a saved pick is live, waiting for the export, or not public', async () => {
+  const { featuredPickStatus } = await import('../src/lib/featured')
+  const live = new Set(['agent:a'])
+  const published = new Set(['agent:a', 'skill:b'])
+  assert.equal(featuredPickStatus('agent:a', live, published), 'live')
+  assert.equal(featuredPickStatus('skill:b', live, published), 'waiting')
+  assert.equal(featuredPickStatus('council:c', live, published), 'not-public')
+  assert.equal(featuredPickStatus('council:c', null, published), null)
+})
