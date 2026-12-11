@@ -318,10 +318,26 @@ export function createConnector(options: ConnectorOptions = {}) {
         enableJsonResponse: true,
       })
       await server.connect(transport)
+      // Some clients (and Gemini's URL check) send a narrower Accept header.
+      // Responses here are always plain JSON, so offer both types to the
+      // transport instead of answering 406.
+      const accepts = request.headers.get('Accept') ?? ''
+      const tolerant =
+        accepts.includes('application/json') &&
+        accepts.includes('text/event-stream')
+          ? request
+          : (() => {
+              const headers = new Headers(request.headers)
+              headers.set('Accept', 'application/json, text/event-stream')
+              // The account path already consumed the body (parsedBody).
+              return accountPath
+                ? new Request(request.url, { method: 'POST', headers })
+                : new Request(request, { headers })
+            })()
       try {
         return withCors(
           await transport.handleRequest(
-            request,
+            tolerant,
             accountPath ? { parsedBody } : undefined,
           ),
         )
