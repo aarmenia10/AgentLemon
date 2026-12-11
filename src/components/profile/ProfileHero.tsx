@@ -1,0 +1,164 @@
+import { BadgeCheck, Link2, Lock } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { VERIFIED_AUTHOR_LABEL } from '@/components/ui'
+import { linkLabel, safeLink, type ProfileDetails } from '@/lib/profileDetails'
+import { ProfileAvatar, ProfileBanner } from './ProfileVisuals'
+
+export interface HeroCount {
+  label: string
+  /** Null shows a dash: not loaded, or hidden from this visitor. */
+  value: number | null
+  /** True when more may exist than were counted. */
+  more?: boolean
+}
+
+/**
+ * The top of every profile, yours or someone else's: banner, photo, name,
+ * bio, links, the counts, and the actions that fit the viewer.
+ */
+export function ProfileHero({
+  name,
+  handle,
+  verified = false,
+  isPrivate = false,
+  googleUrl,
+  details,
+  itemCounts,
+  followCounts,
+  actions,
+  beforeActions,
+  note,
+}: {
+  name: string
+  handle: string | null
+  verified?: boolean
+  isPrivate?: boolean
+  googleUrl: string | null
+  details: ProfileDetails | null
+  itemCounts: HeroCount[]
+  followCounts: HeroCount[]
+  actions?: ReactNode
+  /** Rendered under the follower counts, for example a follow note. */
+  beforeActions?: ReactNode
+  note?: ReactNode
+}) {
+  const links = (details?.links ?? [])
+    .map((link) => safeLink(link))
+    .filter((link): link is URL => link !== null)
+  return (
+    <header>
+      <ProfileBanner
+        id={details?.banner}
+        className="h-32 rounded-3xl sm:h-48"
+      />
+      <div className="px-2 sm:px-6">
+        <div className="-mt-12 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:-mt-16">
+          <div className="sm:hidden">
+            <ProfileAvatar
+              name={name}
+              googleUrl={googleUrl}
+              choice={details?.avatar}
+              size={96}
+              ring
+            />
+          </div>
+          <div className="hidden sm:block">
+            <ProfileAvatar
+              name={name}
+              googleUrl={googleUrl}
+              choice={details?.avatar}
+              size={128}
+              ring
+            />
+          </div>
+          {actions && (
+            <div className="flex flex-wrap items-center gap-2 sm:pb-2">
+              {actions}
+            </div>
+          )}
+        </div>
+
+        <div className="mt-4 min-w-0">
+          <h1
+            tabIndex={-1}
+            className="break-words text-3xl font-semibold tracking-[-0.02em] text-fg outline-none sm:text-4xl"
+          >
+            {name}
+          </h1>
+          <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-fg-muted">
+            {handle && <span className="font-mono">@{handle}</span>}
+            {isPrivate && (
+              <span className="inline-flex items-center gap-1.5">
+                <Lock className="size-4 shrink-0" aria-hidden="true" />
+                Private account
+              </span>
+            )}
+            {verified && (
+              <span
+                className="inline-flex items-center gap-1 font-medium text-accent-fg"
+                title="The registry confirmed who this author is. It is not a safety check or a review of their agents."
+              >
+                <BadgeCheck className="size-4" aria-hidden="true" />
+                {VERIFIED_AUTHOR_LABEL}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {details?.bio && (
+          <p className="mt-4 max-w-2xl whitespace-pre-line break-words text-base leading-relaxed text-fg">
+            {details.bio}
+          </p>
+        )}
+        {links.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+            {links.map((url) => (
+              <li key={url.href} className="min-w-0">
+                <a
+                  href={url.href}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow ugc"
+                  className="inline-flex max-w-full items-center gap-1.5 font-medium text-accent-fg underline-offset-4 hover:underline"
+                >
+                  <Link2 className="size-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{linkLabel(url)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {followCounts.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-fg-muted">
+            {followCounts.map((count) => (
+              <span key={count.label}>
+                <span className="font-semibold text-fg">
+                  {count.value === null ? '–' : count.value}
+                </span>{' '}
+                {count.label}
+              </span>
+            ))}
+          </div>
+        )}
+        {beforeActions && <div className="mt-3">{beforeActions}</div>}
+
+        <dl
+          aria-label="Items shared on this profile"
+          className="mt-5 grid grid-cols-3 gap-4 rounded-3xl bg-surface p-5 sm:max-w-xl sm:p-6"
+        >
+          {itemCounts.map((count) => (
+            <div key={count.label} className="flex min-w-0 flex-col-reverse">
+              <dt className="text-sm text-fg-muted">{count.label}</dt>
+              <dd className="text-2xl font-semibold tracking-[-0.02em] text-fg sm:text-3xl">
+                {count.value === null
+                  ? '–'
+                  : `${count.value}${count.more ? '+' : ''}`}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        {note && <p className="mt-2 max-w-xl text-xs text-fg-muted">{note}</p>}
+      </div>
+    </header>
+  )
+}

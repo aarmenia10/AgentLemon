@@ -39,7 +39,13 @@ type Load =
 export function FollowButton({
   handle,
   authorUid,
+  showCount = true,
+  onFollowers,
 }: {
+  /** False when the profile header already shows the follower count. */
+  showCount?: boolean
+  /** Reports the follower count as it loads and changes. */
+  onFollowers?: (followers: number | null) => void
   handle: string
   /** From the catalog. Null when the author has no public agents. */
   authorUid: string | null
@@ -96,6 +102,11 @@ export function FollowButton({
       live = false
     }
   }, [active, me, authorUid, handle])
+
+  const followersNow = load.kind === 'ready' ? load.followers : null
+  useEffect(() => {
+    onFollowers?.(followersNow)
+  }, [followersNow, onFollowers])
 
   if (!active) return null
   if (load.kind === 'loading')
@@ -175,7 +186,7 @@ export function FollowButton({
           )}
           {label}
         </button>
-        {ready.followers !== null && (
+        {showCount && ready.followers !== null && (
           <span className="text-sm text-fg-muted">
             <span className="font-semibold text-fg">{ready.followers}</span>{' '}
             {followerCountLabel(ready.followers)}

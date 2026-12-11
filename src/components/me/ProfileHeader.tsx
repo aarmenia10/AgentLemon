@@ -1,8 +1,11 @@
-import { ExternalLink, Lock, Settings } from 'lucide-react'
+import { ExternalLink, Pencil, Settings } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/auth/AuthProvider'
+import { EditProfileDialog } from '@/components/profile/EditProfileDialog'
+import { ProfileHero, type HeroCount } from '@/components/profile/ProfileHero'
 import { rememberProfile } from '@/components/profile/profileMemory'
-import { secondaryButton } from '@/components/studio/parts'
+import { primaryButton, secondaryButton } from '@/components/studio/parts'
+import { EMPTY_DETAILS, type ProfileDetails } from '@/lib/profileDetails'
 import { Link } from '@/router/Router'
 
 type Load =
@@ -15,65 +18,37 @@ type Load =
       isPrivate: boolean
       followers: number | null
       following: number | null
+      details: ProfileDetails
     }
-
-/** The user's photo, or a circle with their first initial. */
-function BigAvatar({ name, url }: { name: string; url: string | null }) {
-  const [failed, setFailed] = useState(false)
-  const size = 'size-20 sm:size-28'
-  if (url && !failed) {
-    return (
-      <img
-        src={url}
-        alt=""
-        referrerPolicy="no-referrer"
-        onError={() => setFailed(true)}
-        className={`${size} shrink-0 rounded-full object-cover`}
-      />
-    )
-  }
-  return (
-    <span
-      aria-hidden="true"
-      className={`${size} grid shrink-0 place-items-center rounded-full bg-accent text-4xl font-semibold uppercase text-accent-ink`}
-    >
-      {name.trim().charAt(0) || '?'}
-    </span>
-  )
-}
-
-function Stat({ value, label }: { value: number | null; label: string }) {
-  return (
-    <span className="text-fg-muted">
-      <span className="font-semibold text-fg">{value ?? '–'}</span> {label}
-    </span>
-  )
-}
 
 /**
  * The top of the signed-in user's own profile: photo, name, handle, follower
  * and following counts, and the privacy state. Reads only the user's own
  * records and stores nothing new.
  */
-export function ProfileHeader() {
+export function ProfileHeader({ itemCounts }: { itemCounts: HeroCount[] }) {
   const { user } = useAuth()
   const uid = user?.uid ?? null
   const [load, setLoad] = useState<Load>({ kind: 'loading' })
+  const [editing, setEditing] = useState(false)
 
   useEffect(() => {
     if (!uid) return
     let live = true
     ;(async () => {
-      const [profiles, follows] = await Promise.all([
+      const [profiles, follows, detailsApi] = await Promise.all([
         import('@/services/profiles'),
         import('@/services/follows'),
+        import('@/services/profileDetails'),
       ])
-      const [profile, isPrivate, followers, following] = await Promise.all([
-        profiles.getProfile(uid),
-        follows.isAccountPrivate(uid).catch(() => false),
-        follows.countFollowers(uid).catch(() => null),
-        follows.countFollowing().catch(() => null),
-      ])
+      const [profile, isPrivate, followers, following, details] =
+        await Promise.all([
+          profiles.getProfile(uid),
+          follows.isAccountPrivate(uid).catch(() => false),
+          follows.countFollowers(uid).catch(() => null),
+          follows.countFollowing().catch(() => null),
+          detailsApi.getProfileDetails(uid).catch(() => EMPTY_DETAILS),
+        ])
       if (profile) rememberProfile(uid, profile.handle)
       if (live)
         setLoad({
@@ -83,6 +58,7 @@ export function ProfileHeader() {
           isPrivate,
           followers,
           following,
+          details,
         })
     })().catch(() => live && setLoad({ kind: 'error' }))
     return () => {
@@ -98,64 +74,70 @@ export function ProfileHeader() {
     user.avatarUrl && /^https:\/\//.test(user.avatarUrl) ? user.avatarUrl : null
 
   return (
-    <header className="rounded-3xl bg-surface p-6 sm:p-8">
-      <div className="flex items-center gap-4 sm:gap-6">
-        <BigAvatar name={name} url={avatar} />
-        <div className="min-w-0">
-          <h1
-            tabIndex={-1}
-            className="break-words text-3xl font-semibold tracking-[-0.02em] text-fg outline-none sm:text-4xl"
-          >
-            {name}
-          </h1>
-          {ready?.handle && (
-            <p className="mt-1 font-mono text-sm text-fg-muted">
-              @{ready.handle}
-            </p>
-          )}
-          {ready?.isPrivate && (
-            <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-fg-muted">
-              <Lock className="size-4 shrink-0" aria-hidden="true" />
-              Private account
-            </p>
-          )}
-        </div>
-      </div>
-
-      <div
-        className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-1 text-sm"
-        aria-busy={load.kind === 'loading' || undefined}
-      >
-        <Stat
-          value={ready?.followers ?? null}
-          label={ready?.followers === 1 ? 'follower' : 'followers'}
+    <>
+      <ProfileHero
+        name={name}
+        handle={ready?.handle ?? null}
+        isPrivate={ready?.isPrivate}
+        googleUrl={avatar}
+        details={ready?.details ?? null}
+        itemCounts={itemCounts}
+        followCounts={[
+          {
+            label: ready?.followers === 1 ? 'follower' : 'followers',
+            value: ready?.followers ?? null,
+          },
+          { label: 'following', value: ready?.following ?? null },
+        ]}
+        actions={
+          <>
+            {ready && (
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className={primaryButton}
+              >
+                <Pencil className="size-4" aria-hidden="true" />
+                Edit profile
+              </button>
+            )}
+            {ready?.handle && (
+              <Link to={`/u/${ready.handle}`} className={secondaryButton}>
+                <ExternalLink className="size-4" aria-hidden="true" />
+                View as a visitor
+              </Link>
+            )}
+            <Link to="/settings" className={secondaryButton}>
+              <Settings className="size-4" aria-hidden="true" />
+              Settings
+            </Link>
+          </>
+        }
+        note={
+          load.kind === 'error' ? (
+            'Could not load your follower counts. Try again later.'
+          ) : load.kind === 'ready' && !ready?.handle ? (
+            <>
+              You have not chosen a username yet. Pick one in Settings to get a
+              public profile.
+            </>
+          ) : (
+            'Counts include your private and friends-only items. Visitors see only what they can open.'
+          )
+        }
+      />
+      {editing && ready && (
+        <EditProfileDialog
+          initial={ready.details}
+          name={name}
+          googleUrl={avatar}
+          onClose={() => setEditing(false)}
+          onSaved={(details) => {
+            setLoad({ ...ready, details })
+            setEditing(false)
+          }}
         />
-        <Stat value={ready?.following ?? null} label="following" />
-      </div>
-      {load.kind === 'error' && (
-        <p role="status" className="mt-3 text-sm text-fg-muted">
-          Could not load your follower counts. Try again later.
-        </p>
       )}
-      {load.kind === 'ready' && !ready?.handle && (
-        <p className="mt-3 text-sm text-fg-muted">
-          You have not chosen a username yet. Pick one in Settings to get a
-          public profile.
-        </p>
-      )}
-
-      <div className="mt-5 flex flex-wrap gap-3">
-        {ready?.handle && (
-          <Link to={`/u/${ready.handle}`} className={secondaryButton}>
-            <ExternalLink className="size-4" aria-hidden="true" />
-            View public profile
-          </Link>
-        )}
-        <Link to="/settings" className={secondaryButton}>
-          <Settings className="size-4" aria-hidden="true" />
-          Edit profile and privacy
-        </Link>
-      </div>
-    </header>
+    </>
   )
 }
