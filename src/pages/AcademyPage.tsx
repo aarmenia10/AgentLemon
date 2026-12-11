@@ -108,8 +108,8 @@ export default function AcademyPage() {
             />
           </div>
           <p className="mt-4 text-sm leading-relaxed text-fg-muted">
-            Paste it into ChatGPT, Claude, or the AI you use. It will walk you
-            through everything below.
+            Paste it into the chat of any AI you use. It will walk you through
+            everything below, using its own menu names.
           </p>
         </div>
       </section>
@@ -187,6 +187,16 @@ export default function AcademyPage() {
                     <CodeBlock
                       code={step.copy.text}
                       title={step.copy.label}
+                      emphasizeTitle
+                      wrap
+                    />
+                  </div>
+                )}
+                {step.fallbackCopy && (
+                  <div className="mt-5">
+                    <CodeBlock
+                      code={step.fallbackCopy.text}
+                      title={step.fallbackCopy.label}
                       emphasizeTitle
                       wrap
                     />
