@@ -1,25 +1,56 @@
-import { displayAuthorHandle } from '@/lib/authorBranding'
-import { BadgeCheck } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { Pencil } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useAuth } from '@/auth/AuthProvider'
 import { AgentGrid } from '@/components/AgentGrid'
 import { AgentDetailModal } from '@/components/detail/AgentDetailModal'
 import { FollowButton } from '@/components/profile/FollowButton'
 import { authorProfile } from '@/components/profile/authorProfile'
-import { VERIFIED_AUTHOR_LABEL } from '@/components/ui'
+import {
+  FriendAgents,
+  FriendCouncilsSection,
+  FriendSkillsSection,
+  useFriendCounts,
+} from '@/components/profile/friendItems'
+import { ProfileHero, type HeroCount } from '@/components/profile/ProfileHero'
+import {
+  PublicCouncils,
+  PublicSkills,
+  usePublicLists,
+} from '@/components/profile/PublicItems'
+import { readProfileMemory } from '@/components/profile/profileMemory'
+import { ProfileTabs, type ProfileTab } from '@/components/profile/ProfileTabs'
+import { secondaryButton } from '@/components/studio/parts'
+import { displayAuthorHandle } from '@/lib/authorBranding'
 import { agentRepository } from '@/lib/agentRepository'
-import { useRoute } from '@/router/Router'
+import type { ProfileDetails } from '@/lib/profileDetails'
+import { Link, useRoute } from '@/router/Router'
 import type { AgentManifest } from '@/types/agent'
 
+type Extras = {
+  uid: string | null
+  googleUrl: string | null
+  displayName: string | null
+  details: ProfileDetails | null
+  isPrivate: boolean
+  friend: boolean
+}
+
 /**
- * Public: needs no account. Built from catalog.json alone, so it costs no
- * Firestore reads and works signed out.
+ * Anyone's profile. Public items come from the static catalog files, so a
+ * signed-out visitor still sees name, handle and public items for zero
+ * Firestore reads. Bio, photo, banner and friends-only items need a sign-in.
  */
 export default function ProfilePage() {
   const { route, location } = useRoute()
+  const { status, user } = useAuth()
   const handle = route.params.handle
   const [catalog, setCatalog] = useState<AgentManifest[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
+  const [tab, setTab] = useState<'agents' | 'skills' | 'councils'>('agents')
+  const [followers, setFollowers] = useState<number | null>(null)
+  const [extras, setExtras] = useState<Extras | null>(null)
+  const lists = usePublicLists(handle)
 
   useEffect(() => {
     let active = true
@@ -33,64 +64,221 @@ export default function ProfilePage() {
   }, [])
 
   // Any navigation, including an author link inside the open detail view,
-  // closes it.
-  useEffect(() => setOpenId(null), [location.key])
+  // closes it, and a new profile starts on the first tab.
+  useEffect(() => {
+    setOpenId(null)
+    setTab('agents')
+    setExtras(null)
+  }, [location.key])
 
   const profile = useMemo(
     () => (catalog ? authorProfile(catalog, handle) : null),
     [catalog, handle],
   )
+  const me = status === 'signed-in' ? (user?.uid ?? null) : null
+  const knownUid = profile?.uid ?? null
+  const mine =
+    !!user &&
+    (knownUid === user.uid || readProfileMemory(user.uid)?.handle === handle)
+
+  // Signed-in visitors also read the account's own record, its details and the
+  // friendship. Signed-out visitors read nothing from Firestore.
+  useEffect(() => {
+    if (!me || !catalog) return
+    let live = true
+    ;(async () => {
+      const [profiles, detailsApi, follows] = await Promise.all([
+        import('@/services/profiles'),
+        import('@/services/profileDetails'),
+        import('@/services/follows'),
+      ])
+      const account = await profiles.getProfileByHandle(handle)
+      const uid = knownUid ?? account?.uid ?? null
+      if (!uid) {
+        if (live)
+          setExtras({
+            uid: null,
+            googleUrl: null,
+            displayName: null,
+            details: null,
+            isPrivate: false,
+            friend: false,
+          })
+        return
+      }
+      const other = uid !== me
+      // Friends are two active follows, or an old accepted friend record.
+      const [details, isPrivate, relationship, mine, theirs] =
+        await Promise.all([
+          detailsApi.getProfileDetails(uid).catch(() => null),
+          follows.isAccountPrivate(uid).catch(() => false),
+          other
+            ? profiles.getRelationship(uid).catch(() => null)
+            : Promise.resolve(null),
+          other ? follows.getFollow(me, uid).catch(() => null) : null,
+          other ? follows.getFollow(uid, me).catch(() => null) : null,
+        ])
+      if (live)
+        setExtras({
+          uid,
+          googleUrl: account?.avatar_url ?? null,
+          displayName: account?.display_name ?? null,
+          details,
+          isPrivate,
+          friend:
+            relationship?.status === 'accepted' ||
+            (mine?.status === 'active' && theirs?.status === 'active'),
+        })
+    })().catch(() => live && setExtras(null))
+    return () => {
+      live = false
+    }
+  }, [me, catalog, handle, knownUid])
+
+  const friendUid = extras?.friend ? extras.uid : null
+  const friendCounts = useFriendCounts(friendUid, Boolean(friendUid))
+  const onFollowers = useCallback(
+    (value: number | null) => setFollowers(value),
+    [],
+  )
+
   const opened = profile?.agents.find((agent) => agent.id === openId) ?? null
-  const status = failed ? 'error' : profile ? 'ready' : 'loading'
+  const status2 = failed ? 'error' : profile ? 'ready' : 'loading'
+  const name =
+    extras?.displayName ||
+    profile?.displayName ||
+    `@${displayAuthorHandle(handle)}`
+
+  function total(
+    kind: 'agents' | 'skills' | 'councils',
+    publicCount: number | null,
+  ): HeroCount {
+    const friends = friendCounts?.[kind]
+    return {
+      label: kind,
+      value: publicCount === null ? null : publicCount + (friends?.count ?? 0),
+      more: friends?.more,
+    }
+  }
+  const itemCounts = [
+    total('agents', profile ? profile.agents.length : null),
+    total('skills', lists.skills ? lists.skills.length : null),
+    total('councils', lists.councils ? lists.councils.length : null),
+  ]
+  const tabs: ProfileTab<'agents' | 'skills' | 'councils'>[] = [
+    { id: 'agents', label: 'Agents', count: itemCounts[0] },
+    { id: 'skills', label: 'Skills', count: itemCounts[1] },
+    { id: 'councils', label: 'Councils', count: itemCounts[2] },
+  ]
+  const cleanHandle = displayAuthorHandle(handle)
+  const empty = (kind: string) => (
+    <p className="rounded-3xl bg-surface p-10 text-center text-fg-muted">
+      No public {kind} from @{cleanHandle} yet.
+    </p>
+  )
 
   return (
     <>
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-12 sm:px-6 sm:py-16">
-        <header className="rounded-3xl bg-surface p-6 sm:p-8">
-          <h1
-            tabIndex={-1}
-            className="break-words outline-none text-4xl font-semibold tracking-[-0.02em]"
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-24 pt-6 sm:px-6 sm:pt-10">
+        <ProfileHero
+          name={name}
+          handle={cleanHandle}
+          verified={profile?.verified}
+          isPrivate={extras?.isPrivate}
+          googleUrl={extras?.googleUrl ?? null}
+          details={extras?.details ?? null}
+          itemCounts={itemCounts}
+          followCounts={
+            followers === null
+              ? []
+              : [
+                  {
+                    label: followers === 1 ? 'follower' : 'followers',
+                    value: followers,
+                  },
+                ]
+          }
+          actions={
+            mine ? (
+              <Link to="/me" className={secondaryButton}>
+                <Pencil className="size-4" aria-hidden="true" />
+                Edit your profile
+              </Link>
+            ) : profile ? (
+              <>
+                <FollowButton
+                  handle={handle}
+                  authorUid={profile.uid}
+                  showCount={false}
+                  onFollowers={onFollowers}
+                />
+              </>
+            ) : undefined
+          }
+          note={
+            status === 'signed-in'
+              ? friendUid
+                ? 'Counts include items shared with friends. You are friends, so you can open them.'
+                : 'Counts show what you can open: public items, and friends-only items if you are friends.'
+              : 'Counts show public items. Sign in to follow, add friends, and see bios and photos.'
+          }
+        />
+
+        <div className="mt-8">
+          <ProfileTabs
+            label="Items by this person"
+            tabs={tabs}
+            value={tab}
+            onChange={setTab}
+          />
+          <div
+            id="profile-panel"
+            role="tabpanel"
+            aria-labelledby={`profile-tab-${tab}`}
+            className="mt-6"
           >
-            {profile?.displayName ?? `@${displayAuthorHandle(handle)}`}
-          </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-fg-muted">
-            {profile?.displayName && (
-              <span className="font-mono">@{displayAuthorHandle(handle)}</span>
+            {tab === 'agents' && (
+              <>
+                {status2 === 'ready' && profile?.agents.length === 0 ? (
+                  empty('agents')
+                ) : (
+                  <AgentGrid
+                    agents={profile?.agents ?? []}
+                    status={status2}
+                    onOpen={(agent) => setOpenId(agent.id)}
+                    onReset={() => {}}
+                  />
+                )}
+                {friendUid && <FriendAgents uid={friendUid} />}
+              </>
             )}
-            {profile?.verified && (
-              <span
-                className="inline-flex items-center gap-1 font-medium text-accent-fg"
-                title="The registry confirmed who this author is. It is not a safety check or a review of their agents."
-              >
-                <BadgeCheck className="size-4" aria-hidden="true" />
-                {VERIFIED_AUTHOR_LABEL}
-              </span>
+            {tab === 'skills' && (
+              <>
+                {lists.skills?.length === 0 ? (
+                  empty('skills')
+                ) : (
+                  <PublicSkills skills={lists.skills} />
+                )}
+                {friendUid && (
+                  <FriendSkillsSection
+                    uid={friendUid}
+                    name={`@${cleanHandle}`}
+                  />
+                )}
+              </>
+            )}
+            {tab === 'councils' && (
+              <>
+                {lists.councils?.length === 0 ? (
+                  empty('councils')
+                ) : (
+                  <PublicCouncils councils={lists.councils} />
+                )}
+                {friendUid && <FriendCouncilsSection uid={friendUid} />}
+              </>
             )}
           </div>
-          {profile && (
-            <div className="mt-5 space-y-4">
-              <FollowButton handle={handle} authorUid={profile.uid} />
-            </div>
-          )}
-        </header>
-
-        <section aria-labelledby="profile-agents" className="mt-10">
-          <h2 id="profile-agents" className="mb-4 text-2xl font-semibold">
-            Public agents
-          </h2>
-          {status === 'ready' && profile?.agents.length === 0 ? (
-            <p className="rounded-3xl bg-surface p-10 text-center text-fg-muted">
-              No public agents from @{displayAuthorHandle(handle)} yet.
-            </p>
-          ) : (
-            <AgentGrid
-              agents={profile?.agents ?? []}
-              status={status}
-              onOpen={(agent) => setOpenId(agent.id)}
-              onReset={() => {}}
-            />
-          )}
-        </section>
+        </div>
       </main>
 
       {opened && (

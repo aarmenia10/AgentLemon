@@ -144,6 +144,23 @@ service cloud.firestore {
         && request.resource.data.private is bool;
       allow delete: if signedIn() && request.auth.uid == uid;
     }
+    // Bio, links, banner and avatar choice. Preset ids only: nothing is uploaded.
+    // Signed-in people can read it; only the owner can write it.
+    match /profile_details/{uid} {
+      function validDetails() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['bio', 'links', 'banner', 'avatar', 'updated_at'])
+          && d.keys().hasAll(['bio', 'links', 'banner', 'avatar', 'updated_at'])
+          && d.bio is string && d.bio.size() <= 240
+          && d.links is list && d.links.size() <= 4
+          && d.banner is string && d.banner.size() >= 1 && d.banner.size() <= 24
+          && d.avatar is string && d.avatar.size() >= 1 && d.avatar.size() <= 24
+          && d.updated_at == request.time;
+      }
+      allow get: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid && exists(userPath(uid)) && validDetails();
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
     // A user's own following list. Others' lists are not exposed.
     match /{path=**}/followers/{follower} {
       allow list: if signedIn() && resource.data.follower_uid == request.auth.uid;

@@ -74,7 +74,34 @@ export default function MePage() {
       reason="Sign in to see your agents, skills, and councils."
     >
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-24 pt-10 sm:px-6 sm:pt-14">
-        <ProfileHeader />
+        <ProfileHeader
+          itemCounts={[
+            {
+              label: 'agents',
+              value:
+                counts.agents.loading && counts.agents.count === 0
+                  ? null
+                  : counts.agents.count,
+              more: counts.agents.hasMore,
+            },
+            {
+              label: 'skills',
+              value:
+                counts.skills.loading && counts.skills.count === 0
+                  ? null
+                  : counts.skills.count,
+              more: counts.skills.hasMore,
+            },
+            {
+              label: 'councils',
+              value:
+                counts.councils.loading && counts.councils.count === 0
+                  ? null
+                  : counts.councils.count,
+              more: counts.councils.hasMore,
+            },
+          ]}
+        />
 
         <h2
           id="my-items"
