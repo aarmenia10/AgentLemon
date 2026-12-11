@@ -272,3 +272,24 @@ test('a Gemini-shaped sign-in (secret in the form, no scope, no resource) reache
   )
   assert.equal(write.status, 403)
 })
+
+test('an app that sends no scope is offered read and save, and the person can still decline saving', async () => {
+  const client = connectorClient()
+  const id = await client.register()
+  const response = await client.authorize(id, { scope: null })
+  assert.equal(response.status, 302)
+  const r = new URLSearchParams(
+    new URL(response.headers.get('Location')!).hash.slice(1),
+  ).get('r')!
+  const described = await (await client.consent('describe', { r })).json()
+  assert.deepEqual(described.scopes, [READ, 'items:write'])
+  // Asking only for a read scope still gets read only.
+  const readOnly = await client.authorize(id, { scope: READ })
+  const r2 = new URLSearchParams(
+    new URL(readOnly.headers.get('Location')!).hash.slice(1),
+  ).get('r')!
+  assert.deepEqual(
+    (await (await client.consent('describe', { r: r2 })).json()).scopes,
+    [READ],
+  )
+})
