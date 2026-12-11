@@ -44,11 +44,19 @@ export function MessageActionDialog({
   const [reason, setReason] = useState<ChatReportReason>('spam')
   const [note, setNote] = useState('')
   const [end, setEnd] = useState('')
+  // A mute defaults to this room, a ban to every room. The choice only picks
+  // which existing record is written: a room mute or the chat-wide ban.
+  const [everywhere, setEverywhere] = useState(action === 'ban')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const restriction = action === 'mute' || action === 'ban'
-  const scope = action === 'mute' ? roomId : undefined
+  const scope = restriction && !everywhere ? roomId : undefined
   const handle = `@${message.author_handle}`
+  const title = restriction
+    ? everywhere
+      ? 'Ban from all rooms'
+      : 'Mute in this room'
+    : TITLES[action]
 
   async function apply(lift = false) {
     setError('')
@@ -89,8 +97,8 @@ export function MessageActionDialog({
           else await setChatRestriction(uid, message.author_uid, endsAt, scope)
           done(
             lift
-              ? `${action === 'mute' ? 'Mute' : 'Ban'} lifted for ${handle}.`
-              : `${handle} was ${action === 'mute' ? 'muted in this room' : 'banned from chat'}.`,
+              ? `${everywhere ? 'Ban' : 'Mute'} lifted for ${handle}.`
+              : `${handle} was ${everywhere ? 'banned from every room' : 'muted in this room'}.`,
           )
           break
       }
@@ -107,7 +115,7 @@ export function MessageActionDialog({
   }
 
   return (
-    <ChatDialog title={TITLES[action]} close={close} busy={busy}>
+    <ChatDialog title={title} close={close} busy={busy}>
       <form className="space-y-4" onSubmit={submit}>
         {action === 'report' && (
           <>
@@ -152,11 +160,25 @@ export function MessageActionDialog({
         )}
         {restriction && (
           <>
-            <p>
-              {action === 'mute'
-                ? `${handle} will be unable to post in this room.`
-                : `${handle} will be unable to post in any room.`}
-            </p>
+            <fieldset className="space-y-2">
+              <legend className="font-medium">Where {handle} can't post</legend>
+              {(
+                [
+                  [false, 'This room'],
+                  [true, 'All rooms'],
+                ] as const
+              ).map(([value, label]) => (
+                <label key={label} className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name={`${id}-scope`}
+                    checked={everywhere === value}
+                    onChange={() => setEverywhere(value)}
+                  />
+                  {label}
+                </label>
+              ))}
+            </fieldset>
             <label htmlFor={`${id}-end`} className="block font-medium">
               End time (optional, local time)
             </label>
@@ -193,15 +215,11 @@ export function MessageActionDialog({
               disabled={busy}
               onClick={() => void apply(true)}
             >
-              Lift {action}
+              Lift {everywhere ? 'ban' : 'mute'}
             </button>
           )}
           <button type="submit" className={primaryButton} disabled={busy}>
-            {busy
-              ? 'Working…'
-              : action === 'report'
-                ? 'Submit report'
-                : TITLES[action]}
+            {busy ? 'Working…' : action === 'report' ? 'Submit report' : title}
           </button>
         </div>
       </form>
