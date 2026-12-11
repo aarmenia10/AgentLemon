@@ -3,6 +3,7 @@ import { MyCouncils } from '@/components/councils/MyCouncils'
 import RequireAccount from '@/components/RequireAccount'
 import { MyAgents } from '@/components/me/MyAgents'
 import { ProfileHeader } from '@/components/me/ProfileHeader'
+import { MySaved } from '@/components/profile/MySaved'
 import { SharedWithMe } from '@/components/me/SharedWithMe'
 import {
   myItemsFilterHref,
@@ -14,7 +15,7 @@ import { MySkills } from '@/components/skills/MySkills'
 import { primaryButton } from '@/components/studio/parts'
 import { Link, useRoute } from '@/router/Router'
 
-type ItemKind = Exclude<MyItemsFilter, 'all'>
+type ItemKind = Exclude<MyItemsFilter, 'all' | 'saved'>
 
 type ItemCount = {
   count: number
@@ -48,6 +49,8 @@ export default function MePage() {
     [],
   )
 
+  const [savedCount, setSavedCount] = useState<number | null>(null)
+
   const allCount: ItemCount = {
     count: counts.agents.count + counts.skills.count + counts.councils.count,
     hasMore:
@@ -61,6 +64,15 @@ export default function MePage() {
     { value: 'agents', label: 'Agents', count: counts.agents },
     { value: 'skills', label: 'Skills', count: counts.skills },
     { value: 'councils', label: 'Councils', count: counts.councils },
+    {
+      value: 'saved',
+      label: 'Saved',
+      count: {
+        count: savedCount ?? 0,
+        hasMore: false,
+        loading: savedCount === null,
+      },
+    },
   ]
 
   function show(kind: MyItemsFilter) {
@@ -201,6 +213,21 @@ export default function MePage() {
               </Link>
             </div>
             <MyCouncils onCount={updateCount('councils')} />
+          </section>
+
+          <section
+            aria-labelledby="me-saved"
+            hidden={selected !== 'saved'}
+            className="space-y-3"
+          >
+            <h2 id="me-saved" className="text-2xl font-semibold text-fg">
+              Saved
+            </h2>
+            <p className="text-fg-muted">
+              Public items you bookmarked. This is the Saved tab on your
+              profile, and the setting below decides who sees it.
+            </p>
+            <MySaved onCount={setSavedCount} />
           </section>
 
           <section

@@ -18,11 +18,13 @@ import {
   usePublicLists,
 } from '@/components/profile/PublicItems'
 import { readProfileMemory } from '@/components/profile/profileMemory'
+import { SavedItems } from '@/components/profile/SavedItems'
 import { ProfileTabs, type ProfileTab } from '@/components/profile/ProfileTabs'
 import { secondaryButton } from '@/components/studio/parts'
 import { displayAuthorHandle } from '@/lib/authorBranding'
 import { agentRepository } from '@/lib/agentRepository'
 import type { ProfileDetails } from '@/lib/profileDetails'
+import type { ProfileSaves } from '@/lib/profileSaves'
 import { Link, useRoute } from '@/router/Router'
 import type { AgentManifest } from '@/types/agent'
 
@@ -33,6 +35,8 @@ type Extras = {
   details: ProfileDetails | null
   isPrivate: boolean
   friend: boolean
+  /** Null when the owner hides the Saved tab from this visitor. */
+  saves: ProfileSaves | null
 }
 
 /**
@@ -47,7 +51,9 @@ export default function ProfilePage() {
   const [catalog, setCatalog] = useState<AgentManifest[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
-  const [tab, setTab] = useState<'agents' | 'skills' | 'councils'>('agents')
+  const [tab, setTab] = useState<'agents' | 'skills' | 'councils' | 'saved'>(
+    'agents',
+  )
   const [followers, setFollowers] = useState<number | null>(null)
   const [extras, setExtras] = useState<Extras | null>(null)
   const lists = usePublicLists(handle)
@@ -103,12 +109,14 @@ export default function ProfilePage() {
             details: null,
             isPrivate: false,
             friend: false,
+            saves: null,
           })
         return
       }
+      const savesApi = await import('@/services/profileSaves')
       const other = uid !== me
       // Friends are two active follows, or an old accepted friend record.
-      const [details, isPrivate, relationship, mine, theirs] =
+      const [details, isPrivate, relationship, mine, theirs, saves] =
         await Promise.all([
           detailsApi.getProfileDetails(uid).catch(() => null),
           follows.isAccountPrivate(uid).catch(() => false),
@@ -117,6 +125,7 @@ export default function ProfilePage() {
             : Promise.resolve(null),
           other ? follows.getFollow(me, uid).catch(() => null) : null,
           other ? follows.getFollow(uid, me).catch(() => null) : null,
+          savesApi.getProfileSaves(uid).catch(() => null),
         ])
       if (live)
         setExtras({
@@ -128,6 +137,7 @@ export default function ProfilePage() {
           friend:
             relationship?.status === 'accepted' ||
             (mine?.status === 'active' && theirs?.status === 'active'),
+          saves,
         })
     })().catch(() => live && setExtras(null))
     return () => {
@@ -165,10 +175,19 @@ export default function ProfilePage() {
     total('skills', lists.skills ? lists.skills.length : null),
     total('councils', lists.councils ? lists.councils.length : null),
   ]
-  const tabs: ProfileTab<'agents' | 'skills' | 'councils'>[] = [
+  const tabs: ProfileTab<'agents' | 'skills' | 'councils' | 'saved'>[] = [
     { id: 'agents', label: 'Agents', count: itemCounts[0] },
     { id: 'skills', label: 'Skills', count: itemCounts[1] },
     { id: 'councils', label: 'Councils', count: itemCounts[2] },
+    ...(extras?.saves
+      ? [
+          {
+            id: 'saved' as const,
+            label: 'Saved',
+            count: { label: 'saved', value: extras.saves.items.length },
+          },
+        ]
+      : []),
   ]
   const cleanHandle = displayAuthorHandle(handle)
   const empty = (kind: string) => (
@@ -266,6 +285,12 @@ export default function ProfilePage() {
                   />
                 )}
               </>
+            )}
+            {tab === 'saved' && extras?.saves && (
+              <SavedItems
+                keys={extras.saves.items}
+                emptyText={`@${cleanHandle} has not saved anything yet.`}
+              />
             )}
             {tab === 'councils' && (
               <>

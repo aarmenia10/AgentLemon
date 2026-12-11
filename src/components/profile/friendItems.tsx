@@ -19,7 +19,7 @@ const AGENT_PAGE = 50
 
 /**
  * How many friends-only items a friend has shared. One page of each kind, so
- * "20+" means at least that many. Runs only for accepted friends.
+ * "20+" means at least that many. Runs only for friends.
  */
 export function useFriendCounts(uid: string | null, enabled: boolean) {
   const [counts, setCounts] = useState<FriendCounts | null>(null)

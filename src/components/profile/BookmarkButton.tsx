@@ -1,0 +1,117 @@
+import { Bookmark, BookmarkCheck } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useAuth } from '@/auth/AuthProvider'
+import { cn } from '@/components/ui'
+import {
+  addSaved,
+  removeSaved,
+  savedKey,
+  type ProfileSaves,
+  type SavedKind,
+} from '@/lib/profileSaves'
+
+// One read per signed-in person per visit, shared by every button on screen.
+const mine = new Map<string, Promise<ProfileSaves>>()
+async function load(uid: string): Promise<ProfileSaves> {
+  const api = await import('@/services/profileSaves')
+  return (await api.getProfileSaves(uid)) as ProfileSaves
+}
+export function forgetMySaves(uid: string) {
+  mine.delete(uid)
+}
+
+/**
+ * Bookmarks a public item to the Saved tab of your profile. This is not
+ * "Save", which makes a private copy: a bookmark is only a pointer, so
+ * nothing private can leak through the tab.
+ */
+export function BookmarkButton({
+  kind,
+  id,
+  compact = false,
+}: {
+  kind: SavedKind
+  id: string
+  compact?: boolean
+}) {
+  const { user, openSignIn } = useAuth()
+  const uid = user?.uid ?? null
+  const key = savedKey(kind, id)
+  const [saved, setSaved] = useState<boolean | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!uid) {
+      setSaved(null)
+      return
+    }
+    let live = true
+    let pending = mine.get(uid)
+    if (!pending) {
+      pending = load(uid)
+      mine.set(uid, pending)
+    }
+    pending.then(
+      (saves) => live && setSaved(saves.items.includes(key)),
+      () => {
+        mine.delete(uid)
+        if (live) setSaved(false)
+      },
+    )
+    return () => {
+      live = false
+    }
+  }, [uid, key])
+
+  async function toggle() {
+    if (!user) {
+      openSignIn({ reason: 'Sign in to save items to your profile.' })
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      const current = await (mine.get(user.uid) ?? load(user.uid))
+      const next = saved ? removeSaved(current, key) : addSaved(current, key)
+      const api = await import('@/services/profileSaves')
+      const stored = await api.saveProfileSaves(next)
+      mine.set(user.uid, Promise.resolve(stored))
+      setSaved(stored.items.includes(key))
+    } catch (reason) {
+      mine.delete(user.uid)
+      setError(
+        reason instanceof Error && /holds \d+ items/.test(reason.message)
+          ? reason.message
+          : 'Could not update your Saved tab. Try again.',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const Icon = saved ? BookmarkCheck : Bookmark
+  return (
+    <span className="inline-flex flex-col gap-1">
+      <button
+        type="button"
+        onClick={toggle}
+        disabled={busy}
+        aria-pressed={saved === true}
+        title="Bookmark this on the Saved tab of your profile"
+        className={cn(
+          'inline-flex items-center justify-center gap-2 rounded-full bg-surface-2 font-semibold text-fg transition duration-200 hover:-translate-y-0.5 hover:shadow-lift disabled:cursor-not-allowed disabled:opacity-50',
+          compact ? 'h-9 px-3 text-xs' : 'h-11 px-6 text-sm',
+        )}
+      >
+        <Icon className="size-4" aria-hidden="true" />
+        {saved ? 'Bookmarked' : 'Bookmark'}
+      </button>
+      {error && (
+        <span role="alert" className="text-xs text-danger-text">
+          {error}
+        </span>
+      )}
+    </span>
+  )
+}
