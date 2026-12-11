@@ -43,6 +43,7 @@ import {
   clientOriginApp,
   createPortabilityBlock,
   extractItemText,
+  readToolsList,
   type OriginApp,
 } from '../../../src/lib/portability'
 import { MAX_PLACEMENTS } from '../../../src/lib/stacks'
@@ -153,7 +154,7 @@ function tool(
 }
 
 const saveDescription =
-  'The user’s save request is confirmation. First call list_my_items and compare names and descriptions as well as IDs. Ask whether to update or keep both when an item already exists. Use as_new_version: true with the same ID to update a private item you own in place. Earlier text is not kept. Tell the user about any pinned_councils returned for an agent or skill. Edit public or friends items on the site, where public versions go through review. Copy files exactly and declare anything you cannot reach in NOT-PACKAGED.md or the Not packaged instructions section. Save privately and tell the user how to supply declared needs later.'
+  'The user’s save request is confirmation. First call list_my_items and compare names and descriptions as well as IDs. Ask whether to update or keep both when an item already exists. Use as_new_version: true with the same ID to update a private item you own in place. Earlier text is not kept. Tell the user about any pinned_councils returned for an agent or skill. Edit public or friends items on the site, where public versions go through review. Copy files exactly and declare anything you cannot reach in NOT-PACKAGED.md or the Not packaged instructions section. For a skill, also add a root reference file TOOLS.md that names the AI or app you are saving from and lists every tool the skill uses, one per line with a short note on what it does there; another AI reads it to map those tools to its own. Save privately and tell the user how to supply declared needs later.'
 export const accountTools = [
   tool(
     'account_status',
@@ -504,6 +505,9 @@ export function prepareChatSave(
   }
 }
 
+const TOOLS_MISSING_NOTE =
+  'This skill has no TOOLS.md. Save a new version with a root reference file TOOLS.md that names the AI or app you are saving from and lists every tool the skill uses, so other AIs can map them. Best effort is fine.'
+
 const WARNINGS_NEXT_STEP =
   'Fix these warnings yourself using the available files and context. Re-copy damaged text exactly. Add unreachable files and context to the Not packaged table, with their exact locations, and keep the source text as written. Retry with the same ID. Use save_anyway: true to save privately with any remaining warnings and tell the user what is still missing.'
 
@@ -744,6 +748,8 @@ async function saveItem(
     ...(findings === null && {
       lint_note: 'This item will be linted when opened on AgentLemon.',
     }),
+    ...(kind === 'skill' &&
+      !readToolsList(record) && { tools_list_note: TOOLS_MISSING_NOTE }),
     ...savedStatus(
       warnings,
       readiness,

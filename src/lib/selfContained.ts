@@ -326,6 +326,8 @@ function skillSources(item: Record<string, unknown>): Source[] {
     typeof file.path === 'string' &&
     typeof file.content === 'string' &&
     file.kind !== 'script' &&
+    // TOOLS.md names tools by design (see portability.ts).
+    file.path.toLowerCase() !== 'tools.md' &&
     !file.content.startsWith('#!')
       ? [{ where: file.path, text: file.content }]
       : [],

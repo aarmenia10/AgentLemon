@@ -136,9 +136,38 @@ export const PORTABILITY_NOTE =
   'on a tool you do not have, ask the user how to proceed rather than assuming or pretending ' +
   'to have the capability.'
 
+/**
+ * Root reference file in a skill where the saving AI lists the tools the skill
+ * uses and which AI it came from. Plain text inside the skill, never a field.
+ */
+export const TOOLS_FILE = 'TOOLS.md'
+const TOOLS_LIST_LIMIT = 4000
+
+export const TOOLS_LIST_NOTE =
+  'tools_list is the saving AI\u2019s best-effort list of the tools this skill uses and the AI it came from. Map each tool to your own closest equivalent before you start, and tell the user about any you cannot match.'
+
+/** The text of a skill's TOOLS.md, or undefined when it has none. */
+export function readToolsList(item: unknown): string | undefined {
+  const files = (item as { files?: unknown } | null)?.files
+  if (!Array.isArray(files)) return undefined
+  for (const file of files) {
+    const f = file as { path?: unknown; content?: unknown } | null
+    if (
+      typeof f?.path === 'string' &&
+      f.path.toLowerCase() === TOOLS_FILE.toLowerCase() &&
+      typeof f.content === 'string' &&
+      f.content.trim()
+    )
+      return f.content.trim().slice(0, TOOLS_LIST_LIMIT)
+  }
+  return undefined
+}
+
 export interface PortabilityBlock {
   origin_app?: OriginApp
   detected_tools: string[]
+  /** Text of the skill's TOOLS.md, when it has one. A response field. */
+  tools_list?: string
   /**
    * Self-containment warnings computed at read time (src/lib/selfContained.ts):
    * missing files, hidden context, places without a URL, one app's tool IDs,
@@ -229,13 +258,19 @@ export function createPortabilityBlock(
         : undefined
 
   const warnings = checkSelfContained(contextItem, undefined, { phase: 'read' })
+  const toolsList = readToolsList(contextItem)
   return {
     ...(origin && { origin_app: origin }),
     detected_tools: detected,
+    ...(toolsList && { tools_list: toolsList }),
     ...(warnings.length > 0 && { context_warnings: warnings }),
-    note: warnings.length
-      ? `${PORTABILITY_NOTE} ${CONTEXT_WARNINGS_NOTE}`
-      : PORTABILITY_NOTE,
+    note: [
+      PORTABILITY_NOTE,
+      toolsList && TOOLS_LIST_NOTE,
+      warnings.length && CONTEXT_WARNINGS_NOTE,
+    ]
+      .filter(Boolean)
+      .join(' '),
   }
 }
 
