@@ -166,70 +166,37 @@ test('profiles, handle claims, and mutual relationships enforce ownership and at
       },
     )
     await t.test(
-      'a verified sender creates both pending copies; neither sender nor outsider can accept',
+      'friend requests are retired: no client can create a relationship',
       async () => {
+        await assertFails(a.sendFriendRequest('bob'))
         await assertFails(c.sendFriendRequest('bob'))
-        await assertFails(
-          setDoc(doc(anon, 'users/alice/relationships/bob'), pending),
-        )
-        await assert.rejects(a.sendFriendRequest('alice'), /yourself/)
-        await assertFails(a.sendFriendRequest('missing'))
         await assertFails(
           setDoc(doc(alice, 'users/alice/relationships/bob'), pending),
         )
-        await assertFails(
-          setDoc(doc(alice, 'users/alice/relationships/alice'), pending),
-        )
-        for (const override of [
-          { sender_uid: 'bob' },
-          { extra: true },
-          { created_at: null },
-        ]) {
-          const bad = writeBatch(alice)
-          for (const path of [
-            'users/alice/relationships/bob',
-            'users/bob/relationships/alice',
+        const both = writeBatch(alice)
+        for (const path of [
+          'users/alice/relationships/bob',
+          'users/bob/relationships/alice',
+        ])
+          both.set(doc(alice, path), pending)
+        await assertFails(both.commit())
+        // Old accepted friendships exist until the migration removes them.
+        await env.withSecurityRulesDisabled(async (admin) => {
+          for (const [x, y] of [
+            ['alice', 'bob'],
+            ['bob', 'alice'],
           ])
-            bad.set(doc(alice, path), { ...pending, ...override })
-          await assertFails(bad.commit())
-        }
-        const forged = writeBatch(alice)
-        for (const path of [
-          'users/alice/relationships/bob',
-          'users/bob/relationships/alice',
-        ])
-          forged.set(doc(alice, path), { ...pending, status: 'accepted' })
-        await assertFails(forged.commit())
-        await assertSucceeds(a.sendFriendRequest('bob'))
-        assert.equal((await b.getRelationship('alice'))?.sender_uid, 'alice')
-        assert.equal((await a.listRelationships('pending', 1)).items.length, 1)
-        assert.equal(
-          (await a.listRelationships('pending', 1, 'bob')).items.length,
-          0,
-        )
-        const selfAccept = writeBatch(alice)
-        for (const path of [
-          'users/alice/relationships/bob',
-          'users/bob/relationships/alice',
-        ])
-          selfAccept.update(doc(alice, path), { status: 'accepted' })
-        await assertFails(selfAccept.commit())
-        await assertFails(
-          updateDoc(doc(bob, 'users/bob/relationships/alice'), {
-            status: 'accepted',
-          }),
-        )
-        await assertFails(
-          createProfileStore(stranger, 'alice').acceptFriendRequest('bob'),
-        )
-        await assertFails(b.sendFriendRequest('alice'))
-        await assertSucceeds(b.acceptFriendRequest('alice'))
+            await setDoc(doc(admin.firestore(), 'users', x, 'relationships', y), {
+              sender_uid: 'alice',
+              status: 'accepted',
+              created_at: new Date(),
+            })
+        })
         assert.equal((await a.getRelationship('bob'))?.status, 'accepted')
         assert.equal(
           (await a.listRelationships('accepted')).items[0].uid,
           'bob',
         )
-        await assertFails(a.sendFriendRequest('bob'))
       },
     )
     await t.test(
@@ -274,21 +241,10 @@ test('profiles, handle claims, and mutual relationships enforce ownership and at
       },
     )
     await t.test(
-      'either user removes friendship; either side can cancel or decline a pending request',
+      'either user can still delete an old friendship; both copies go together',
       async () => {
         await assertSucceeds(a.removeFriendship('bob'))
         assert.equal(await b.getRelationship('alice'), null)
-        await a.sendFriendRequest('bob')
-        await assertSucceeds(b.removeFriendship('alice'))
-        await a.sendFriendRequest('bob')
-        await assertSucceeds(a.removeFriendship('bob'))
-        await a.sendFriendRequest('bob')
-        await b.acceptFriendRequest('alice')
-        await assertSucceeds(b.removeFriendship('alice'))
-        await assertSucceeds(b.sendFriendRequest('charlie'))
-        // Verification is required to SEND, not to accept or decline.
-        await assertSucceeds(c.acceptFriendRequest('bob'))
-        await assertSucceeds(c.removeFriendship('bob'))
       },
     )
   } finally {

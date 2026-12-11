@@ -68,7 +68,9 @@ service cloud.firestore {
         function mirrored() { return getAfter(relationshipPath(other, uid)).data == request.resource.data; }
         allow get: if signedIn() && request.auth.uid == uid;
         allow list: if signedIn() && request.auth.uid == uid && bounded();
-        allow create: if participant() && verifiedEmail()
+        // Friend requests are retired: follow each other instead. Old records can
+        // still be accepted, declined or deleted until the migration removes them.
+        allow create: if false && participant() && verifiedEmail()
           && exists(userPath(uid)) && exists(userPath(other))
           && request.resource.data.keys().hasAll(['sender_uid', 'status', 'created_at'])
           && request.resource.data.keys().hasOnly(['sender_uid', 'status', 'created_at'])
@@ -90,7 +92,7 @@ service cloud.firestore {
             || exists(followPath(uid, request.auth.uid))
                && get(followPath(uid, request.auth.uid)).data.status == 'active'
             || exists(relationshipPath(uid, request.auth.uid))
-               && get(relationshipPath(uid, request.auth.uid)).data.status == 'accepted';
+               && get(relationshipPath(uid, request.auth.uid)).data.status == 'accepted'; // legacy, see legacyFriend
         }
         allow get: if signedIn() && (request.auth.uid in [uid, follower]
           || resource.data.status == 'active' && canSeeFollowers());
@@ -292,8 +294,19 @@ service cloud.firestore {
       allow get: if signedIn() && request.auth.uid == uid;
       allow list, create, update, delete: if false;
     }
+    // Friends are people who follow each other: two active follows.
+    function activeFollow(target, follower) {
+      return exists(followPath(target, follower)) && get(followPath(target, follower)).data.status == 'active';
+    }
+    function mutualFollow(a, b) { return activeFollow(a, b) && activeFollow(b, a); }
+    // Old accepted friendships stay honored until the one-off migration turns them
+    // into mutual follows and deletes them. Remove this clause afterwards.
+    function legacyFriend(owner) {
+      return exists(relationshipPath(owner, request.auth.uid))
+        && get(relationshipPath(owner, request.auth.uid)).data.status == 'accepted';
+    }
     function currentFriend(owner) {
-      return signedIn() && get(relationshipPath(owner, request.auth.uid)).data.status == 'accepted';
+      return signedIn() && (mutualFollow(owner, request.auth.uid) || legacyFriend(owner));
     }
     function readableAgent(data) {
       return (signedIn() && data.owner_uid == request.auth.uid)
