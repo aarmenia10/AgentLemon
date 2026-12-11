@@ -93,7 +93,9 @@ for (const width of [1440, 375]) {
     await dialog.getByRole('button', { name: 'Helix dots' }).click()
     await dialog.getByRole('button', { name: 'Bolt' }).click()
     await dialog.getByLabel('Bio').fill('Builds review agents.')
-    await dialog.getByLabel('Link 1', { exact: true }).fill('http://not-secure.example.com')
+    await dialog
+      .getByLabel('Link 1', { exact: true })
+      .fill('http://not-secure.example.com')
     await dialog.getByRole('button', { name: 'Save profile' }).click()
     await dialog.getByText(/is not a link that starts with https/).waitFor()
     await dialog.getByLabel('Link 1', { exact: true }).fill('example.com/owner')
