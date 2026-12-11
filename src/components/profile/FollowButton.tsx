@@ -144,7 +144,7 @@ export function FollowButton({
     } catch (error) {
       setMessage(
         isPermissionDenied(error)
-          ? 'The server refused that. Check that your email is confirmed and your username is set.'
+          ? 'You cannot follow this account right now. If your email is confirmed, the owner may have blocked you.'
           : 'Could not update. Try again.',
       )
     } finally {

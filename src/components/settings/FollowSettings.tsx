@@ -96,10 +96,14 @@ export function FollowSettings() {
       const f = await import('@/services/follows')
       await f.setAccountPrivate(!isPrivate)
       if (isPrivate) {
-        // Going public approved every pending request.
-        setFollowers((current) => [...pending, ...current])
-        setCount((c) => c + pending.length)
+        // Going public approved every pending request, including any beyond
+        // the first page, so read the count again instead of adding.
+        setFollowers((current) => [
+          ...pending.map((p) => ({ ...p, status: 'active' as const })),
+          ...current,
+        ])
         setPending([])
+        setCount(await f.countFollowers(me))
       }
       setIsPrivate(!isPrivate)
     })
