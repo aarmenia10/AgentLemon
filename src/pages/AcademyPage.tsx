@@ -108,8 +108,9 @@ export default function AcademyPage() {
             />
           </div>
           <p className="mt-4 text-sm leading-relaxed text-fg-muted">
-            Paste it into ChatGPT, Claude, or the AI you use. It will walk you
-            through everything below.
+            Paste it into any AI chat: Claude, ChatGPT, Gemini, or whichever you
+            use. It will walk you through everything below, using its own menu
+            names.
           </p>
         </div>
       </section>
@@ -187,6 +188,36 @@ export default function AcademyPage() {
                     <CodeBlock
                       code={step.copy.text}
                       title={step.copy.label}
+                      emphasizeTitle
+                      wrap
+                    />
+                  </div>
+                )}
+                {step.apps && (
+                  <div className="mt-5">
+                    <p className="text-sm font-medium text-fg">Find your app</p>
+                    <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {step.apps.map((app) => (
+                        <li
+                          key={app.clientId}
+                          className="rounded-2xl bg-surface-2 p-4"
+                        >
+                          <h4 className="text-sm font-semibold tracking-normal text-fg">
+                            {app.name}
+                          </h4>
+                          <p className="mt-1.5 text-sm leading-relaxed text-fg-muted">
+                            {app.hint}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {step.fallbackCopy && (
+                  <div className="mt-5">
+                    <CodeBlock
+                      code={step.fallbackCopy.text}
+                      title={step.fallbackCopy.label}
                       emphasizeTitle
                       wrap
                     />
