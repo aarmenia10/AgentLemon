@@ -123,3 +123,39 @@ export async function loadFeatured(
     return null
   }
 }
+
+export type FeaturedPickStatus = 'live' | 'waiting' | 'not-public'
+
+/**
+ * Whether a saved pick is on the home page. `live` holds the keys in the
+ * published featured.json (null when it could not be read). `published` holds
+ * the keys of public approved items, the same lists the exporter resolves
+ * picks against, so a pick missing from it is dropped on every export.
+ */
+export function featuredPickStatus(
+  key: string,
+  live: ReadonlySet<string> | null,
+  published: ReadonlySet<string>,
+): FeaturedPickStatus | null {
+  if (!live || live.has(key)) return live ? 'live' : null
+  return published.has(key) ? 'waiting' : 'not-public'
+}
+
+export async function loadLiveFeaturedKeys(
+  signal?: AbortSignal,
+): Promise<Set<string> | null> {
+  try {
+    const response = await fetch('/featured.json', {
+      cache: 'no-store',
+      signal,
+    })
+    if (!response.ok) return null
+    const { week_of, items } = (await response.json()) as FeaturedFeed
+    if (!Array.isArray(items)) return null
+    return new Set(
+      week_of === null ? [] : items.map(({ kind, id }) => `${kind}:${id}`),
+    )
+  } catch {
+    return null
+  }
+}

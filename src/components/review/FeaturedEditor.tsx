@@ -9,7 +9,9 @@ import {
 } from '@/components/studio/parts'
 import { hasBlockedWord } from '@/lib/blockedWords'
 import {
+  featuredPickStatus,
   formatFeaturedWeek,
+  loadLiveFeaturedKeys,
   MAX_FEATURED_ITEMS,
   MAX_FEATURED_NOTE,
   type FeaturedPick,
@@ -30,6 +32,7 @@ export function FeaturedEditor() {
     FeaturedPick & { name: string }
   > | null>(null)
   const [saved, setSaved] = useState<FeaturedSelection | null>(null)
+  const [live, setLive] = useState<Set<string> | null>(null)
   const [items, setItems] = useState<FeaturedPick[]>([])
   const [query, setQuery] = useState('')
   const [busy, setBusy] = useState(false)
@@ -41,9 +44,14 @@ export function FeaturedEditor() {
 
   useEffect(() => {
     let active = true
-    Promise.all([loadHomeSources(), getFeaturedSelection()])
-      .then(([sources, selection]) => {
+    Promise.all([
+      loadHomeSources(),
+      getFeaturedSelection(),
+      loadLiveFeaturedKeys(),
+    ])
+      .then(([sources, selection, liveKeys]) => {
         if (!active) return
+        setLive(liveKeys)
         setSaved(selection)
         setItems(selection?.items ?? [])
         setCatalog([
@@ -70,6 +78,8 @@ export function FeaturedEditor() {
     }
   }, [])
 
+  const published = new Set(catalog?.map(keyOf))
+  const savedKeys = new Set(saved?.items.map(keyOf))
   const names = new Map(catalog?.map((item) => [keyOf(item), item.name]))
   const term = query
     .trim()
@@ -122,6 +132,7 @@ export function FeaturedEditor() {
       const selection = await saveFeaturedSelection(user.uid, picks)
       setSaved(selection)
       setItems(selection.items)
+      setLive(await loadLiveFeaturedKeys())
       setMessage(clear ? 'Featured picks cleared.' : 'Featured picks saved.')
     } catch {
       setError('Could not save the featured picks. Try again.')
@@ -232,6 +243,9 @@ export function FeaturedEditor() {
                 {items.map((item, index) => {
                   const key = keyOf(item)
                   const name = names.get(key) ?? item.id
+                  const status = savedKeys.has(key)
+                    ? featuredPickStatus(key, live, published)
+                    : null
                   return (
                     <li
                       key={key}
@@ -275,6 +289,19 @@ export function FeaturedEditor() {
                           </button>
                         </div>
                       </div>
+                      {status === 'waiting' && (
+                        <p role="status" className="text-fg-muted">
+                          Not on the home page yet. It goes live at the next
+                          hourly export.
+                        </p>
+                      )}
+                      {status === 'not-public' && (
+                        <p role="alert" className="text-danger-text">
+                          Not on the home page. This item is not public and
+                          approved right now, so the home page skips it. Replace
+                          it, or make it public again.
+                        </p>
+                      )}
                       <label className="block">
                         <span className="mb-1 block">
                           Note (optional, {MAX_FEATURED_NOTE} characters)

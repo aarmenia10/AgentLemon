@@ -210,10 +210,19 @@ test('ci.yml: the connector dispatch behaves as a schedule run, a manual run doe
     /^ {2}cancel-in-progress: \$\{\{ github\.event_name != 'schedule' && !inputs\.scheduled \}\}$/m,
   )
 
-  // The condition is defined once, and no step tests the event name itself.
+  // Exports queue apart from builds, so a push cannot cancel an export in flight.
+  assert.match(
+    ci,
+    /^ {2}group: ci-\$\{\{ github\.ref \}\}-\$\{\{ \(github\.event_name == 'schedule' \|\| inputs\.scheduled\) && 'export' \|\| 'build' \}\}$/m,
+  )
+
+  // The condition is defined once for steps (the concurrency group cannot read
+  // env), and no step tests the event name itself.
   const lines = ci.split('\n')
-  const eventTests = lines.filter((line) =>
-    /github\.event_name == 'schedule'/.test(line),
+  const eventTests = lines.filter(
+    (line) =>
+      /github\.event_name == 'schedule'/.test(line) &&
+      !line.trimStart().startsWith('group:'),
   )
   assert.deepEqual(eventTests, [
     "      EXPORT_RUN_IS_SCHEDULED: ${{ github.event_name == 'schedule' || inputs.scheduled }}",
