@@ -4,14 +4,12 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { createConnectorServer } from '../packages/connector/src/server'
 import {
-  ACADEMY_APPS,
   ACADEMY_CONNECTOR_URL,
   ACADEMY_STEPS,
   ACADEMY_TAGLINE,
   academyMinutes,
   academyTutorPrompt,
 } from '../src/lib/academy'
-import { CLIENT_APPS } from '../packages/connector/src/clients'
 import { MCP_CONNECTOR_URL } from '../src/lib/mcpConfig'
 import { ACCOUNT_RESOURCE } from '../src/services/connectorConfig'
 
@@ -94,25 +92,17 @@ test('Academy steps and tagline avoid technical jargon', () => {
   }
 })
 
-test('Academy connect cards cover listed apps and stay app-neutral elsewhere', () => {
-  const listed = new Set(CLIENT_APPS.map(({ id }) => id))
-  for (const app of ACADEMY_APPS) {
-    assert.ok(
-      app.clientId === 'other' || listed.has(app.clientId),
-      app.clientId,
-    )
-    assert.ok(app.hint.length < 260, `${app.name} hint is too long`)
-  }
-  for (const id of ['claude', 'chatgpt', 'gemini', 'cursor', 'vscode', 'other'])
-    assert.ok(
-      ACADEMY_APPS.some((app) => app.clientId === id),
-      id,
-    )
+test('Academy connect step is one app-neutral prompt, no per-app menus', () => {
   const connect = ACADEMY_STEPS.find(({ id }) => id === 'connect')
-  assert.ok(connect?.fallbackCopy?.text.includes(ACADEMY_CONNECTOR_URL))
-  // Menu names live only on the connect cards, never in the other lessons.
-  const menus = /\b(?:Plugins|Connected apps|Add custom connector)\b/
-  for (const step of ACADEMY_STEPS.filter(({ id }) => id !== 'connect'))
-    assert.doesNotMatch(JSON.stringify(step), menus)
-  assert.doesNotMatch(academyTutorPrompt(), menus)
+  const prompt = connect?.fallbackCopy?.text ?? ''
+  assert.ok(prompt.includes(ACADEMY_CONNECTOR_URL))
+  assert.match(prompt, /official help/i)
+  assert.match(prompt, /out of date/i)
+  const apps =
+    /\b(?:ChatGPT|Claude|Gemini|Cursor|Copilot|Perplexity|Mistral|Plugins|Connected apps)\b/
+  for (const text of [
+    academyTutorPrompt(),
+    ...ACADEMY_STEPS.map((step) => JSON.stringify(step)),
+  ])
+    assert.doesNotMatch(text, apps)
 })

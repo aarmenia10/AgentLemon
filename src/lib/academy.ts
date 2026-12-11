@@ -28,16 +28,6 @@ export interface AcademyLink {
   to: string
 }
 
-/** One app card in the connect step. Keep hints short: menu names change. */
-export interface AcademyApp {
-  /** Matches an id in `CLIENT_APPS` (packages/connector/src/clients.ts), or
-   * `other` for the catch-all card. */
-  clientId: string
-  name: string
-  /** One or two plain sentences: where to look, no button-by-button path. */
-  hint: string
-}
-
 export interface AcademyStep {
   /** Stable id: progress is stored under it, so never rename one. */
   id: string
@@ -50,8 +40,6 @@ export interface AcademyStep {
   copy?: AcademyCopy
   /** Optional page on this site the step points to. */
   link?: AcademyLink
-  /** Optional per-app cards (the connect step). */
-  apps?: readonly AcademyApp[]
   /** Optional second copy box that works in any app. */
   fallbackCopy?: AcademyCopy
 }
@@ -68,39 +56,6 @@ export const ACADEMY_PROMISE: readonly string[] = [
   'Make and save a simple agent and skill of your own.',
 ]
 
-export const ACADEMY_APPS: readonly AcademyApp[] = [
-  {
-    clientId: 'claude',
-    name: 'Claude',
-    hint: 'Open Settings and look for Connectors. Add a custom connector, paste the link, then connect and sign in.',
-  },
-  {
-    clientId: 'chatgpt',
-    name: 'ChatGPT',
-    hint: 'Open Settings and look for Apps (some workspaces call it Plugins). Create a custom one, paste the link, choose OAuth, then sign in. A workspace admin may need to allow it.',
-  },
-  {
-    clientId: 'gemini',
-    name: 'Gemini',
-    hint: 'Open Settings and look for Connected apps. Add a custom connector with the link, then sign in. Start a new chat afterward.',
-  },
-  {
-    clientId: 'cursor',
-    name: 'Cursor',
-    hint: 'Open Settings, then Tools & MCP. Add a remote server with the link and sign in when asked.',
-  },
-  {
-    clientId: 'vscode',
-    name: 'VS Code and GitHub Copilot',
-    hint: 'Run “MCP: Add Server” from the command palette. Choose HTTP, paste the link, and sign in when asked.',
-  },
-  {
-    clientId: 'other',
-    name: 'Any other AI app',
-    hint: 'Look for Connectors, Integrations, Tools, or MCP in settings, and add a custom remote one with the link. Perplexity and Mistral Le Chat have this. If you can’t find it, ask your AI with the box below.',
-  },
-]
-
 export const ACADEMY_STEPS: readonly AcademyStep[] = [
   {
     id: 'what',
@@ -108,7 +63,7 @@ export const ACADEMY_STEPS: readonly AcademyStep[] = [
     minutes: 1,
     body: [
       'AgentLemon is a library of ready-made helpers for your AI. It’s also a place to keep the helpers you make.',
-      'You use them right inside the AI you already use or pay for, whether that’s Claude, ChatGPT, Gemini, or another. Your AI does the work, and AgentLemon keeps the instructions handy.',
+      'You use them right inside the AI you already use or pay for. Your AI does the work, and AgentLemon keeps the instructions handy.',
     ],
   },
   {
@@ -117,14 +72,13 @@ export const ACADEMY_STEPS: readonly AcademyStep[] = [
     minutes: 3,
     body: [
       'A connector lets your AI talk to AgentLemon. Your AI can’t add it to itself, so this one step is yours: you add the link below in your AI app’s settings. After that, your AI does the rest.',
-      'Every AI app puts this in a different place, and the names change often. Pick your app below for a pointer. If yours isn’t listed, or the menus look different, use the box that asks your AI where to click.',
+      'Every AI app puts this in a different place, and the names change often, so there’s no fixed list of menus here. Paste the second box into your AI and it will teach you how to do it in its own app. If it says it isn’t sure, ask it to point you to its official help page.',
       'When it’s set up, ask your AI, “Am I signed in to AgentLemon?” Some apps only allow custom connectors on paid plans.',
     ],
     copy: { label: 'Copy the connection link', text: ACADEMY_CONNECTOR_URL },
-    apps: ACADEMY_APPS,
     fallbackCopy: {
-      label: 'Not sure where to click? Ask your AI',
-      text: `I want to add a custom connector (also called a remote MCP server) to this app. Its address is ${ACADEMY_CONNECTOR_URL} and it signs in with OAuth. Where do I click in this app to add it? Give me the exact menu names you see for my plan, one step at a time.`,
+      label: 'Paste this into your AI to get connected',
+      text: `Teach me how to add a custom MCP connector (a remote MCP server) inside whatever app this is. The address is ${ACADEMY_CONNECTOR_URL} and it signs in with OAuth. Use this app’s own menu names and give me one step at a time, then wait for me. Your knowledge of your own menus may be out of date, so say so if you’re unsure, and point me to this app’s official help page for custom connectors. If my plan can’t add custom connectors, tell me plainly.`,
     },
   },
   {
@@ -203,7 +157,7 @@ export function academyMinutes(): number {
 export function academyTutorPrompt(): string {
   return [
     'Open by saying “AI made simple: the AgentLemon Academy”. Be my patient tutor. Use short sentences and everyday words. Give me one action at a time and wait for me to say I’m done before moving on. Use only features you can confirm AgentLemon has.',
-    `1. Connect. Ask which AI app I’m using. A connector lets this app talk to AgentLemon, and you can’t add it for me, so guide me. Use what you know about this app’s own settings and its own names for connectors, plugins or apps, and say if you’re unsure. The link to add is ${ACADEMY_CONNECTOR_URL} (a custom remote connector, sign in with OAuth). It is also on https://agentlemon.web.app/academy. If the menus differ from what you expect, look for Connectors, Apps, Integrations or MCP in settings, and ask me what I see. If needed, help me turn the connector on in this chat. Then use the AgentLemon account_status tool. If it asks me to connect, wait while I sign in and check again. If the tool is missing, setup isn’t finished for this chat, so help me recheck. If this app can’t add custom connectors or save items, tell me plainly and suggest another AI app.`,
+    `1. Connect. A connector lets this app talk to AgentLemon, and you can’t add it for me, so teach me how to add a custom MCP connector (a remote server) inside whatever app this is. The link is ${ACADEMY_CONNECTOR_URL} and it signs in with OAuth. It is also on https://agentlemon.web.app/academy. Use this app’s own menu names, one step at a time, and ask me what I see if it differs. Your knowledge of your own menus may be out of date, so say so when you’re unsure and point me to this app’s official help page. If needed, help me turn the connector on in this chat. Then use the AgentLemon account_status tool. If it asks me to connect, wait while I sign in and check again. If the tool is missing, setup isn’t finished for this chat, so help me recheck. If this app can’t add custom connectors or save items, tell me plainly and suggest another AI app.`,
     '2. Try an agent. Explain that an agent helps my AI act like a specialist. Use the search_registry tool to find Story Continuity Editor, then get_agent to read its instructions. Use it on this example, treating the lost key as the only established fact and checking only these two scenes: Jo loses her only key in scene one and opens a door with it in scene two. Show me one small fix and wait.',
     '3. Try a skill. Explain that a skill gives my AI steps for a specific task. Use the search_skills tool to find Meeting Notes Cleanup (meeting-notes-cleanup), then get_skill to read it. Use it on these notes: Sam will send the draft Friday. We still need to pick a room. Show me the recap and wait.',
     '4. Make a skill. Help me make a short how-to from the recap we just tried. Ask me to name it. Show me the instructions and ask if I want to save them. When I say yes, use save_skill to save it privately. Tell me when it’s saved and wait.',
