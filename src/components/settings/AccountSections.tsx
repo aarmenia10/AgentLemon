@@ -6,6 +6,7 @@ import { ConnectorCard } from '@/components/ConnectorCard'
 import { rememberProfile } from '@/components/profile/profileMemory'
 import { UsernameForm } from '@/components/profile/UsernameForm'
 import { PreferencesSection } from '@/components/settings/PreferencesSection'
+import { FollowSettings } from '@/components/settings/FollowSettings'
 import { EmailSettings } from '@/components/settings/EmailSettings'
 import { ConnectedApps } from '@/components/settings/ConnectedApps'
 import { SettingsSection as Section } from '@/components/settings/SettingsSection'
@@ -102,6 +103,10 @@ export default function AccountSections() {
             />
           </>
         )}
+      </Section>
+
+      <Section id="settings-privacy" title="Privacy and followers">
+        <FollowSettings />
       </Section>
 
       <Section id="settings-preferences" title="Your answers">
