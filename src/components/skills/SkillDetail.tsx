@@ -194,6 +194,7 @@ export function SkillDetail({
       {isPublic && uid !== skill.author.uid && (
         <ItemSaveActions
           kind="skill"
+          id={skill.id}
           load={async () => ({ ...skill, files: files ?? [] })}
           ready={!!files}
         />

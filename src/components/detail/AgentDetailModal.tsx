@@ -215,7 +215,11 @@ export function AgentDetailModal({
               )}
               {agent.visibility === 'public' && uid !== agent.author.uid && (
                 <div className="mt-3">
-                  <ItemSaveActions kind="agent" load={async () => agent} />
+                  <ItemSaveActions
+                    kind="agent"
+                    id={agent.id}
+                    load={async () => agent}
+                  />
                 </div>
               )}
             </div>

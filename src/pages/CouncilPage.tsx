@@ -1,3 +1,4 @@
+import { BookmarkButton } from '@/components/profile/BookmarkButton'
 import { displayAuthorHandle } from '@/lib/authorBranding'
 import { useEffect, useState } from 'react'
 import { InstallDialog } from '@/components/detail/InstallDialog'
@@ -264,6 +265,7 @@ export default function CouncilPage() {
                 Save council
               </button>
             )}
+            {view.public && <BookmarkButton kind="council" id={council.id} />}
           </div>
         )}
         {owned && (

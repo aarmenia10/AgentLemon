@@ -51,6 +51,7 @@ export function ChatItemCard({ item }: { item: HomeItem }) {
         <div className="relative z-10 mt-2.5">
           <ItemSaveActions
             kind={item.kind}
+            id={item.id}
             compact
             load={() =>
               loadPublicManifest(item.kind as 'agent' | 'skill', item.id)

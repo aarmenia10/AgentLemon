@@ -1,10 +1,11 @@
-export type MyItemsFilter = 'all' | 'agents' | 'skills' | 'councils'
+export type MyItemsFilter = 'all' | 'agents' | 'skills' | 'councils' | 'saved'
 
 const filters: readonly MyItemsFilter[] = [
   'all',
   'agents',
   'skills',
   'councils',
+  'saved',
 ]
 
 export function readMyItemsFilter(search: string): MyItemsFilter {

@@ -35,7 +35,7 @@ export function ProfileTabs<T extends string>({
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className="flex gap-6 overflow-x-auto border-b border-line px-2 sm:gap-10 sm:px-6"
+      className="flex gap-5 overflow-x-auto border-b border-line px-2 sm:gap-10 sm:px-6"
     >
       {tabs.map((tab) => {
         const active = tab.id === value
@@ -50,7 +50,7 @@ export function ProfileTabs<T extends string>({
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(tab.id)}
             className={cn(
-              '-mb-px inline-flex min-h-12 items-center gap-2 whitespace-nowrap border-b-[3px] px-1 text-base font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-accent-fg',
+              '-mb-px inline-flex min-h-12 items-center gap-2 whitespace-nowrap border-b-[3px] px-1 text-[15px] font-semibold transition-colors sm:text-base focus-visible:outline-2 focus-visible:outline-accent-fg',
               active
                 ? 'border-accent-fg text-fg'
                 : 'border-transparent text-fg-muted hover:text-fg',

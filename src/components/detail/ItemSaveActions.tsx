@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Check, Download, Layers } from 'lucide-react'
 import { useAuth } from '@/auth/AuthProvider'
 import { ChatDialog } from '@/components/chat/ChatDialog'
+import { BookmarkButton } from '@/components/profile/BookmarkButton'
 import { textLink } from '@/components/studio/parts'
 import { agentRepository } from '@/lib/agentRepository'
 import { copyItem, itemKey, appLabel } from '@/lib/stacks'
@@ -50,7 +51,10 @@ export function ItemSaveActions({
   load,
   ready = true,
   compact = false,
+  id,
 }: {
+  /** The public item's id. Shows a Bookmark button for the Saved tab. */
+  id?: string
   kind: 'agent' | 'skill'
   /** Resolves to the full manifest. Called when a button is pressed. */
   load: () => Promise<Manifest>
@@ -176,6 +180,7 @@ export function ItemSaveActions({
           )}
           {stackName ? 'On a stack' : 'Add to stack'}
         </button>
+        {id && <BookmarkButton kind={kind} id={id} compact={compact} />}
       </div>
       {(copy || stackName) && (
         <p role="status" className="text-xs text-fg-muted">
