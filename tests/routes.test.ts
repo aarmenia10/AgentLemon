@@ -173,7 +173,7 @@ test('skill pages: the list, the upload page, and one page per valid id', () => 
     routeTitle(matchRoute('/skills/pdf-forms')),
     'pdf-forms · Skills · AgentLemon',
   )
-  assert.equal(routeTitle(matchRoute('/me')), 'My items · AgentLemon')
+  assert.equal(routeTitle(matchRoute('/me')), 'Profile · AgentLemon')
 })
 
 test('stacks routes are signed in and validate the stack id', () => {

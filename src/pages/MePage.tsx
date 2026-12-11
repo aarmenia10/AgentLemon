@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { MyCouncils } from '@/components/councils/MyCouncils'
 import RequireAccount from '@/components/RequireAccount'
 import { MyAgents } from '@/components/me/MyAgents'
+import { ProfileHeader } from '@/components/me/ProfileHeader'
 import { SharedWithMe } from '@/components/me/SharedWithMe'
 import {
   myItemsFilterHref,
@@ -68,17 +69,19 @@ export default function MePage() {
 
   return (
     <RequireAccount
-      title="My items"
-      purpose="Sign in to see the agents, skills, and councils you publish, and the ones friends share with you."
+      title="Profile"
+      purpose="Sign in to see your profile, the agents, skills, and councils you publish, and the ones friends share with you."
       reason="Sign in to see your agents, skills, and councils."
     >
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-24 pt-10 sm:px-6 sm:pt-14">
-        <h1
-          tabIndex={-1}
-          className="text-fg outline-none text-4xl font-semibold tracking-[-0.02em]"
+        <ProfileHeader />
+
+        <h2
+          id="my-items"
+          className="mt-10 text-fg text-3xl font-semibold tracking-[-0.02em]"
         >
           My items
-        </h1>
+        </h2>
         <p className="mt-2 max-w-2xl text-fg-muted">
           Manage your agents, skills, and councils in one place.{' '}
           <Link
