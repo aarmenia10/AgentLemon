@@ -249,7 +249,6 @@ function RoomThread({ room, uid }: { room: ChatRoom; uid: string }) {
     }
   }, [room.id, uid])
 
-  const published = useMemo(() => catalog && new Set(catalog.keys()), [catalog])
   const messages = useMemo(() => {
     const ignored = new Set(blocked)
     return blocked === null || failed
@@ -408,7 +407,7 @@ function RoomThread({ room, uid }: { room: ChatRoom; uid: string }) {
               room={room}
               uid={uid}
               handle={handle}
-              catalog={published}
+              catalog={catalog}
             />
           )}
         </>

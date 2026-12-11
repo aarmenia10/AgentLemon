@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { chatItemRefs, chatParts, trimChatText } from '../src/lib/chat'
+import {
+  appendChatItemLink,
+  chatItemRefs,
+  chatParts,
+  searchChatShareItems,
+  trimChatText,
+} from '../src/lib/chat'
 
 test('chat links keep plain text and punctuation and display the real external domain', () => {
   const text =
@@ -73,4 +79,41 @@ test('chat text trims invisible edge characters the rules refuse', () => {
   assert.equal(trimChatText(' \u200bhello\ufeff\u200f\n'), 'hello')
   assert.equal(trimChatText('a\u200db'), 'a\u200db')
   assert.equal(trimChatText('👩‍💻'), '👩‍💻')
+})
+
+test('share picker finds public items and adds a link that renders as a card', () => {
+  const item = (
+    kind: 'agent' | 'skill' | 'council',
+    id: string,
+    likes: number,
+  ) => ({
+    kind,
+    id,
+    name: id.replace(/-/g, ' '),
+    description: 'Helps with notes',
+    authorHandle: 'sam',
+    likes,
+    updatedAt: 0,
+    to: '',
+  })
+  const items = [
+    item('skill', 'study-planner', 2),
+    item('agent', 'study-coach', 9),
+    item('council', 'job-search', 1),
+  ]
+  assert.deepEqual(
+    searchChatShareItems(items, 'study', 'all').map((entry) => entry.id),
+    ['study-coach', 'study-planner'],
+  )
+  assert.deepEqual(
+    searchChatShareItems(items, '', 'skill').map((entry) => entry.id),
+    ['study-planner'],
+  )
+  assert.equal(searchChatShareItems(items, 'zzz', 'all').length, 0)
+  const text = appendChatItemLink('Try this  ', items[1])
+  assert.equal(text, 'Try this\n/agents?agent=study-coach')
+  assert.deepEqual(chatItemRefs(text, new Set(['agent:study-coach'])), [
+    { kind: 'agent', id: 'study-coach' },
+  ])
+  assert.equal(appendChatItemLink('', items[0]), '/skills/study-planner')
 })

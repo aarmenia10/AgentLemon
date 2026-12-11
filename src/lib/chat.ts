@@ -1,4 +1,4 @@
-import { homeItemLink, type HomeItemKind } from './homeFeed'
+import { homeItemLink, type HomeItem, type HomeItemKind } from './homeFeed'
 
 export const CHAT_PAGE_SIZE = 50
 export const MAX_MESSAGE_LENGTH = 1000
@@ -145,4 +145,35 @@ export function chatItemRefs(
     if (refs.size === MAX_CHAT_ITEMS) break
   }
   return [...refs.values()]
+}
+
+export type ChatShareFilter = 'all' | HomeItemKind
+export const CHAT_SHARE_RESULTS = 30
+
+/** Public catalog items that match a share-picker search, best likes first. */
+export function searchChatShareItems(
+  items: Iterable<HomeItem>,
+  query: string,
+  filter: ChatShareFilter,
+): HomeItem[] {
+  const words = query.toLowerCase().split(/\s+/u).filter(Boolean)
+  return [...items]
+    .filter(
+      (item) =>
+        (filter === 'all' || item.kind === filter) &&
+        words.every((word) =>
+          `${item.name} ${item.id} ${item.description} ${item.authorHandle}`
+            .toLowerCase()
+            .includes(word),
+        ),
+    )
+    .sort((a, b) => b.likes - a.likes || a.name.localeCompare(b.name))
+    .slice(0, CHAT_SHARE_RESULTS)
+}
+
+/** Add an item's link to the draft on its own line, so it renders as a card. */
+export function appendChatItemLink(text: string, item: HomeItem): string {
+  const link = homeItemLink(item.kind, item.id)
+  const base = text.replace(/\s+$/u, '')
+  return base ? `${base}\n${link}` : link
 }
