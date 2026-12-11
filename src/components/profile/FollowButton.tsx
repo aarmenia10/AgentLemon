@@ -1,0 +1,197 @@
+import { Check, Loader2, Lock, UserPlus } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useAuth } from '@/auth/AuthProvider'
+import { describeServiceError, isPermissionDenied } from '@/lib/studioErrors'
+import { Link } from '@/router/Router'
+import { RESERVED_HANDLES } from '@/services/profiles'
+import { primaryButton, secondaryButton, textLink } from '../studio/parts'
+import { readProfileMemory } from './profileMemory'
+
+type Follow = 'none' | 'pending' | 'active'
+type Load =
+  | { kind: 'loading' }
+  | { kind: 'error'; text: string }
+  | {
+      kind: 'ready'
+      target: string
+      follow: Follow
+      isPrivate: boolean
+      /** Null when the follower count is hidden from this visitor. */
+      followers: number | null
+    }
+
+/**
+ * Follow, Request to follow, Requested or Following on a profile, with the
+ * follower count and a private-account note. Reads happen only for a
+ * signed-in visitor, so a signed-out profile still costs no Firestore reads.
+ */
+export function FollowButton({
+  handle,
+  authorUid,
+}: {
+  handle: string
+  /** From the catalog. Null when the author has no public agents. */
+  authorUid: string | null
+}) {
+  const { status, user } = useAuth()
+  const me = user?.uid ?? null
+  const mine =
+    !!user &&
+    (authorUid === user.uid || readProfileMemory(user.uid)?.handle === handle)
+  const reserved = RESERVED_HANDLES.some((reserved) => reserved === handle)
+  const active = status === 'signed-in' && !!me && !mine && !reserved
+  const [load, setLoad] = useState<Load>({ kind: 'loading' })
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!active || !me) return
+    let live = true
+    setLoad({ kind: 'loading' })
+    ;(async () => {
+      const [profiles, follows] = await Promise.all([
+        import('@/services/profiles'),
+        import('@/services/follows'),
+      ])
+      const target =
+        authorUid ?? (await profiles.getProfileByHandle(handle))?.uid ?? null
+      if (!target) {
+        if (live)
+          setLoad({
+            kind: 'error',
+            text: `@${handle} has no account you can follow.`,
+          })
+        return
+      }
+      const [existing, isPrivate, followers] = await Promise.all([
+        follows.getFollow(me, target),
+        follows.isAccountPrivate(target),
+        follows.countFollowers(target).catch(() => null),
+      ])
+      if (live)
+        setLoad({
+          kind: 'ready',
+          target,
+          follow: existing?.status ?? 'none',
+          isPrivate,
+          followers,
+        })
+    })().catch(
+      (error) =>
+        live &&
+        setLoad({ kind: 'error', text: describeServiceError(error, 'load') }),
+    )
+    return () => {
+      live = false
+    }
+  }, [active, me, authorUid, handle])
+
+  if (!active) return null
+  if (load.kind === 'loading')
+    return (
+      <p aria-busy="true" className="text-sm text-fg-muted">
+        Loading follow options.
+      </p>
+    )
+  if (load.kind === 'error')
+    return (
+      <p role="status" className="text-sm text-fg">
+        {load.text}
+      </p>
+    )
+
+  const ready = load
+  async function onPress() {
+    if (!user || busy) return
+    setMessage(null)
+    if (ready.follow === 'none' && !user.emailVerified) {
+      setMessage(
+        'Confirm your email first. Following unlocks once it is confirmed.',
+      )
+      return
+    }
+    setBusy(true)
+    try {
+      const follows = await import('@/services/follows')
+      if (ready.follow === 'none') {
+        const result = await follows.followUser(ready.target)
+        setLoad({ ...ready, follow: result })
+        if (result === 'pending')
+          setMessage(`Request sent. @${handle} has to approve it.`)
+      } else {
+        await follows.unfollowUser(ready.target)
+        setLoad({ ...ready, follow: 'none' })
+      }
+    } catch (error) {
+      setMessage(
+        isPermissionDenied(error)
+          ? 'The server refused that. Check that your email is confirmed and your username is set.'
+          : 'Could not update. Try again.',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const label =
+    ready.follow === 'active'
+      ? 'Following'
+      : ready.follow === 'pending'
+        ? 'Requested'
+        : ready.isPrivate
+          ? 'Request to follow'
+          : 'Follow'
+  const title =
+    ready.follow === 'active'
+      ? 'Press to unfollow'
+      : ready.follow === 'pending'
+        ? 'Press to cancel your request'
+        : undefined
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <button
+          type="button"
+          onClick={onPress}
+          title={title}
+          aria-disabled={busy || undefined}
+          className={ready.follow === 'none' ? primaryButton : secondaryButton}
+        >
+          {busy ? (
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          ) : ready.follow === 'active' ? (
+            <Check className="size-4" aria-hidden="true" />
+          ) : (
+            <UserPlus className="size-4" aria-hidden="true" />
+          )}
+          {label}
+        </button>
+        {ready.followers !== null && (
+          <span className="text-sm text-fg-muted">
+            <span className="font-semibold text-fg">{ready.followers}</span>{' '}
+            {ready.followers === 1 ? 'follower' : 'followers'}
+          </span>
+        )}
+      </div>
+      {ready.isPrivate && (
+        <p className="flex items-center gap-1.5 text-sm text-fg-muted">
+          <Lock className="size-4 shrink-0" aria-hidden="true" />
+          {ready.followers === null
+            ? 'Private account. Followers are visible once your request is approved.'
+            : 'Private account. Follow requests need approval.'}
+        </p>
+      )}
+      {message && (
+        <p role="status" className="text-sm text-fg">
+          {message}{' '}
+          {message.startsWith('Confirm') && (
+            <Link to="/settings" className={textLink}>
+              Open Settings
+            </Link>
+          )}
+        </p>
+      )}
+    </div>
+  )
+}

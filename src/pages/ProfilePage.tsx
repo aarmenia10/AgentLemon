@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { AgentGrid } from '@/components/AgentGrid'
 import { AgentDetailModal } from '@/components/detail/AgentDetailModal'
 import { AddFriendButton } from '@/components/profile/AddFriendButton'
+import { FollowButton } from '@/components/profile/FollowButton'
 import { authorProfile } from '@/components/profile/authorProfile'
 import { VERIFIED_AUTHOR_LABEL } from '@/components/ui'
 import { agentRepository } from '@/lib/agentRepository'
@@ -68,7 +69,8 @@ export default function ProfilePage() {
             )}
           </div>
           {profile && (
-            <div className="mt-5">
+            <div className="mt-5 space-y-4">
+              <FollowButton handle={handle} authorUid={profile.uid} />
               <AddFriendButton handle={handle} authorUid={profile.uid} />
             </div>
           )}
