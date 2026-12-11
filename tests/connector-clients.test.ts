@@ -293,3 +293,33 @@ test('an app that sends no scope is offered read and save, and the person can st
     [READ],
   )
 })
+
+test('the MCP address answers a client that sends a narrow Accept header', async () => {
+  const client = connectorClient()
+  const init = JSON.stringify({
+    jsonrpc: '2.0',
+    id: 1,
+    method: 'initialize',
+    params: {
+      protocolVersion: '2025-03-26',
+      capabilities: {},
+      clientInfo: { name: 'probe', version: '1' },
+    },
+  })
+  for (const path of ['/mcp', '/account/mcp'])
+    for (const accept of ['application/json', '*/*', undefined]) {
+      const response = await client.request(path, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(accept && { Accept: accept }),
+        },
+        body: init,
+      })
+      assert.equal(response.status, 200, `${path} ${accept}`)
+      assert.equal(
+        (await response.json()).result.serverInfo.name,
+        'agentlemon-connector',
+      )
+    }
+})
