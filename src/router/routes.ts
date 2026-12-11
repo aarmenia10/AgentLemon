@@ -201,7 +201,7 @@ export function routeTitle(route: Route): string {
     case 'about':
       return `About AgentLemon · ${SITE}`
     case 'me':
-      return `My items · ${SITE}`
+      return `Profile · ${SITE}`
     case 'settings':
       return `Settings · ${SITE}`
     case 'connect':

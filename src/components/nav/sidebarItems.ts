@@ -2,12 +2,12 @@ import {
   ClipboardCheck,
   Bug,
   FilePlus2,
-  LayoutGrid,
   Orbit,
   Palette,
   Plus,
   Settings,
   Sparkles,
+  UserRound,
   Users,
   type LucideIcon,
 } from 'lucide-react'
@@ -56,7 +56,7 @@ export function accountItems(options: {
   newBugReports: number | null
 }): SidebarItem[] {
   const items: SidebarItem[] = [
-    { id: 'me', to: '/me', label: 'My items', icon: LayoutGrid },
+    { id: 'me', to: '/me', label: 'Profile', icon: UserRound },
     { id: 'friends', to: '/friends', label: 'Friends', icon: Users },
     {
       id: 'stacks',
