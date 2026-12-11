@@ -102,6 +102,8 @@ service cloud.firestore {
           && followData().keys().hasAll(['follower_uid', 'target_uid', 'status', 'created_at'])
           && followData().follower_uid == follower && followData().target_uid == uid
           && exists(userPath(follower)) && exists(userPath(uid))
+          // Someone the target has blocked cannot follow or request to follow.
+          && !exists(/databases/$(database)/documents/users/$(uid)/chat_blocks/$(follower))
           && ((accountPrivate(uid) && followData().status == 'pending')
             || (!accountPrivate(uid) && followData().status == 'active'))
           && followData().created_at == request.time;
@@ -125,7 +127,9 @@ service cloud.firestore {
         allow create: if signedIn() && request.auth.uid == uid && uid != blockedUid
           && validChatUid(blockedUid)
           && request.resource.data.keys().hasOnly(['created_at'])
-          && request.resource.data.created_at == request.time;
+          && request.resource.data.created_at == request.time
+          // A block removes the blocked user as a follower in the same write.
+          && !existsAfter(followPath(uid, blockedUid));
       }
     }
     // One-way follows and public/private accounts. A private account holds new

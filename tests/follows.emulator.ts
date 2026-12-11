@@ -16,6 +16,7 @@ import {
   serverTimestamp,
   setDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore'
 import { createFollowStore } from '../src/services/followStore'
 
@@ -225,6 +226,37 @@ test('follows and private accounts', async (t) => {
       await assertSucceeds(s('alice').setPrivate(false))
       assert.equal(await s('alice').countFollowers('alice'), 2)
       assert.equal(await s('bob').isPrivate('alice'), false)
+    })
+    await t.test('blocking removes and stops followers', async () => {
+      const block = (owner: string, blocked: string) =>
+        doc(db[owner], 'users', owner, 'chat_blocks', blocked)
+      const blockAndRemove = (owner: string, blocked: string) => {
+        const batch = writeBatch(db[owner])
+        batch.set(block(owner, blocked), { created_at: serverTimestamp() })
+        batch.delete(doc(db[owner], 'users', owner, 'followers', blocked))
+        return batch.commit()
+      }
+      // A block that leaves the follower in place is refused.
+      await assertFails(
+        setDoc(block('alice', 'erin'), { created_at: serverTimestamp() }),
+      )
+      await assertSucceeds(blockAndRemove('alice', 'erin'))
+      assert.equal(await s('alice').getFollow('erin', 'alice'), null)
+      assert.equal(await s('alice').countFollowers('alice'), 1)
+      // The blocked user cannot follow a public account again.
+      await assertFails(s('erin').follow('alice'))
+      // Nor send a request to a private one.
+      await assertSucceeds(
+        setDoc(block('bob', 'carol'), { created_at: serverTimestamp() }),
+      )
+      await assertFails(s('carol').follow('bob'))
+      // Blocking also clears a pending request.
+      assert.equal(await s('dave').follow('bob'), 'pending')
+      await assertSucceeds(blockAndRemove('bob', 'dave'))
+      assert.equal(await s('bob').getFollow('dave', 'bob'), null)
+      // Unblocking lets them follow again.
+      await assertSucceeds(deleteDoc(block('alice', 'erin')))
+      assert.equal(await s('erin').follow('alice'), 'active')
     })
   } finally {
     await env.cleanup()

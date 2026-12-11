@@ -259,10 +259,14 @@ export function watchChatBlocks(
 
 export function setChatBlock(uid: string, blocked: string, block: boolean) {
   const ref = doc(blocksRef(uid), blocked)
+  // Blocking also removes the blocked user as a follower (or their pending
+  // request); the rules refuse a block that leaves the follow in place.
+  const follow = doc(ref.firestore, 'users', uid, 'followers', blocked)
   return block
     ? runTransaction(ref.firestore, async (tx) => {
         if (!(await tx.get(ref)).exists())
           tx.set(ref, { created_at: serverTimestamp() })
+        tx.delete(follow)
       })
     : deleteDoc(ref)
 }
