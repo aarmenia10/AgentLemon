@@ -420,6 +420,30 @@ test('phase 1 chat rules', async (t) => {
     )
 
     await t.test(
+      'only admins list bans and mutes, in bounded pages',
+      async () => {
+        const muteDoc = doc(admin, mute('chat-alice'))
+        const banDoc = doc(admin, ban('chat-alice'))
+        await assertSucceeds(setDoc(muteDoc, restriction()))
+        await assertSucceeds(setDoc(banDoc, restriction()))
+        const bans = (db: Firestore, n = 50) =>
+          getDocs(query(collection(db, 'chat_bans'), limit(n)))
+        const mutes = (db: Firestore, n = 50) =>
+          getDocs(query(collectionGroup(db, 'mutes'), limit(n)))
+        assert.equal((await assertSucceeds(bans(admin))).size, 1)
+        assert.equal((await assertSucceeds(mutes(admin))).size, 1)
+        await assertFails(bans(alice))
+        await assertFails(mutes(alice))
+        await assertFails(bans(admin, 51))
+        await assertFails(mutes(admin, 51))
+        await assertFails(getDocs(collection(admin, 'chat_bans')))
+        await assertFails(getDocs(collectionGroup(admin, 'mutes')))
+        await assertSucceeds(deleteDoc(banDoc))
+        await assertSucceeds(deleteDoc(muteDoc))
+      },
+    )
+
+    await t.test(
       'blocks are private to the owner, including from admins',
       async () => {
         const path = 'users/chat-alice/chat_blocks/chat-bob'

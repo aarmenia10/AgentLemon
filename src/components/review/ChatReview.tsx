@@ -15,6 +15,7 @@ import {
   type ChatRoom,
 } from '@/services/chat'
 import { ChatReportQueue } from './ChatReportQueue'
+import { ChatRestrictionRegistry } from './ChatRestrictionRegistry'
 
 const SETTINGS = [
   {
@@ -113,6 +114,7 @@ export function ChatReview() {
       </section>
       {settings && <SettingsForm settings={settings} />}
       <ChatReportQueue uid={uid} />
+      <ChatRestrictionRegistry />
     </div>
   )
 }
