@@ -41,6 +41,7 @@ import './featured.emulator'
 import './stacks.emulator'
 import './chat.emulator'
 import './follows.emulator'
+import './profile-details.emulator'
 
 async function snapshotPublicFiles() {
   const files = new Map<string, string>()
