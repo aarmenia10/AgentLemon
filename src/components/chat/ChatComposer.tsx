@@ -1,8 +1,22 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Send } from 'lucide-react'
+import { Send, Share2 } from 'lucide-react'
 import { useAuth } from '@/auth/AuthProvider'
-import { inputClass, primaryButton, textLink } from '@/components/studio/parts'
-import { chatItemRefs, MAX_MESSAGE_LENGTH, trimChatText } from '@/lib/chat'
+import {
+  inputClass,
+  primaryButton,
+  secondaryButton,
+  textLink,
+} from '@/components/studio/parts'
+import {
+  appendChatItemLink,
+  chatItemKey,
+  chatItemRefs,
+  MAX_CHAT_ITEMS,
+  MAX_MESSAGE_LENGTH,
+  trimChatText,
+} from '@/lib/chat'
+import type { HomeItem } from '@/lib/homeFeed'
+import { ChatSharePicker } from './ChatSharePicker'
 import { Link } from '@/router/Router'
 import {
   postChatMessage,
@@ -34,7 +48,7 @@ export function ChatComposer({
   room: ChatRoom
   uid: string
   handle: string | null | undefined
-  catalog: ReadonlySet<string> | null
+  catalog: ReadonlyMap<string, HomeItem> | null
 }) {
   const { user } = useAuth()
   const [state, setState] = useState<PostingState>({})
@@ -45,6 +59,7 @@ export function ChatComposer({
   const [sending, setSending] = useState(false)
   const [notice, setNotice] = useState('')
   const [localPost, setLocalPost] = useState(0)
+  const [picking, setPicking] = useState(false)
 
   useEffect(() => {
     if (room.archived || !user?.emailVerified || !handle) return
@@ -184,7 +199,7 @@ export function ChatComposer({
         uid,
         handle,
         message,
-        chatItemRefs(message, catalog),
+        chatItemRefs(message, new Set(catalog.keys())),
       )
       setText('')
       setLocalPost(sentAt)
@@ -233,11 +248,44 @@ export function ChatComposer({
                 : 'Slow mode off'}
           </span>
         </div>
-        <button type="submit" className={primaryButton} disabled={!canSend}>
-          <Send className="size-4" aria-hidden="true" />
-          {sending ? 'Sending…' : 'Send'}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            className={secondaryButton}
+            disabled={sending || catalog === null}
+            onClick={() => setPicking(true)}
+          >
+            <Share2 className="size-4" aria-hidden="true" />
+            <span className="sm:hidden">Share</span>
+            <span className="hidden sm:inline">Share skill or agent</span>
+          </button>
+          <button type="submit" className={primaryButton} disabled={!canSend}>
+            <Send className="size-4" aria-hidden="true" />
+            {sending ? 'Sending…' : 'Send'}
+          </button>
+        </div>
       </div>
+      {picking && catalog && (
+        <ChatSharePicker
+          items={catalog}
+          close={() => setPicking(false)}
+          pick={(item) => {
+            const next = appendChatItemLink(text, item)
+            const shared = chatItemRefs(next, new Set(catalog.keys()))
+            if (
+              shared.length > MAX_CHAT_ITEMS ||
+              (shared.length === MAX_CHAT_ITEMS &&
+                !shared.some((ref) => chatItemKey(ref) === chatItemKey(item)))
+            ) {
+              setError(`A message can hold up to ${MAX_CHAT_ITEMS} cards.`)
+            } else {
+              setError('')
+              setText(next)
+            }
+            setPicking(false)
+          }}
+        />
+      )}
       {count > MAX_MESSAGE_LENGTH && (
         <p className="text-danger-text">
           Shorten your message to {MAX_MESSAGE_LENGTH} characters.

@@ -11,6 +11,7 @@ import { ReportDialog } from '@/components/ratings/ReportDialog'
 import { fetchRatings, type RatingData } from '@/lib/blockedWords'
 import { formatRelativeTime } from '@/lib/format'
 import { InstallDialog } from '@/components/detail/InstallDialog'
+import { ItemSaveActions } from '@/components/detail/ItemSaveActions'
 import { skillInstallText } from '@/lib/installText'
 import { formatBytes, skillBytes } from '@/lib/skillRepository'
 import { SKILL_INSTRUCTIONS_PATH } from '@/lib/skillSchema'
@@ -189,6 +190,14 @@ export function SkillDetail({
           </p>
         )}
       </div>
+
+      {isPublic && uid !== skill.author.uid && (
+        <ItemSaveActions
+          kind="skill"
+          load={async () => ({ ...skill, files: files ?? [] })}
+          ready={!!files}
+        />
+      )}
 
       <section className="space-y-3">
         <InstallDialog

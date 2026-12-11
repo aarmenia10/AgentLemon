@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Ellipsis } from 'lucide-react'
 import { cn } from '@/components/ui'
 import { CHAT_LINK_REL, chatItemKey, chatParts } from '@/lib/chat'
@@ -65,6 +65,36 @@ export function ChatMessageRow({
     const item = catalog.get(key)
     return linked.has(key) && item ? [item] : []
   })
+  // A link that shows as a card is not repeated as raw text above it.
+  const shown = new Set(cards.map(chatItemKey))
+  const text = parts.flatMap<ReactNode>((part, index) => {
+    if (typeof part === 'string') return [part]
+    if (part.item && shown.has(chatItemKey(part.item))) return []
+    const className = 'rounded text-accent-fg underline underline-offset-2'
+    if (!part.domain)
+      return [
+        <Link
+          key={index}
+          to={part.href}
+          rel={CHAT_LINK_REL}
+          className={className}
+        >
+          {part.text}
+        </Link>,
+      ]
+    return [
+      <a
+        key={index}
+        href={part.href}
+        rel={CHAT_LINK_REL}
+        target="_blank"
+        className={className}
+      >
+        {part.text}{' '}
+        <span className="text-xs text-fg-muted">({part.domain})</span>
+      </a>,
+    ]
+  })
   return (
     <li className="flex min-w-0 items-start gap-2 rounded-xl px-2 py-2.5 sm:gap-3 sm:px-3">
       <span
@@ -89,38 +119,11 @@ export function ChatMessageRow({
           <p className="mt-1 text-fg-muted italic">Message deleted.</p>
         ) : (
           <>
-            <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">
-              {parts.map((part, index) => {
-                if (typeof part === 'string') return part
-                const className =
-                  'rounded text-accent-fg underline underline-offset-2'
-                if (!part.domain)
-                  return (
-                    <Link
-                      key={index}
-                      to={part.href}
-                      rel={CHAT_LINK_REL}
-                      className={className}
-                    >
-                      {part.text}
-                    </Link>
-                  )
-                return (
-                  <a
-                    key={index}
-                    href={part.href}
-                    rel={CHAT_LINK_REL}
-                    target="_blank"
-                    className={className}
-                  >
-                    {part.text}{' '}
-                    <span className="text-xs text-fg-muted">
-                      ({part.domain})
-                    </span>
-                  </a>
-                )
-              })}
-            </p>
+            {text.some((part) => typeof part !== 'string' || part.trim()) && (
+              <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                {text}
+              </p>
+            )}
             {cards.length > 0 && (
               <div className="mt-2 grid max-w-lg gap-1.5">
                 {cards.map((item) => (

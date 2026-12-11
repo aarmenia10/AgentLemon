@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useAuth } from '@/auth/AuthProvider'
+import { ItemSaveActions } from './ItemSaveActions'
 import { formatCount, formatRelativeTime } from '@/lib/format'
 import { lockBodyScroll } from '@/lib/scrollLock'
 import { TOOL_TYPE_LABELS, type AgentManifest, type AgentTool } from '@/types/agent'
@@ -211,6 +212,11 @@ export function AgentDetailModal({
                 <p className="mt-1 text-xs text-fg-muted">
                   {publicOriginLabel(originApp)}
                 </p>
+              )}
+              {agent.visibility === 'public' && uid !== agent.author.uid && (
+                <div className="mt-3">
+                  <ItemSaveActions kind="agent" load={async () => agent} />
+                </div>
               )}
             </div>
             <button
