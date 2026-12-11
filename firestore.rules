@@ -1263,6 +1263,10 @@ service cloud.firestore {
       allow get: if isAdmin() || (signedIn() && request.auth.uid == reporterUid);
       allow list: if isAdmin() && bounded();
     }
+    // Admins list every room's mutes for the moderation registry. Nobody else can.
+    match /{path=**}/mutes/{uid} {
+      allow list: if isAdmin() && bounded();
+    }
     match /chat_settings/{id} {
       allow get: if signedIn() && id == 'current';
       allow create, update: if id == 'current' && isAdmin()
@@ -1275,6 +1279,7 @@ service cloud.firestore {
     }
     match /chat_bans/{uid} {
       allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin() && bounded();
       allow create, update: if isAdmin() && validChatUid(uid) && validChatRestriction(request.resource.data);
       allow delete: if isAdmin();
     }

@@ -354,6 +354,78 @@ export function liftChatRestriction(uid: string, roomId?: string) {
   return deleteDoc(restrictionRef(uid, roomId))
 }
 
+export interface ChatRestrictionRow {
+  uid: string
+  /** Room id for a mute, null for a chat-wide ban. */
+  roomId: string | null
+  ends_at: Timestamp | null
+  created_at: Timestamp
+  created_by: string
+  handle: string | null
+  createdByHandle: string | null
+}
+
+async function handlesFor(uids: string[]) {
+  const { db } = getFirebaseServices()
+  const handles = new Map<string, string | null>()
+  await Promise.all(
+    [...new Set(uids)].map(async (uid) => {
+      try {
+        const snap = await getDocFromServer(doc(db, 'users', uid))
+        handles.set(uid, (snap.get('handle') as string | undefined) ?? null)
+      } catch {
+        handles.set(uid, null)
+      }
+    }),
+  )
+  return handles
+}
+
+async function restrictionPage(
+  source: ReturnType<typeof collection> | ReturnType<typeof collectionGroup>,
+  roomOf: (row: QueryDocumentSnapshot) => string | null,
+  cursor?: ChatCursor,
+) {
+  const snap = await getDocsFromServer(
+    query(
+      source,
+      limit(CHAT_PAGE_SIZE),
+      ...(cursor ? [startAfter(cursor)] : []),
+    ),
+  )
+  const handles = await handlesFor(
+    snap.docs.flatMap((row) => [row.id, row.get('created_by') as string]),
+  )
+  return {
+    rows: snap.docs.map((row): ChatRestrictionRow => ({
+      uid: row.id,
+      roomId: roomOf(row),
+      ends_at: row.get('ends_at') ?? null,
+      created_at: row.get('created_at'),
+      created_by: row.get('created_by'),
+      handle: handles.get(row.id) ?? null,
+      createdByHandle: handles.get(row.get('created_by')) ?? null,
+    })),
+    cursor: snap.size === CHAT_PAGE_SIZE ? snap.docs.at(-1)! : null,
+  }
+}
+
+export function listChatBans(cursor?: ChatCursor) {
+  return restrictionPage(
+    collection(getFirebaseServices().db, 'chat_bans'),
+    () => null,
+    cursor,
+  )
+}
+
+export function listChatMutes(cursor?: ChatCursor) {
+  return restrictionPage(
+    collectionGroup(getFirebaseServices().db, 'mutes'),
+    (row) => row.ref.parent.parent!.id,
+    cursor,
+  )
+}
+
 export interface ChatReport {
   roomId: string
   messageId: string
