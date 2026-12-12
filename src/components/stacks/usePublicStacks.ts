@@ -121,6 +121,14 @@ export function usePublicStacks(
   /** How many items a stack would show to visitors. */
   const shownCount = (id: string) =>
     doc && keys ? (buildPublicStack(doc, id, pins, keys)?.items.length ?? 0) : 0
+  /** Own items on a stack that are not public, so it cannot be shown yet. */
+  const privateKeys = (id: string): string[] =>
+    doc && keys
+      ? Object.entries(doc.placements)
+          .filter(([key, p]) => p.stacks.includes(id) && !keys.has(key))
+          .map(([key]) => key)
+          .sort()
+      : []
   const hiddenCount = (id: string) => {
     if (!doc) return 0
     const total = Object.values(doc.placements).filter((p) =>
@@ -145,5 +153,6 @@ export function usePublicStacks(
     error,
     shownCount,
     hiddenCount,
+    privateKeys,
   }
 }

@@ -361,7 +361,7 @@ function MapHeader({
 function StacksScreen() {
   const state = useStacks()
   const pins = usePinsDoc()
-  usePublicStacks(state.doc, pins.doc, { keepCurrent: true })
+  const sharing = usePublicStacks(state.doc, pins.doc, { keepCurrent: true })
   const now = useNow()
   const visible = usePageVisible()
   const wide = useMediaQuery('(min-width: 768px)')
@@ -517,6 +517,7 @@ function StacksScreen() {
               moves={state.recentMoves}
               actions={boardActions}
               highlight={highlight}
+              sharing={sharing}
             />
           ) : (
             <PhoneStacks
@@ -526,6 +527,7 @@ function StacksScreen() {
               move={state.move}
               remove={state.remove}
               openSplit={(id) => setSplit({ id })}
+              sharing={sharing}
             />
           )}
           <PinnedItems stacks={doc.stacks} pins={pins} />

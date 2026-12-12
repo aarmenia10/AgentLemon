@@ -66,7 +66,13 @@ for (const width of [1440, 375]) {
         },
       ],
       rules: [{ id: 'r1', when: { saved_from: 'claude' }, to: 'claude' }],
-      placements: {},
+      placements: {
+        'skill:my-private-draft': {
+          stacks: ['claude'],
+          placed_by: 'user',
+          updated_at: '2026-12-12T00:00:00.000Z',
+        },
+      },
       updated_at: '2026-12-12T00:00:00.000Z',
     })
     const errors = []
@@ -80,10 +86,43 @@ for (const width of [1440, 375]) {
     await mine.getByRole('button', { name: /Claude/ }).click()
     await mine.getByText(/Pinned at v/).waitFor()
 
+    // A stack with a private item cannot go public: a dialog explains why.
+    await mine.goto(`${preview}/stacks?view=board`)
+    const cardSwitch = mine.getByRole('switch', {
+      name: 'Show Claude on your profile',
+    })
+    await cardSwitch.waitFor()
+    await mine.waitForFunction(
+      () => !document.querySelector('[role=switch]')?.hasAttribute('disabled'),
+    )
+    await cardSwitch.click()
+    const dialog = mine.getByRole('dialog')
+    await dialog
+      .getByRole('heading', {
+        name: 'This stack has items that are not public',
+      })
+      .waitFor()
+    await dialog.getByText('my-private-draft').waitFor()
+    if (shots) await mine.screenshot({ path: `${shots}/popup-${width}.png` })
+    assert.equal(
+      (await db.doc(`profile_stacks/${owner.uid}`).get()).exists,
+      false,
+    )
+    await dialog.getByRole('button', { name: 'Keep it private' }).click()
+    if (shots)
+      await mine.screenshot({
+        path: `${shots}/board-switch-${width}.png`,
+        fullPage: true,
+      })
+    // The private item gets published (reviewed and approved): now it can go.
+    await db.doc(`users/${owner.uid}/private/stacks`).update({
+      placements: {},
+    })
+
     // Private by default: no public copy yet.
     await mine.goto(`${preview}/stacks/claude`)
     const toggle = mine.getByRole('switch', {
-      name: 'Show this stack on your profile',
+      name: 'Show Claude on your profile',
     })
     await toggle.waitFor()
     await mine.getByText('Only you can see this stack.').waitFor()
@@ -126,7 +165,7 @@ for (const width of [1440, 375]) {
 
     // Turning it off removes it from the profile.
     await mine
-      .getByRole('switch', { name: 'Show this stack on your profile' })
+      .getByRole('switch', { name: 'Show Claude on your profile' })
       .click()
     await mine.getByText('Only you can see this stack.').waitFor()
     const after = (await db.doc(`profile_stacks/${owner.uid}`).get()).data()

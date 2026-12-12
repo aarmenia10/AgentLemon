@@ -27,6 +27,7 @@ import {
   STACK_NAME_MAX,
   updateStack,
 } from '@/lib/stacks'
+import { StackShareSwitch } from '@/components/stacks/StackShareSwitch'
 import { usePublicStacks } from '@/components/stacks/usePublicStacks'
 import { PinnedItems, usePinsDoc } from '@/components/stacks/PinnedItems'
 import { pinnedBriefText } from '@/lib/stackPins'
@@ -430,45 +431,23 @@ function SettingsScreen({ id }: { id: string }) {
             aria-labelledby="stack-public-heading"
             className="rounded-3xl bg-surface p-5"
           >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2
-                  id="stack-public-heading"
-                  className="text-base font-semibold text-fg"
-                >
-                  Show on your profile
-                </h2>
-                <p className="mt-1 text-sm text-fg-muted">
-                  {sharing.isPublic(stack.id)
-                    ? 'Anyone signed in can see this stack on your profile.'
-                    : 'Only you can see this stack.'}{' '}
-                  Only public items are shown ({sharing.shownCount(stack.id)}{' '}
-                  now).
-                  {sharing.hiddenCount(stack.id) > 0 &&
-                    ` ${sharing.hiddenCount(stack.id)} private ${sharing.hiddenCount(stack.id) === 1 ? 'item stays' : 'items stay'} hidden.`}
-                </p>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={sharing.isPublic(stack.id)}
-                aria-label="Show this stack on your profile"
-                disabled={!sharing.ready || sharing.busy}
-                onClick={() =>
-                  void sharing.setPublic(stack.id, !sharing.isPublic(stack.id))
-                }
-                className={`relative h-7 w-12 shrink-0 rounded-full transition disabled:opacity-50 ${sharing.isPublic(stack.id) ? 'bg-accent' : 'bg-surface-2'}`}
-              >
-                <span
-                  className={`absolute top-0.5 size-6 rounded-full bg-fg transition-all ${sharing.isPublic(stack.id) ? 'left-[22px]' : 'left-0.5'}`}
-                />
-              </button>
-            </div>
-            {sharing.error && (
-              <p role="alert" className="mt-2 text-sm text-danger-text">
-                {sharing.error}
-              </p>
-            )}
+            <h2
+              id="stack-public-heading"
+              className="text-base font-semibold text-fg"
+            >
+              Show on your profile
+            </h2>
+            <p className="mt-1 mb-3 text-sm text-fg-muted">
+              {sharing.isPublic(stack.id)
+                ? 'Anyone signed in can see this stack on your profile.'
+                : 'Only you can see this stack.'}{' '}
+              A stack can be public only when every item on it is public.
+            </p>
+            <StackShareSwitch
+              stack={stack}
+              items={state.items}
+              sharing={sharing}
+            />
           </section>
           <PinnedItems stacks={doc.stacks} stackId={stack.id} pins={pins} />
           <section aria-labelledby="stack-brief-heading">
