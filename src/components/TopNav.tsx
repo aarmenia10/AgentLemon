@@ -1,5 +1,6 @@
 import { Link, useRoute } from '@/router/Router'
 import { AccountMenu } from './auth/AccountMenu'
+import { UpdatesBell } from './nav/UpdatesBell'
 import { LemonMark } from './brand/LemonMark'
 import { Wordmark } from './brand/Wordmark'
 import { NavSearch } from './nav/NavSearch'
@@ -67,7 +68,8 @@ export function TopNav() {
         <NavSearch />
 
         {/* Never squeezed: the search narrows first. */}
-        <div className="flex shrink-0 items-center">
+        <div className="relative flex shrink-0 items-center">
+          <UpdatesBell />
           <AccountMenu />
         </div>
       </div>

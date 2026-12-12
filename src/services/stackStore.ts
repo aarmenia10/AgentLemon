@@ -22,6 +22,7 @@ import {
   validateStackActivity,
   validateStacksDoc,
 } from '../lib/stacks'
+import { emptyPins, readStackPins, type StackPinsDoc } from '../lib/stackPins'
 import type { ActivityEvent, StackActivityDoc, StacksDoc } from '../types/stack'
 
 export type StackChange = (doc: StacksDoc) => StacksDoc
@@ -209,6 +210,48 @@ export function createStackStore(db: Firestore, uid: string) {
 }
 
 export type StackStore = ReturnType<typeof createStackStore>
+
+/**
+ * Pinned public items: `users/{uid}/private/stack_pins`, owner-only. Each
+ * change runs in a transaction so two tabs never overwrite each other.
+ */
+export function createStackPinStore(db: Firestore, uid: string) {
+  const ref = () => doc(db, 'users', uid, 'private', 'stack_pins')
+  return {
+    async load(): Promise<StackPinsDoc> {
+      const snapshot = await getDocFromServer(ref())
+      if (!snapshot.exists()) return emptyPins(new Date())
+      const parsed = readStackPins(snapshot.data())
+      if (!parsed) throw new Error('Your pinned items could not be read.')
+      return parsed
+    },
+    async change(
+      change: (doc: StackPinsDoc) => StackPinsDoc,
+    ): Promise<StackPinsDoc> {
+      return runTransaction(db, async (transaction) => {
+        const snapshot = await transaction.get(ref())
+        const current = snapshot.exists()
+          ? readStackPins(snapshot.data())
+          : emptyPins(new Date())
+        if (!current) throw new Error('Your pinned items could not be read.')
+        const next = change(current)
+        if (!readStackPins(next))
+          throw new Error('Your pinned items could not be saved.')
+        transaction.set(ref(), next)
+        return next
+      })
+    },
+  }
+}
+
+/** The signed-in user's pin store, loading Firebase on first use. */
+export async function stackPinStore() {
+  const { getFirebaseServices } = await import('../lib/firebase')
+  const { db, auth } = getFirebaseServices()
+  await auth.authStateReady()
+  if (!auth.currentUser) throw new Error('Sign in to pin items.')
+  return createStackPinStore(db, auth.currentUser.uid)
+}
 
 /**
  * Optimistic change: show `change(local)` at once through `show`, write it,

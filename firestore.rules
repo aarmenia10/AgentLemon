@@ -50,10 +50,20 @@ service cloud.firestore {
         && data.events is list && data.events.size() <= 400
         && data.updated_at is string && data.updated_at.size() <= 40;
     }
+    // Pinned public items (README section 4, 2026-12-12). Shape and size only;
+    // readStackPins in src/lib/stackPins.ts checks each pin before every write.
+    function validStackPins(data) {
+      return data.keys().hasOnly(['stack_pins_schema_version', 'pins', 'updated_at'])
+        && data.keys().hasAll(['stack_pins_schema_version', 'pins', 'updated_at'])
+        && data.stack_pins_schema_version == 1
+        && data.pins is map && data.pins.size() <= 100
+        && data.updated_at is string && data.updated_at.size() <= 40;
+    }
     function validPrivateDoc(doc, data) {
       return (doc == 'preferences' && validPreferences(data))
         || (doc == 'stacks' && validStacks(data))
-        || (doc == 'stack_activity' && validStackActivity(data));
+        || (doc == 'stack_activity' && validStackActivity(data))
+        || (doc == 'stack_pins' && validStackPins(data));
     }
     match /users/{uid} {
       allow get: if signedIn();
@@ -118,11 +128,11 @@ service cloud.firestore {
       }
       match /private/{doc} {
         allow read: if signedIn() && request.auth.uid == uid
-          && doc in ['preferences', 'stacks', 'stack_activity'];
+          && doc in ['preferences', 'stacks', 'stack_activity', 'stack_pins'];
         allow create, update: if signedIn() && request.auth.uid == uid
           && validPrivateDoc(doc, request.resource.data);
         allow delete: if signedIn() && request.auth.uid == uid
-          && doc in ['preferences', 'stacks', 'stack_activity'];
+          && doc in ['preferences', 'stacks', 'stack_activity', 'stack_pins'];
       }
       match /chat_blocks/{blockedUid} {
         allow read, delete: if signedIn() && request.auth.uid == uid;
