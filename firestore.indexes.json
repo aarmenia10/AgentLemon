@@ -77,6 +77,14 @@
   "fieldOverrides": [
     {
       "collectionGroup": "reports",
+      "fieldPath": "updated_at",
+      "indexes": [
+        { "order": "ASCENDING", "queryScope": "COLLECTION" },
+        { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
+    {
+      "collectionGroup": "reports",
       "fieldPath": "created_at",
       "indexes": [
         { "order": "ASCENDING", "queryScope": "COLLECTION" },

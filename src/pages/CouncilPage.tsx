@@ -1,4 +1,5 @@
 import { BookmarkButton } from '@/components/profile/BookmarkButton'
+import { ReportDialog } from '@/components/ratings/ReportDialog'
 import { displayAuthorHandle } from '@/lib/authorBranding'
 import { useEffect, useState } from 'react'
 import { InstallDialog } from '@/components/detail/InstallDialog'
@@ -57,6 +58,7 @@ export default function CouncilPage() {
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
+  const [showReport, setShowReport] = useState(false)
   const [error, setError] = useState('')
   const [editing, setEditing] = useState(false)
   const [revision, setRevision] = useState(0)
@@ -232,6 +234,13 @@ export default function CouncilPage() {
     >
       <div className="space-y-5">
         {publishingReview}
+        {showReport && (
+          <ReportDialog
+            kind="council"
+            itemId={council.id}
+            onClose={() => setShowReport(false)}
+          />
+        )}
         <p>{council.description}</p>
         <ItemNeeds
           item={council}
@@ -266,6 +275,15 @@ export default function CouncilPage() {
               </button>
             )}
             {view.public && <BookmarkButton kind="council" id={council.id} />}
+            {view.public && uid && uid !== council.author.uid && (
+              <button
+                type="button"
+                className={secondaryButton}
+                onClick={() => setShowReport(true)}
+              >
+                Report
+              </button>
+            )}
           </div>
         )}
         {owned && (
