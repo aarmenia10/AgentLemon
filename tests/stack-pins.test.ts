@@ -95,3 +95,37 @@ test('the prompt names both versions and forbids changes', () => {
   assert.match(text, /1\.2\.0/)
   assert.match(text, /Do not change anything/)
 })
+
+test('the site and the connector write the pinned brief the same way', async () => {
+  const { pinnedBrief } = await import('../packages/connector/src/stacks')
+  const { pinnedBriefText } = await import('../src/lib/stackPins')
+  let doc = addPin(emptyPins(now), item, 'claude', now)
+  doc = addPin(
+    doc,
+    {
+      ...item,
+      kind: 'agent',
+      id: 'exam-coach',
+      name: 'Exam coach',
+      version: '2.1.0',
+    },
+    'claude',
+    now,
+  )
+  const connector = pinnedBrief(
+    (Object.entries(doc.pins) as [string, (typeof doc.pins)[PinKey]][]).map(
+      ([key, pin]) => {
+        const [kind, id] = key.split(':')
+        return {
+          kind: kind as 'agent' | 'skill',
+          id,
+          version: pin.version,
+          name: pin.name,
+          author: pin.author,
+        }
+      },
+    ),
+  )
+  assert.equal(pinnedBriefText(doc, 'claude'), connector)
+  assert.equal(pinnedBriefText(doc, 'chatgpt'), '')
+})

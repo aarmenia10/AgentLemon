@@ -27,6 +27,8 @@ import {
   STACK_NAME_MAX,
   updateStack,
 } from '@/lib/stacks'
+import { PinnedItems, usePinsDoc } from '@/components/stacks/PinnedItems'
+import { pinnedBriefText } from '@/lib/stackPins'
 import { Link, useRoute } from '@/router/Router'
 import { SITE_ORIGIN } from '@/services/connectorConfig'
 import type {
@@ -75,6 +77,7 @@ function Section({
 
 function SettingsScreen({ id }: { id: string }) {
   const state = useStacks()
+  const pins = usePinsDoc()
   const now = useNow()
   const { go } = useRoute()
   const stack = state.doc?.stacks.find((entry) => entry.id === id)
@@ -136,7 +139,9 @@ function SettingsScreen({ id }: { id: string }) {
     capabilities,
   }
   const councils = state.items.filter(isCouncil)
-  const brief = buildStackBrief(doc, stack.id, state.items, councils)
+  const brief =
+    buildStackBrief(doc, stack.id, state.items, councils) +
+    pinnedBriefText(pins.doc, stack.id)
   const choices = ruleChoices(doc, stack, app)
   const tags = [...new Set(state.items.flatMap(({ tags }) => tags))].sort()
   const note = undetectableNote({ app })
@@ -419,6 +424,7 @@ function SettingsScreen({ id }: { id: string }) {
         </div>
 
         <div className="space-y-6">
+          <PinnedItems stacks={doc.stacks} stackId={stack.id} pins={pins} />
           <section aria-labelledby="stack-brief-heading">
             <div className="flex items-center justify-between gap-3">
               <h2

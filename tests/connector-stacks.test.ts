@@ -274,3 +274,44 @@ test('a full activity log never stops a save from being placed', async () => {
   // The log is untouched; get_my_stack's full rewrite trims it later.
   assert.equal(activity()!.events.length, 400)
 })
+
+test('get_my_stack lists items the user pinned on that stack, at their exact version', async () => {
+  const { client, seed } = setup()
+  const { access_token } = await client.connect()
+  const call = async (name: string, args: object = {}) =>
+    toolBody(await client.send(rpc(name, args), '/account/mcp', access_token))
+  const at = new Date(client.now()).toISOString()
+  seed(createStarterDoc([], at))
+  const pin = (stacks: string[]) => ({
+    version: '1.2.0',
+    name: 'Options pricing',
+    author: 'Maya Lin',
+    stacks,
+    pinned_at: at,
+  })
+  client.documents.set(client.projectRoot + 'users/alice/private/stack_pins', {
+    fields: (
+      encode({
+        stack_pins_schema_version: 1,
+        pins: {
+          'skill:options-pricing': pin(['claude']),
+          'agent:exam-coach': pin(['chatgpt']),
+        },
+        updated_at: at,
+      }) as { mapValue: { fields: object } }
+    ).mapValue.fields,
+    updateTime: 'seed',
+  })
+  const mine = await call('get_my_stack')
+  assert.deepEqual(mine.pinned, [
+    {
+      kind: 'skill',
+      id: 'options-pricing',
+      version: '1.2.0',
+      name: 'Options pricing',
+      author: 'Maya Lin',
+    },
+  ])
+  assert.match(mine.brief, /skill options-pricing@1\.2\.0 by Maya Lin/)
+  assert.doesNotMatch(mine.brief, /exam-coach/)
+})

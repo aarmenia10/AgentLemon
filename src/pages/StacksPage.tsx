@@ -1,5 +1,5 @@
 import '@/theme/stacks.css'
-import { Map as MapIcon, Plus, Route, SquareKanban } from 'lucide-react'
+import { Map as MapIcon, Pin, Plus, Route, SquareKanban } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useAuth } from '@/auth/AuthProvider'
 import { PageHold } from '@/components/PageShell'
@@ -12,6 +12,7 @@ import {
   MoveMenu,
   type MoveTarget,
 } from '@/components/stacks/parts'
+import { PinnedItems, usePinsDoc } from '@/components/stacks/PinnedItems'
 import { PhoneStacks } from '@/components/stacks/PhoneStacks'
 import { RulesDialog } from '@/components/stacks/RulesDialog'
 import { SplitEditor } from '@/components/stacks/SplitEditor'
@@ -285,6 +286,7 @@ function MapHeader({
   onRules,
   onNew,
   full,
+  pinned,
 }: {
   view: View
   setView: (view: View) => void
@@ -292,6 +294,7 @@ function MapHeader({
   onRules: () => void
   onNew: () => void
   full: boolean
+  pinned: number
 }): ReactNode {
   return (
     <div className="st-glass flex flex-[1_1_auto] flex-col items-start gap-3 p-4">
@@ -333,6 +336,22 @@ function MapHeader({
           <Route className="size-4" aria-hidden="true" />
           Routing rules
         </button>
+        {pinned > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setView('board')
+              window.setTimeout(
+                () => document.getElementById('pinned')?.scrollIntoView(),
+                50,
+              )
+            }}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--st-line)] px-3.5 text-sm font-semibold text-[var(--st-text)] transition hover:bg-[var(--st-line)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--st-lemon)]"
+          >
+            <Pin className="size-4" aria-hidden="true" />
+            Pinned from others ({pinned})
+          </button>
+        )}
       </div>
     </div>
   )
@@ -340,6 +359,7 @@ function MapHeader({
 
 function StacksScreen() {
   const state = useStacks()
+  const pins = usePinsDoc()
   const now = useNow()
   const visible = usePageVisible()
   const wide = useMediaQuery('(min-width: 768px)')
@@ -468,6 +488,7 @@ function StacksScreen() {
                 onRules={() => setEditingRules(true)}
                 onNew={() => setCreating(true)}
                 full={doc.stacks.length >= MAX_STACKS}
+                pinned={Object.keys(pins.doc?.pins ?? {}).length}
               />
             }
           />
@@ -505,6 +526,7 @@ function StacksScreen() {
               openSplit={(id) => setSplit({ id })}
             />
           )}
+          <PinnedItems stacks={doc.stacks} pins={pins} />
         </main>
       )}
 
