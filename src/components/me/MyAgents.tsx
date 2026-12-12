@@ -1,4 +1,5 @@
 import { Loader2 } from 'lucide-react'
+import { ReviewNote } from '@/components/review/ReviewNote'
 import { useCallback, useEffect, useState } from 'react'
 import { AgentDetailModal } from '@/components/detail/AgentDetailModal'
 import {
@@ -207,7 +208,7 @@ function AgentRow({
       setChanging(null)
       setMessage(
         visibility === 'public'
-          ? 'Sent for review. Once a person approves it, it appears in the catalog within about an hour.'
+          ? 'Sent for review. It goes live after the automatic review approves it, usually within the hour.'
           : record.visibility === 'public' &&
               record.review_status === 'approved'
             ? 'Changed. It leaves the public catalog on the next refresh, within about an hour.'
@@ -346,6 +347,14 @@ function AgentRow({
         <NeedsFilesBadge item={record} />
         {blocked && <StatusText tone="rose">Blocked finding</StatusText>}
       </div>
+      <ReviewNote
+        kind="agent"
+        id={record.id}
+        visibility={record.visibility}
+        status={record.review_status}
+        editStatus={edit?.review_status}
+        editTo={`/studio?edit=${encodeURIComponent(record.id)}`}
+      />
       <div className="mt-3 flex flex-wrap gap-1.5">
         <button type="button" className={smallButton} onClick={onOpen}>
           Open

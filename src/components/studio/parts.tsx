@@ -92,10 +92,10 @@ export function ReviewLabel({ record }: { record: AgentRecord }) {
   if (record.visibility !== 'public')
     return <StatusText>No review needed</StatusText>
   if (record.review_status === 'approved')
-    return <StatusText tone="teal">Approved</StatusText>
+    return <StatusText tone="teal">Published</StatusText>
   if (record.review_status === 'rejected')
     return <StatusText tone="rose">Not approved</StatusText>
-  return <StatusText tone="amber">Waiting for review</StatusText>
+  return <StatusText tone="amber">Under review</StatusText>
 }
 
 /** A labelled form field with its hint and its problems underneath. */

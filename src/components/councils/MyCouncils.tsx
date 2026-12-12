@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ReviewNote } from '@/components/review/ReviewNote'
 import { originLabel } from '@/lib/portability'
 import { Link } from '@/router/Router'
 import { councilStore } from '@/services/councilStore'
@@ -138,7 +139,11 @@ export function MyCouncils({
               {!owner && <NeedsFilesBadge item={item} />}
               {item.visibility === 'public' && (
                 <span className="text-sm text-fg-muted">
-                  {item.review_status}
+                  {item.review_status === 'pending'
+                    ? 'Under review'
+                    : item.review_status === 'rejected'
+                      ? 'Not approved'
+                      : 'Published'}
                 </span>
               )}
               {originLabel(item.origin_app, item.saved_from_chat) && (
@@ -147,6 +152,14 @@ export function MyCouncils({
                 </span>
               )}
             </div>
+            {!owner && (
+              <ReviewNote
+                kind="council"
+                id={item.id}
+                visibility={item.visibility}
+                status={item.review_status}
+              />
+            )}
             {!owner && (
               <div className="mt-3 flex flex-wrap gap-1.5">
                 <button

@@ -26,9 +26,19 @@ Applies to skills, agents, councils and public stacks. Everything is free: Fireb
 - The watcher never approves anything and never touches an item that is not public and approved.
 - Time to hide is about 15 to 30 minutes plus the deploy.
 
+## The automatic reviewer (steps 2 and 3, built)
+
+- `scripts/safetyReview.ts` runs every 15 minutes (`.github/workflows/safety-review.yml`). It signs in as the bot admin `safety-bot`, so the security rules and the Review page's own approve and reject code apply.
+- Order: first come, first served, new items and pending edits alike. Admins' own items are skipped. At most 15 items a run.
+- The reviewer follows `docs/review-policy.md`. Owners edit that file by pull request.
+- Models: `openai/gpt-oss-120b`, then `llama-3.3-70b-versatile`. If both are rate limited the items wait. There is no small fallback.
+- Approve only if the safety linter is clean and the model says pass. A linter block rejects without asking the model. Warnings, unsure and unreadable answers go to a person. A rejection must quote the author's own words.
+- Verdicts: `safety_reviews/{kind}_{id}`. The author sees them on the item card (a Published, Under review or Not approved badge; Not approved opens the reasons with an Edit and resubmit button). Items with a person or hidden after reports read as Under review to the author. Visitors see nothing until an item is published.
+- Run the workflow with `probe=true` to list the models the key can use and the free limits.
+
 ## Later steps
 
-- Under review states and rejection reasons on the author's item card, more lint rules (secrets, unknown URLs), and the Groq review worker.
+- More lint rules (secrets, unknown URLs).
 - A public-stack gate: only a stack's own name, description and notes are screened, because the items on it were screened already. A stack is public only while every item on it is live.
 - Verification, as a fast lane or a badge, was dropped on 2026-12-12 because a confirmed email is already required to publish. It can come back later.
 
