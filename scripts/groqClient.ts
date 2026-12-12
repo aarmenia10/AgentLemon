@@ -3,7 +3,7 @@
 // judge a security review are listed; there is deliberately no small fallback.
 export const MODELS = [
   'openai/gpt-oss-120b',
-  'llama-3.3-70b-versatile',
+  'openai/gpt-oss-safeguard-20b',
 ] as const
 
 export interface Limits {

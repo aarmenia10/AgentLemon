@@ -128,14 +128,17 @@ test('the Groq client falls back to the second model and reports quota', async (
   const flaky = (async (_url: string, init: RequestInit) => {
     const model = JSON.parse(String(init.body)).model as string
     seen.push(model)
-    return model.startsWith('openai/')
+    return model === 'openai/gpt-oss-120b'
       ? new Response('{}', { status: 429 })
       : (reply(200) as unknown as () => Promise<Response>)()
   }) as unknown as typeof fetch
   const ok = await callGroq('k', [], flaky)
-  assert.ok(ok.ok && ok.model === 'llama-3.3-70b-versatile')
+  assert.ok(ok.ok && ok.model === 'openai/gpt-oss-safeguard-20b')
   assert.ok(ok.ok && ok.limits.remainingRequests === '41')
-  assert.deepEqual(seen, ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile'])
+  assert.deepEqual(seen, [
+    'openai/gpt-oss-120b',
+    'openai/gpt-oss-safeguard-20b',
+  ])
   const dry = await callGroq('k', [], reply(429))
   assert.deepEqual(dry.ok, false)
   assert.equal(!dry.ok && dry.reason, 'quota')

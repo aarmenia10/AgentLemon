@@ -17,7 +17,7 @@ import type { CouncilManifest } from '../src/types/council'
 
 export type ReviewKind = 'agent' | 'skill' | 'council'
 export type ReviewRecord = AgentManifest | SkillManifest | CouncilManifest
-export const MAX_CHARS = 24_000
+export const MAX_CHARS = 14_000
 export { LINTER_VERSION }
 
 export interface Reason {
