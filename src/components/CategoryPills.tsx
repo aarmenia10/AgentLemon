@@ -7,7 +7,11 @@ import {
   Workflow,
   type LucideIcon,
 } from 'lucide-react'
-import { selectedCategories, toggleCategory, type CatalogQuery } from '@/lib/catalog'
+import {
+  selectedCategories,
+  toggleCategory,
+  type CatalogQuery,
+} from '@/lib/catalog'
 import { AGENT_CATEGORIES, type AgentCategoryTag } from '@/types/agent'
 import { cn } from './ui'
 
