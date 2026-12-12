@@ -1,5 +1,5 @@
 import { Search, X } from 'lucide-react'
-import { SORT_OPTIONS, type CatalogQuery } from '@/lib/catalog'
+import { selectedCategories, SORT_OPTIONS, toggleCategory, type CatalogQuery } from '@/lib/catalog'
 import { AGENT_CATEGORIES, AGENT_FRAMEWORKS, FRAMEWORK_LABELS } from '@/types/agent'
 import { cn } from './ui'
 
@@ -14,8 +14,9 @@ const fieldClass =
   'h-10 rounded-full border border-line bg-surface-2 px-4 text-sm focus:border-accent-fg focus:outline-none'
 
 export function ExplorerToolbar({ query, onChange, onReset, resultCount }: ExplorerToolbarProps) {
-  const categoryLabel = AGENT_CATEGORIES.find((c) => c.tag === query.category)?.label
-  const isFiltered = query.keyword !== '' || query.category !== null || query.framework !== 'all'
+  const selected = selectedCategories(query.category)
+  const categories = AGENT_CATEGORIES.filter(({ tag }) => selected.includes(tag))
+  const isFiltered = query.keyword !== '' || selected.length > 0 || query.framework !== 'all'
 
   return (
     <div className="rounded-3xl bg-surface p-3 sm:p-4">
@@ -77,16 +78,17 @@ export function ExplorerToolbar({ query, onChange, onReset, resultCount }: Explo
         <span aria-live="polite">
           {resultCount} {resultCount === 1 ? 'agent' : 'agents'}
         </span>
-        {categoryLabel && (
+        {categories.map(({ tag, label }) => (
           <button
+            key={tag}
             type="button"
-            onClick={() => onChange({ category: null })}
+            onClick={() => onChange({ category: toggleCategory(selected, tag) })}
             className="inline-flex items-center gap-1 rounded-md bg-surface-2 px-2 py-0.5 text-xs font-medium text-accent-fg"
           >
-            {categoryLabel}
+            {label}
             <X className="size-3" aria-label="Remove category filter" />
           </button>
-        )}
+        ))}
         {isFiltered && (
           <button
             type="button"

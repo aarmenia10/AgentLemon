@@ -11,9 +11,20 @@ export const SORT_OPTIONS: readonly { key: SortKey; label: string }[] = [
 
 export interface CatalogQuery {
   keyword: string
-  category: AgentCategoryTag | null
+  category: AgentCategoryTag | AgentCategoryTag[] | null
   framework: AgentFramework | 'all'
   sort: SortKey
+}
+
+export function selectedCategories(category: CatalogQuery['category']): AgentCategoryTag[] {
+  if (category === null) return []
+  return Array.isArray(category) ? category : [category]
+}
+
+export function toggleCategory(selected: AgentCategoryTag[], tag: AgentCategoryTag) {
+  if (!selected.includes(tag)) return [...selected, tag]
+  const remaining = selected.filter((item) => item !== tag)
+  return remaining.length ? remaining : null
 }
 
 export const DEFAULT_QUERY: CatalogQuery = {
@@ -54,10 +65,11 @@ function matchesKeyword(agent: AgentManifest, keyword: string): boolean {
 
 /** Pure, client-side filter + sort. Runs against the in-memory catalog snapshot. */
 export function queryAgents(agents: readonly AgentManifest[], query: CatalogQuery): AgentManifest[] {
+  const selected = selectedCategories(query.category)
   return agents
     .filter(
       (agent) =>
-        (query.category === null || agent.tags.includes(query.category)) &&
+        (selected.length === 0 || selected.some((tag) => agent.tags.includes(tag))) &&
         (query.framework === 'all' || agent.framework === query.framework) &&
         matchesKeyword(agent, query.keyword),
     )

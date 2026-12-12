@@ -7,6 +7,11 @@ import {
   Workflow,
   type LucideIcon,
 } from 'lucide-react'
+import {
+  selectedCategories,
+  toggleCategory,
+  type CatalogQuery,
+} from '@/lib/catalog'
 import { AGENT_CATEGORIES, type AgentCategoryTag } from '@/types/agent'
 import { cn } from './ui'
 
@@ -28,12 +33,13 @@ const categoryPillClass = (active: boolean) =>
   )
 
 interface CategoryPillsProps {
-  category: AgentCategoryTag | null
-  onChange: (category: AgentCategoryTag | null) => void
+  category: CatalogQuery['category']
+  onChange: (category: CatalogQuery['category']) => void
 }
 
 /** Toggle pills that filter the agent catalog by category. */
 export function CategoryPills({ category, onChange }: CategoryPillsProps) {
+  const selected = selectedCategories(category)
   return (
     <div
       role="group"
@@ -42,13 +48,13 @@ export function CategoryPills({ category, onChange }: CategoryPillsProps) {
     >
       {AGENT_CATEGORIES.map(({ tag, label }) => {
         const Icon = CATEGORY_ICONS[tag]
-        const active = category === tag
+        const active = selected.includes(tag)
         return (
           <button
             key={tag}
             type="button"
             aria-pressed={active}
-            onClick={() => onChange(active ? null : tag)}
+            onClick={() => onChange(toggleCategory(selected, tag))}
             className={categoryPillClass(active)}
           >
             <Icon className="size-4" aria-hidden="true" />
