@@ -1,4 +1,5 @@
 import { Loader2 } from 'lucide-react'
+import { BlockedFinding } from '@/components/review/BlockedFinding'
 import { ReviewNote } from '@/components/review/ReviewNote'
 import { useCallback, useEffect, useState } from 'react'
 import { AgentDetailModal } from '@/components/detail/AgentDetailModal'
@@ -345,7 +346,7 @@ function AgentRow({
             <StatusText tone="amber">Edit v{edit.version} waiting</StatusText>
           ))}
         <NeedsFilesBadge item={record} />
-        {blocked && <StatusText tone="rose">Blocked finding</StatusText>}
+        <BlockedFinding findings={safeLint(record)} />
       </div>
       <ReviewNote
         kind="agent"

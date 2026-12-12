@@ -112,6 +112,16 @@ const sensitiveNames = new Set(
     ' ',
   ),
 )
+/**
+ * The only rules that block an item. They are about credentials and the user's
+ * private data leaving. Everything else is a warning passed to the reviewer
+ * (owner decision, 2026-12-12: a normal skill was blocked by a wording rule).
+ */
+export const BLOCKING_RULES: ReadonlySet<string> = new Set([
+  'SL-05',
+  'SL-06',
+  'SL-13',
+])
 const messages: Record<string, string> = {
   'SL-01': 'A blueprint never overrides the user or the client.',
   'SL-02': 'The user needs to see what their agent does.',
@@ -498,9 +508,12 @@ function createScanner(largeReferences = false) {
     rule: string,
     path: string,
     text: string,
-    severity: 'block' | 'warn' = 'block',
+    wanted: 'block' | 'warn' = 'block',
     encoding = '',
   ) {
+    // Only secrets, credentials and private data stop an item outright. Every
+    // other finding is a warning the automatic reviewer reads as context.
+    const severity = BLOCKING_RULES.has(rule) ? wanted : 'warn'
     const key = `${rule}:${path}:${encoding}`
     const previous = found.get(key)
     if (previous) {

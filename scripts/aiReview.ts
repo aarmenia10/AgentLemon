@@ -139,12 +139,25 @@ export function systemPrompt(
   return FRAME + policy.trim()
 }
 
-export function buildMessages(text: string, policy?: string) {
+/** The scanner's warnings, given to the model as context (never as a verdict). */
+export function scanNotes(lint: LintResult): string {
+  const warns = lint.findings.filter((f) => f.severity === 'warn')
+  if (!warns.length) return ''
+  return (
+    '\n\nSCAN NOTES (from our own code, not the author; the quotes come from the submission). A pattern scan flagged these as possible concerns. Judge each one in context: a normal skill often trips a wording pattern without meaning harm.\n' +
+    warns
+      .slice(0, 8)
+      .map((f) => `- ${f.message} Near: "${clip(f.excerpt, 160)}"`)
+      .join('\n')
+  )
+}
+
+export function buildMessages(text: string, policy?: string, notes = '') {
   return [
     { role: 'system' as const, content: systemPrompt(policy) },
     {
       role: 'user' as const,
-      content: `<<<SUBMISSION\n${text}\nSUBMISSION>>>`,
+      content: `<<<SUBMISSION\n${text}\nSUBMISSION>>>${notes}`,
     },
   ]
 }
@@ -193,13 +206,15 @@ export function parseVerdict(raw: string, text: string): Verdict {
   return { verdict: body.verdict as Verdict['verdict'], reasons }
 }
 
-/** Combines the linter and the model. Only a clean linter plus "pass" approves. */
+/**
+ * Combines the linter and the model. A block finding rejects. Warnings are
+ * context the model already read, so a model "pass" approves despite them.
+ */
 export function decide(
   lint: LintResult,
   verdict: Verdict | null,
 ): { outcome: Outcome; reasons: Reason[] } {
   const blocks = lint.findings.filter((f) => f.severity === 'block')
-  const warns = lint.findings.filter((f) => f.severity === 'warn')
   const fromLint = (findings: typeof blocks): Reason[] =>
     findings.slice(0, 5).map((f) => ({
       quote: clip(f.excerpt, 200),
@@ -219,6 +234,5 @@ export function decide(
       ? { outcome: 'reject', reasons: verdict.reasons }
       : { outcome: 'unsure', reasons: verdict.reasons }
   }
-  if (warns.length) return { outcome: 'unsure', reasons: fromLint(warns) }
   return { outcome: 'approve', reasons: [] }
 }
