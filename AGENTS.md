@@ -19,8 +19,8 @@ These apply to Claude Code, Codex, Copilot, Antigravity, Cursor and any other ag
 
 ## Working with Codex
 
-5. **Codex works on its own branches.** Branch names start with `codex/`. Codex never pushes to a `claude/` branch or to any branch another session is using, and never pushes to `main`.
-6. **Claude threads review and merge.** Every Codex PR is reviewed by a Claude thread, which reruns all checks and screenshots UI changes at 1440 and 375 px before squash-merging. Codex does not merge its own PRs.
+5. **Codex branches.** Aidan's Codex works on `codex/` branches, never pushes to a `claude/` branch or any branch another session is using, and never pushes to `main`. Stav is a GitHub collaborator and an equal contributor like Tommy (owner decision, README section 4, 2026-12-11): Stav's Codex may merge its own PRs and may push to `main`, the same freedom Tommy has. Before it merges or pushes, `npm run lint`, `npm run format:check`, `npm run build`, `npm test` and any check the change touches must pass, because a push to `main` deploys the live site. It never force-pushes and never rewrites history on `main`.
+6. **Who merges.** The rule "a Claude thread reviews, reruns every check and screenshots UI at 1440 and 375 px before squash-merging" applies to Aidan's work only, because Aidan orchestrates through Claude. Stav's and Tommy's Codex do not wait for a Claude thread. Protected files still need Aidan's or Tommy's agreement recorded in README section 4, whoever merges, and every decision still gets a README section 4 row.
 7. **Results live on GitHub.** Codex reports in the PR description and comments. The owner does not paste Codex output back; Claude threads read the PR, its checks and its comments.
 8. **A Codex task names its scope.** Each task lists the files it may touch and the checks it must run. Protected files stay off limits unless the task says the owner agreed and where it is recorded in README section 4.
 
