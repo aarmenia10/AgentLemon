@@ -31,15 +31,22 @@ export interface ItemReport {
 }
 
 export interface ReportedItemSummary {
-  kind: ItemKind
+  kind: ReportKind
   id: string
   count: number
   reasons: Record<string, number>
   reports: ItemReport[]
 }
 
+/** Reports cover councils too; votes and comments are still agents and skills only. */
+export type ReportKind = ItemKind | 'council'
+
 function collectionName(kind: ItemKind): 'agents' | 'skills' {
   return kind === 'agent' ? 'agents' : 'skills'
+}
+
+function reportCollection(kind: ReportKind): 'agents' | 'skills' | 'councils' {
+  return kind === 'council' ? 'councils' : collectionName(kind)
 }
 
 function exportMarkerId(kind: ItemKind, itemId: string): string {
@@ -319,7 +326,7 @@ export async function deleteComment(
  */
 export async function submitReport(
   db: Firestore,
-  kind: ItemKind,
+  kind: ReportKind,
   itemId: string,
   userId: string,
   report: {
@@ -330,7 +337,7 @@ export async function submitReport(
   },
 ): Promise<void> {
   const { doc, getDoc, setDoc, serverTimestamp } = await fs()
-  const col = collectionName(kind)
+  const col = reportCollection(kind)
   const reportRef = doc(db, col, itemId, 'reports', userId)
   const existing = await getDoc(reportRef)
   const note = report.note ? report.note.trim().slice(0, 500) : null
@@ -367,8 +374,12 @@ export async function listReports(
   for (const docSnap of snap.docs) {
     const parentItemRef = docSnap.ref.parent.parent
     if (!parentItemRef) continue
-    const kind: ItemKind =
-      parentItemRef.parent.id === 'agents' ? 'agent' : 'skill'
+    const kind: ReportKind =
+      parentItemRef.parent.id === 'agents'
+        ? 'agent'
+        : parentItemRef.parent.id === 'councils'
+          ? 'council'
+          : 'skill'
     const id = parentItemRef.id
     const key = `${kind}:${id}`
 
@@ -412,11 +423,11 @@ export async function listReports(
  */
 export async function deleteItemReports(
   db: Firestore,
-  kind: ItemKind,
+  kind: ReportKind,
   itemId: string,
 ): Promise<void> {
   const { collection, query, limit, getDocs, writeBatch } = await fs()
-  const reportsRef = collection(db, collectionName(kind), itemId, 'reports')
+  const reportsRef = collection(db, reportCollection(kind), itemId, 'reports')
 
   while (true) {
     const snapshot = await getDocs(query(reportsRef, limit(50)))
@@ -450,4 +461,35 @@ export function topRatedSort<
   const aDate = Date.parse(a.updated_at ?? a.stats?.updated_at ?? '') || 0
   const bDate = Date.parse(b.updated_at ?? b.stats?.updated_at ?? '') || 0
   return bDate - aDate
+}
+
+export interface ModerationHold {
+  kind: ReportKind
+  id: string
+  reportCount: number
+}
+
+/** Items the report watcher hid after 3 reports. Admin-only, bounded. */
+export async function listHolds(db: Firestore): Promise<ModerationHold[]> {
+  const { collection, query, limit, getDocs } = await fs()
+  const snap = await getDocs(
+    query(collection(db, 'moderation_holds'), limit(50)),
+  )
+  return snap.docs.flatMap((held) => {
+    const data = held.data()
+    const kind = data.kind as ReportKind
+    const id = data.item_id as string
+    if (!['agent', 'skill', 'council'].includes(kind) || typeof id !== 'string')
+      return []
+    return [{ kind, id, reportCount: Number(data.report_count) || 0 }]
+  })
+}
+
+export async function clearHold(
+  db: Firestore,
+  kind: ReportKind,
+  itemId: string,
+): Promise<void> {
+  const { doc, deleteDoc } = await fs()
+  await deleteDoc(doc(db, 'moderation_holds', `${kind}_${itemId}`))
 }

@@ -1,0 +1,56 @@
+name: Safety watch
+
+# Hides items that reach 3 reports (docs/SAFETY_REVIEW.md). It only ever sets a
+# live item back to pending; an admin restores or takes it down on /review.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: safety-watch
+  cancel-in-progress: false
+
+env:
+  FIREBASE_PROJECT: agentforge-b10db
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Check for credentials
+        id: creds
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "$SA" ]; then
+            printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::FIREBASE_SERVICE_ACCOUNT is not set. Skipping."
+          fi
+      - name: Hold items with 3 reports
+        id: watch
+        if: steps.creds.outputs.present == 'true'
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+          GOOGLE_CLOUD_PROJECT: ${{ env.FIREBASE_PROJECT }}
+        run: npx tsx scripts/moderationWatch.ts
+      # Starts the hourly export now so a hidden item leaves the catalog
+      # without waiting for the next scheduled run.
+      - name: Rebuild the catalog
+        if: steps.watch.outputs.held != '' && steps.watch.outputs.held != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref main -f scheduled=true

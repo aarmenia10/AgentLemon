@@ -2,10 +2,10 @@ import { primaryButtonClass } from '@/components/ui'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { X } from 'lucide-react'
 import { useAuth } from '@/auth/AuthProvider'
-import { submitReport, type ItemKind } from '@/services/ratings'
+import { submitReport, type ReportKind } from '@/services/ratings'
 
 export interface ReportDialogProps {
-  kind: ItemKind
+  kind: ReportKind
   itemId: string
   userId?: string
   targetType?: 'item' | 'comment'
@@ -81,8 +81,13 @@ export function ReportDialog({
       })
       onSuccess?.()
       onClose()
-    } catch {
-      setError('Could not submit report. Try again.')
+    } catch (err) {
+      const code = (err as { code?: string }).code
+      setError(
+        code === 'permission-denied'
+          ? 'Confirm your email address to report. You cannot report your own item.'
+          : 'Could not submit report. Try again.',
+      )
     } finally {
       setSubmitting(false)
     }

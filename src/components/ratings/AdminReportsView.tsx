@@ -3,10 +3,38 @@ import { Loader2 } from 'lucide-react'
 import { smallButton } from '@/components/studio/parts'
 import { Link } from '@/router/Router'
 import {
+  clearHold,
   deleteItemReports,
+  listHolds,
   listReports,
   type ReportedItemSummary,
+  type ReportKind,
 } from '@/services/ratings'
+
+const itemPath = (kind: ReportKind, id: string) =>
+  kind === 'agent'
+    ? `/?agent=${id}`
+    : kind === 'skill'
+      ? `/skills/${id}`
+      : `/councils/${id}`
+
+/** Approves or rejects the item through the same code the review queues use. */
+async function decide(
+  kind: ReportKind,
+  id: string,
+  status: 'approved' | 'rejected',
+) {
+  if (kind === 'agent') {
+    const { reviewAgent } = await import('@/services/agents')
+    await reviewAgent(id, status)
+  } else if (kind === 'skill') {
+    const { reviewSkill } = await import('@/services/skills')
+    await reviewSkill(id, status)
+  } else {
+    const { councilStore } = await import('@/services/councilStore')
+    await (await councilStore()).review(id, status, false)
+  }
+}
 
 export function AdminReportsView() {
   const [reports, setReports] = useState<ReportedItemSummary[] | null>(null)
@@ -14,6 +42,7 @@ export function AdminReportsView() {
   const [error, setError] = useState<string | null>(null)
   const [handlingKey, setHandlingKey] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [holds, setHolds] = useState<Set<string>>(new Set())
 
   useEffect(() => {
     let active = true
@@ -21,10 +50,11 @@ export function AdminReportsView() {
     import('@/lib/firebase')
       .then(({ getFirebaseServices }) => {
         const { db } = getFirebaseServices()
-        return listReports(db)
+        return Promise.all([listReports(db), listHolds(db)])
       })
-      .then((data) => {
+      .then(([data, held]) => {
         if (active) {
+          setHolds(new Set(held.map((hold) => `${hold.kind}:${hold.id}`)))
           setReports(data)
           setLoading(false)
         }
@@ -69,6 +99,44 @@ export function AdminReportsView() {
     }
   }
 
+  async function resolveHeld(
+    item: ReportedItemSummary,
+    status: 'approved' | 'rejected',
+  ) {
+    const verb = status === 'approved' ? 'Restore' : 'Take down'
+    if (
+      !window.confirm(
+        status === 'approved'
+          ? 'Restore this item to the public catalog and clear its reports?'
+          : 'Take this item down? The author will see it as rejected.',
+      )
+    )
+      return
+    const key = `${item.kind}:${item.id}`
+    setHandlingKey(key)
+    setActionError(null)
+    try {
+      const { getFirebaseServices } = await import('@/lib/firebase')
+      const { db } = getFirebaseServices()
+      await decide(item.kind, item.id, status)
+      await deleteItemReports(db, item.kind, item.id)
+      await clearHold(db, item.kind, item.id)
+      setReports(
+        (current) =>
+          current?.filter(
+            (reported) =>
+              reported.kind !== item.kind || reported.id !== item.id,
+          ) ?? null,
+      )
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : `${verb} failed. Try again.`,
+      )
+    } finally {
+      setHandlingKey(null)
+    }
+  }
+
   if (loading) {
     return (
       <div
@@ -92,9 +160,10 @@ export function AdminReportsView() {
   return (
     <div className="space-y-4 pt-2">
       <p className="text-sm text-fg-muted">
-        Reported items ordered by report count. Review reported items and take
-        down violating public submissions through the review queue. Mark
-        resolved reports handled to remove them.
+        Reported items ordered by report count. An item with 3 reports is hidden
+        from the catalog automatically within about 15 minutes. Restore it if
+        the reports are wrong, or take it down. Dismiss reports on items that
+        are still live.
       </p>
 
       {actionError ? (
@@ -111,7 +180,12 @@ export function AdminReportsView() {
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <span className="eyebrow text-fg-muted">{item.kind}</span>
+                <span className="eyebrow text-fg-muted">
+                  {item.kind}
+                  {holds.has(`${item.kind}:${item.id}`)
+                    ? ' · Hidden, waiting for you'
+                    : ''}
+                </span>
                 <h4 className="text-base font-semibold text-fg">{item.id}</h4>
               </div>
 
@@ -147,15 +221,31 @@ export function AdminReportsView() {
 
             <div className="mt-4 flex flex-wrap items-center gap-4 text-xs font-medium">
               <Link
-                to={
-                  item.kind === 'agent'
-                    ? `/?agent=${item.id}`
-                    : `/skills/${item.id}`
-                }
+                to={itemPath(item.kind, item.id)}
                 className="text-accent-fg hover:underline"
               >
                 View {item.kind}
               </Link>
+              {holds.has(`${item.kind}:${item.id}`) && (
+                <>
+                  <button
+                    type="button"
+                    className={smallButton}
+                    disabled={handlingKey !== null}
+                    onClick={() => void resolveHeld(item, 'approved')}
+                  >
+                    Restore
+                  </button>
+                  <button
+                    type="button"
+                    className={smallButton}
+                    disabled={handlingKey !== null}
+                    onClick={() => void resolveHeld(item, 'rejected')}
+                  >
+                    Take down
+                  </button>
+                </>
+              )}
               <button
                 type="button"
                 className={smallButton}
@@ -168,7 +258,7 @@ export function AdminReportsView() {
                     Handling…
                   </>
                 ) : (
-                  'Mark handled'
+                  'Dismiss reports'
                 )}
               </button>
             </div>
