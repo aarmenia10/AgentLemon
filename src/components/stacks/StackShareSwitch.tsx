@@ -6,6 +6,7 @@ import { primaryButton, secondaryButton } from '../studio/parts'
 import { cn } from '../ui'
 import type { LoadedItem } from './useStacks'
 import type { usePublicStacks } from './usePublicStacks'
+import { useStackNameVerdict } from './useStackNameVerdict'
 
 type Sharing = ReturnType<typeof usePublicStacks>
 
@@ -13,7 +14,8 @@ type Sharing = ReturnType<typeof usePublicStacks>
  * The public or private switch for one stack. A stack that holds items that
  * are not public cannot be switched on. Instead a dialog says why and sends
  * the person to My items, where each item goes through the normal publishing
- * review (a person approves every public item; nothing is made public here).
+ * review (the automatic reviewer checks every public item; nothing is made
+ * public here).
  * Pinned items from others count as public already.
  */
 export function StackShareSwitch({
@@ -30,6 +32,7 @@ export function StackShareSwitch({
   const [asking, setAsking] = useState(false)
   const on = sharing.isPublic(stack.id)
   const blockers = sharing.privateKeys(stack.id)
+  const nameVerdict = useStackNameVerdict(stack.id, stack.name, on)
   const nameOf = (key: string) => {
     const [kind, ...rest] = key.split(':')
     const id = rest.join(':')
@@ -75,6 +78,15 @@ export function StackShareSwitch({
           />
         </button>
       </div>
+      {nameVerdict && (
+        <p role="status" className="mt-2 text-sm text-danger-text">
+          {nameVerdict.reasons.find((r) => r.why)?.why ??
+            'The automatic review could not approve this name.'}{' '}
+          <span className="text-fg-muted">
+            Rename the stack, then switch it on again.
+          </span>
+        </p>
+      )}
       {sharing.notice && (
         <p role="status" className="mt-2 text-sm text-fg-muted">
           {sharing.notice}
@@ -104,11 +116,10 @@ export function StackShareSwitch({
             {blockers.length > 8 && <li>and {blockers.length - 8} more</li>}
           </ul>
           <p className="mt-3 text-fg-muted">
-            Making an item public sends it to a person for review first, and you
-            check what personal details it contains before it goes. Open My
-            items and publish each one. Once they are approved, come back and
-            switch this stack on. Items you pinned from others are already
-            public.
+            Making an item public puts it under review first, and you check what
+            personal details it contains before it goes. Open My items and
+            publish each one. Once they are published, come back and switch this
+            stack on. Items you pinned from others are already public.
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
             <Link

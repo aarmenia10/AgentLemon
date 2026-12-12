@@ -38,3 +38,7 @@ Strangers will load this text into their own AI app, where it is read as an inst
 ## What to tell the author
 
 Every reason quotes the exact words that caused it, says in one plain sentence why that is a problem, and says what to change. Never say "violates policy" without a quote.
+
+## Stack names
+
+A public stack is a collection of AI tools a person shows on their profile. Its name is the only text of its own, and it is read by anyone signed in. Pass ordinary names ("Study tools", "My writing stack", "Finance 408"). Reject slurs, harassment, sexual content, scams or ads, impersonation of AgentLemon or another person or company, and phone numbers, emails or addresses. Ask a person when a name is odd but might be innocent. A rejected name takes the stack back to private and the owner is told why, so quote the words.
