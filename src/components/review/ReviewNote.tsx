@@ -9,10 +9,9 @@ type Loaded = {
 }
 
 /**
- * The status of an item the author made public: Under review, or Not approved
- * with the reasons. Held, escalated and queued items all read as Under review,
- * because who looks at it is not the author's concern. Reads only the
- * author's own `safety_reviews` document.
+ * A small link under a rejected card that opens the reasons. The status itself
+ * is the badge already on the card (Published, Under review, Not approved).
+ * Reads only the author's own `safety_reviews` document.
  */
 export function ReviewNote({
   kind,
@@ -32,12 +31,11 @@ export function ReviewNote({
   editTo?: string
 }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null)
-  const waiting = visibility === 'public' && status === 'pending'
+  const [open, setOpen] = useState(false)
   const rejected =
     (visibility === 'public' && status === 'rejected') ||
     editStatus === 'rejected'
-  const editWaiting = editStatus === 'pending'
-  const show = waiting || rejected || editWaiting
+  const show = rejected
 
   useEffect(() => {
     if (!show) return
@@ -61,62 +59,41 @@ export function ReviewNote({
     }
   }, [show, kind, id, status, editStatus])
 
-  if (!show || !loaded) return null
-  if (rejected && loaded.state === 'rejected')
-    return (
-      <Note tone="rose" title="Not approved">
-        <p>
-          The automatic review found a problem. Change these and submit again.
-        </p>
-        <ul className="mt-2 space-y-2">
-          {loaded.reasons.map((reason, index) => (
-            <li key={index} className="rounded-2xl bg-surface-2 p-3">
-              {reason.quote && (
-                <code className="block break-words text-xs text-fg">
-                  “{reason.quote}”
-                </code>
-              )}
-              <p className="mt-1">{reason.why}</p>
-              {reason.fix && (
-                <p className="mt-1 text-fg-muted">To fix: {reason.fix}</p>
-              )}
-            </li>
-          ))}
-        </ul>
-        {editTo && (
-          <Link to={editTo} className={`${smallButton} mt-3 inline-flex`}>
-            Edit and resubmit
-          </Link>
-        )}
-      </Note>
-    )
-  if (waiting || editWaiting)
-    return (
-      <Note tone="amber" title="Under review">
-        An automatic review reads new public items within about 15 minutes. If
-        it passes, the item goes live within the hour. If not, you will see why
-        here.
-      </Note>
-    )
-  return null
-}
-
-function Note({
-  tone,
-  title,
-  children,
-}: {
-  tone: 'amber' | 'rose'
-  title: string
-  children: React.ReactNode
-}) {
+  if (!show || !loaded || loaded.reasons.length === 0) return null
   return (
-    <div
-      role="status"
-      className={`mt-3 rounded-2xl p-4 text-sm ${tone === 'rose' ? 'bg-danger-text/10' : 'bg-lemon/20'}`}
-    >
-      <p className="font-semibold text-fg">{title}</p>
-      <div className="mt-1 text-fg-muted">{children}</div>
+    <div className="mt-2 text-sm">
+      <button
+        type="button"
+        className="font-medium text-danger-text underline underline-offset-2"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {open ? 'Hide why' : 'Why was it not approved?'}
+      </button>
+      {open && (
+        <div className="mt-2 rounded-2xl bg-surface-2 p-3">
+          <ul className="space-y-2">
+            {loaded.reasons.map((reason, index) => (
+              <li key={index}>
+                {reason.quote && (
+                  <code className="block break-words text-xs text-fg">
+                    “{reason.quote}”
+                  </code>
+                )}
+                <p className="mt-1 text-fg-muted">{reason.why}</p>
+                {reason.fix && (
+                  <p className="mt-1 text-fg-muted">To fix: {reason.fix}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+          {editTo && (
+            <Link to={editTo} className={`${smallButton} mt-3 inline-flex`}>
+              Edit and resubmit
+            </Link>
+          )}
+        </div>
+      )}
     </div>
   )
 }
