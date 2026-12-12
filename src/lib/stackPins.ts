@@ -263,3 +263,26 @@ export function applyUpdateKeep(
 ): StackPinsDoc {
   return dismissUpdate(doc, update.key, update.to ?? 'removed', now)
 }
+
+/**
+ * The brief lines for pinned items. The connector has its own copy of this
+ * (it cannot import site code without a workflow change); a test keeps the
+ * two identical.
+ */
+export function pinnedBriefText(
+  doc: StackPinsDoc | null,
+  stackId: string,
+): string {
+  const rows = Object.entries(doc?.pins ?? {})
+    .filter(([, pin]) => pin.stacks.includes(stackId))
+    .map(
+      ([key, pin]) =>
+        `- ${key.replace(':', ' ')}@${pin.version} by ${pin.author}`,
+    )
+  if (rows.length === 0) return ''
+  return [
+    '',
+    "Pinned public items (other people's work, pinned by the user at an exact version; load that exact version with get_skill or get_agent and credit the author):",
+    ...rows,
+  ].join('\n')
+}

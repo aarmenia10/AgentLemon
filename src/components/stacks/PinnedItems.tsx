@@ -12,14 +12,14 @@ import { smallButton, textLink } from '../studio/parts'
  * settings page. Loads its own owner-only document; renders nothing until the
  * user has pinned something.
  */
-export function PinnedItems({
-  stacks,
-  stackId,
-}: {
-  stacks: readonly Stack[]
-  /** Only the pins on this stack. Leave out to show them all. */
-  stackId?: string
-}) {
+export interface PinsState {
+  doc: StackPinsDoc | null
+  error: string
+  remove: (key: PinKey, from: string) => Promise<void>
+}
+
+/** The user's pins: loaded once, and shared by every view that shows them. */
+export function usePinsDoc(): PinsState {
   const [doc, setDoc] = useState<StackPinsDoc | null>(null)
   const [error, setError] = useState('')
 
@@ -39,12 +39,6 @@ export function PinnedItems({
     }
   }, [])
 
-  const rows = Object.entries(doc?.pins ?? {})
-    .map(([key, pin]) => ({ key: key as PinKey, pin }))
-    .filter(({ pin }) => !stackId || pin.stacks.includes(stackId))
-    .sort((a, b) => a.pin.name.localeCompare(b.pin.name))
-  if (rows.length === 0 && !error) return null
-
   async function remove(key: PinKey, from: string) {
     setError('')
     try {
@@ -58,11 +52,30 @@ export function PinnedItems({
       setError('Could not remove that pin. Try again.')
     }
   }
+  return { doc, error, remove }
+}
+
+export function PinnedItems({
+  stacks,
+  stackId,
+  pins: { doc, error, remove },
+}: {
+  stacks: readonly Stack[]
+  /** Only the pins on this stack. Leave out to show them all. */
+  stackId?: string
+  pins: PinsState
+}) {
+  const rows = Object.entries(doc?.pins ?? {})
+    .map(([key, pin]) => ({ key: key as PinKey, pin }))
+    .filter(({ pin }) => !stackId || pin.stacks.includes(stackId))
+    .sort((a, b) => a.pin.name.localeCompare(b.pin.name))
+  if (rows.length === 0 && !error) return null
 
   const nameOf = (id: string) => stacks.find((s) => s.id === id)?.name ?? id
 
   return (
     <section
+      id="pinned"
       aria-labelledby="pinned-heading"
       className="rounded-3xl bg-surface p-5"
     >

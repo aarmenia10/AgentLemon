@@ -95,8 +95,21 @@ for (const width of [1440, 375]) {
         path: `${shots}/pinned-board-${width}.png`,
         fullPage: true,
       })
+    if (width >= 768) {
+      // The map is the default view: a button there leads to the pins.
+      await page.goto(`${preview}/stacks`)
+      await page
+        .getByRole('button', { name: 'Pinned from others (1)' })
+        .waitFor()
+      if (shots)
+        await page.screenshot({ path: `${shots}/pinned-map-${width}.png` })
+      await page.getByRole('button', { name: 'Pinned from others (1)' }).click()
+      await page.getByRole('heading', { name: 'Pinned from others' }).waitFor()
+    }
     await page.goto(`${preview}/stacks/claude`)
     await page.getByRole('heading', { name: 'Pinned from others' }).waitFor()
+    // The brief preview matches what the connector sends.
+    await page.getByText(`skill ${skillId}@${pin.version}`).waitFor()
     if (shots)
       await page.screenshot({
         path: `${shots}/pinned-settings-${width}.png`,
