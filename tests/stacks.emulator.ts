@@ -21,6 +21,7 @@ import {
   MAX_ACTIVITY,
   MAX_ACTIVITY_STORED,
 } from '../src/lib/stacks'
+import { addPin, emptyPins } from '../src/lib/stackPins'
 import { createStackStore, optimisticChange } from '../src/services/stackStore'
 import type { StacksDoc } from '../src/types/stack'
 
@@ -198,6 +199,42 @@ test('stack store: create, transactional change with activity, rollback, clear',
     assert.equal(cleared.events.length, 0)
     await store.deleteAll()
     assert.deepEqual(await store.load(), { doc: null, activity: null })
+  } finally {
+    await env.cleanup()
+  }
+})
+
+test('stack_pins rules: owner-only and shape-checked', async () => {
+  const env = await initializeTestEnvironment({
+    projectId: 'demo-agentlemon',
+    firestore: { rules: await readFile('firestore.rules', 'utf8') },
+  })
+  try {
+    await env.clearFirestore()
+    const alice = env.authenticatedContext('pin-alice').firestore()
+    const bob = env.authenticatedContext('pin-bob').firestore()
+    const anon = env.unauthenticatedContext().firestore()
+    const path = 'users/pin-alice/private/stack_pins'
+    const valid = addPin(
+      emptyPins(new Date(T)),
+      { kind: 'skill', id: 'x', version: '1.0.0', name: 'X', author: 'A' },
+      'claude',
+      new Date(T),
+    )
+    await assertSucceeds(setDoc(doc(alice, path), valid))
+    await assertSucceeds(getDoc(doc(alice, path)))
+    await assertFails(getDoc(doc(bob, path)))
+    await assertFails(setDoc(doc(bob, path), valid))
+    await assertFails(deleteDoc(doc(bob, path)))
+    await assertFails(getDoc(doc(anon, path)))
+    for (const bad of [
+      { ...valid, stack_pins_schema_version: 2 },
+      { ...valid, extra: true },
+      { ...valid, pins: [] },
+      { ...valid, updated_at: 5 },
+    ])
+      await assertFails(setDoc(doc(alice, path), bad))
+    await assertSucceeds(deleteDoc(doc(alice, path)))
   } finally {
     await env.cleanup()
   }

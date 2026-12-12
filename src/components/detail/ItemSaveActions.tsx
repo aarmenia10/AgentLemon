@@ -5,7 +5,8 @@ import { ChatDialog } from '@/components/chat/ChatDialog'
 import { BookmarkButton } from '@/components/profile/BookmarkButton'
 import { textLink } from '@/components/studio/parts'
 import { agentRepository } from '@/lib/agentRepository'
-import { copyItem, itemKey, appLabel } from '@/lib/stacks'
+import { addPin } from '@/lib/stackPins'
+import { appLabel } from '@/lib/stacks'
 import { skillRepository } from '@/lib/skillRepository'
 import { Link } from '@/router/Router'
 import type { AgentManifest } from '@/types/agent'
@@ -41,10 +42,9 @@ const base =
 
 /**
  * Two buttons for a public agent or skill: Save to My items (a private copy,
- * made exactly as the council member page makes one) and Add to stack (the
- * same copy, placed on one of the user's own stacks). Both use one copy per
- * mounted component, so pressing Save and then Add to stack does not make a
- * second one. Firestore code loads only when a button is pressed.
+ * made exactly as the council member page makes one) and Add to stack (a
+ * link pinned at this version on one of the user's own stacks, with credit to
+ * the author; README section 4, 2026-12-11 and 2026-12-12). Firestore code loads only when a button is pressed.
  */
 export function ItemSaveActions({
   kind,
@@ -64,7 +64,10 @@ export function ItemSaveActions({
 }) {
   const { user, openSignIn } = useAuth()
   const [copy, setCopy] = useState<string | null>(null)
-  const [stackName, setStackName] = useState<string | null>(null)
+  const [pinned, setPinned] = useState<{
+    stack: string
+    version: string
+  } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [stacks, setStacks] = useState<StacksDoc | 'none' | null>(null)
@@ -138,14 +141,25 @@ export function ItemSaveActions({
     const stack = doc.stacks.find((entry) => entry.id === stackId)!
     setStacks(null)
     await run(async () => {
-      const id = await ensureCopy()
-      const { stackStore } = await import('@/services/stackStore')
+      const manifest = await load()
+      const { stackPinStore } = await import('@/services/stackStore')
       await (
-        await stackStore()
+        await stackPinStore()
       ).change((current) =>
-        copyItem(current, itemKey(kind, id), stackId, new Date()),
+        addPin(
+          current,
+          {
+            kind,
+            id: manifest.id,
+            version: manifest.version,
+            name: manifest.name,
+            author: manifest.author.name,
+          },
+          stackId,
+          new Date(),
+        ),
       )
-      setStackName(stack.name)
+      setPinned({ stack: stack.name, version: manifest.version })
     })
   }
 
@@ -170,23 +184,27 @@ export function ItemSaveActions({
         <button
           type="button"
           className={cn(base, size)}
-          disabled={busy || !!stackName || !ready}
+          disabled={busy || !!pinned || !ready}
           onClick={() => void openStacks()}
         >
-          {stackName ? (
+          {pinned ? (
             <Check className="size-4" aria-hidden="true" />
           ) : (
             <Layers className="size-4" aria-hidden="true" />
           )}
-          {stackName ? 'On a stack' : 'Add to stack'}
+          {pinned ? 'On a stack' : 'Add to stack'}
         </button>
         {id && <BookmarkButton kind={kind} id={id} compact={compact} />}
       </div>
-      {(copy || stackName) && (
+      {(copy || pinned) && (
         <p role="status" className="text-xs text-fg-muted">
-          {stackName
-            ? `A private copy is in My items and on your ${stackName} stack.`
-            : 'A private copy is in My items.'}
+          {[
+            copy && 'A private copy is in My items.',
+            pinned &&
+              `Pinned at v${pinned.version} on your ${pinned.stack} stack. It changes only if you choose to update.`,
+          ]
+            .filter(Boolean)
+            .join(' ')}
         </p>
       )}
       {error && (
@@ -207,8 +225,8 @@ export function ItemSaveActions({
           ) : (
             <>
               <p className="mb-3 text-fg-muted">
-                A private copy is saved to My items and placed on the stack you
-                pick.
+                This {noun} is pinned at its current version, with credit to its
+                author. It never changes unless you choose to update it.
               </p>
               <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
                 {stacks.stacks.map((stack) => (
