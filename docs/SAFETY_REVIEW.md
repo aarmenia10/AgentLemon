@@ -38,10 +38,14 @@ Applies to skills, agents, councils and public stacks. Everything is free: Fireb
 - Verdicts: `safety_reviews/{kind}_{id}`. The author sees them on the item card (a Published, Under review or Not approved badge; Not approved opens the reasons with an Edit and resubmit button). Items with a person or hidden after reports read as Under review to the author. Visitors see nothing until an item is published.
 - Run the workflow with `probe=true` to list the models the key can use and the free limits.
 
+## The stacks gate (step 4, built)
+
+- A stack can be switched public only when every item on it is live (in the public catalog). An item that is under review, hidden after reports or rejected is not live, so the owner is told which items to fix first, and a public stack that now holds one goes back to private. Visitors only ever see items that are live in the catalog.
+- The stack's own text is its name. A scheduled step (`scripts/stackReview.ts`, inside the Safety review workflow) screens each new or renamed public stack name with the same model and policy (`docs/review-policy.md`, section Stack names). A name that is rejected or that the model cannot judge takes the stack back to private, and the owner sees why on the stack's switch. Verdicts are stored in `safety_reviews/stack_{uid}_{id}`. A name is live for up to about 15 minutes before it is checked.
+
 ## Later steps
 
 - More lint rules (secrets, unknown URLs).
-- A public-stack gate: only a stack's own name, description and notes are screened, because the items on it were screened already. A stack is public only while every item on it is live.
 - Verification, as a fast lane or a badge, was dropped on 2026-12-12 because a confirmed email is already required to publish. It can come back later.
 
 ## Stored data

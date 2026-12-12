@@ -63,6 +63,14 @@ jobs:
           GOOGLE_CLOUD_PROJECT: ${{ env.FIREBASE_PROJECT }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: npx tsx scripts/safetyReview.ts
+      # A public stack shows only its name, so the name gets the same check.
+      - name: Screen public stack names
+        if: steps.creds.outputs.present == 'true'
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+          GOOGLE_CLOUD_PROJECT: ${{ env.FIREBASE_PROJECT }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: npx tsx scripts/stackReview.ts
       # An approval or rejection changes the public catalog: build it now
       # instead of waiting for the hourly run.
       - name: Rebuild the catalog

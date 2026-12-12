@@ -441,7 +441,8 @@ function SettingsScreen({ id }: { id: string }) {
               {sharing.isPublic(stack.id)
                 ? 'Anyone signed in can see this stack on your profile and copy it.'
                 : 'Only you can see this stack.'}{' '}
-              A stack can be public only when every item on it is public.
+              A stack can be public only when every item on it is public and its
+              name passes the automatic review.
             </p>
             <StackShareSwitch
               stack={stack}
