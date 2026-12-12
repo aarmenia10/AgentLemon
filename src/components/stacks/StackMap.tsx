@@ -15,7 +15,6 @@ import {
   useState,
   type CSSProperties,
   type DragEvent,
-  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react'
 import { cn } from '@/components/ui'
@@ -70,6 +69,7 @@ import {
 import { hasDragPayload, readDragPayload, setDragPayload } from './StackBoard'
 import { LIVE_LABEL, type LiveStatus } from './live'
 import { itemCountLabel, NUCLEUS_CAPTION_TOP } from './nucleusLayout'
+import { useMapGestures } from './useMapGestures'
 import { Nucleus } from './Nucleus'
 import { isCouncil, type LoadedItem, type RecentMove } from './useStacks'
 
@@ -374,6 +374,7 @@ function Hub({
       <button
         type="button"
         data-node
+        data-hub={hub.id}
         className="st-node grid place-items-center text-center"
         style={{
           left: '50%',
@@ -470,6 +471,7 @@ function Label({
 
 function ItemDot({
   node,
+  displayName,
   color,
   dim,
   selected,
@@ -479,6 +481,7 @@ function ItemDot({
   onHover,
 }: {
   node: ItemNode
+  displayName: string
   color: string | null
   dim: boolean
   selected: boolean
@@ -492,10 +495,10 @@ function ItemDot({
     <button
       type="button"
       data-node
-      draggable
-      onDragStart={(event) =>
-        setDragPayload(event, { key: node.key, from: node.stack })
-      }
+      data-item-key={node.key}
+      data-from={node.stack ?? undefined}
+      data-name={displayName}
+      onContextMenu={(event) => event.preventDefault()}
       onClick={onSelect}
       onKeyDown={(event) => {
         if (event.key !== 'Enter') return
@@ -1475,12 +1478,6 @@ function Inspector({
 
 /* ---------- The map ---------- */
 
-interface View {
-  scale: number
-  x: number
-  y: number
-}
-
 interface Trail {
   id: number
   path: string
@@ -1509,19 +1506,26 @@ export function StackMap({
   header: ReactNode
   actions: MapActions
 }) {
+  const names = useMemo(
+    () =>
+      new Map(items.map((item) => [itemKey(item.kind, item.id), item.name])),
+    [items],
+  )
   const layout = useMemo(() => computeLayout(doc, items), [doc, items])
   const container = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
-  const [view, setView] = useState<View>({ scale: 0.8, x: 0, y: 0 })
   const [selected, setSelected] = useState<string | null>(null)
   const [hover, setHover] = useState<string | null>(null)
   const [hidden, setHidden] = useState<Set<Filter>>(new Set())
   const [feedFilter, setFeedFilter] = useState<FeedFilter>('all')
   const [dropHub, setDropHub] = useState<string | null>(null)
   const [trails, setTrails] = useState<Trail[]>([])
-  const pan = useRef<{ x: number; y: number; vx: number; vy: number } | null>(
-    null,
-  )
+  const {
+    world,
+    view,
+    setView,
+    zoom: zoomAt,
+  } = useMapGestures(container, actions.move, setDropHub)
   const layoutRef = useRef(layout)
   layoutRef.current = layout
   // The top overlays' height, so the lower layer's rows line up with them.
@@ -1553,7 +1557,7 @@ export function StackMap({
       x: cx - (bounds.left + bounds.width / 2) * scale,
       y: cy - (bounds.top + bounds.height / 2) * scale,
     })
-  }, [])
+  }, [setView])
 
   // Fit on load and whenever the map changes size.
   useEffect(() => {
@@ -1598,42 +1602,7 @@ export function StackMap({
     if (!area || !box) return
     const cx = area.left - box.left + area.width / 2
     const cy = area.top - box.top + area.height / 2
-    setView((current) => {
-      const scale = Math.max(0.3, Math.min(2.5, current.scale * factor))
-      const ratio = scale / current.scale
-      return {
-        scale,
-        x: cx - (cx - current.x) * ratio,
-        y: cy - (cy - current.y) * ratio,
-      }
-    })
-  }
-
-  function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
-    const target = event.target as HTMLElement
-    if (target.closest('[data-node], [data-overlay]')) return
-    if (event.button !== 0) return
-    pan.current = {
-      x: event.clientX,
-      y: event.clientY,
-      vx: view.x,
-      vy: view.y,
-    }
-    event.currentTarget.setPointerCapture(event.pointerId)
-  }
-  function onPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
-    const start = pan.current
-    if (!start) return
-    setView((current) => ({
-      ...current,
-      x: start.vx + event.clientX - start.x,
-      y: start.vy + event.clientY - start.y,
-    }))
-  }
-  function onPointerUp(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!pan.current) return
-    pan.current = null
-    event.currentTarget.releasePointerCapture(event.pointerId)
+    zoomAt(factor, { x: cx, y: cy })
   }
 
   /** A council dropped between two hubs opens the split editor. */
@@ -1648,8 +1617,8 @@ export function StackMap({
       .find((item) => item.id === parsed.id)
     const box = container.current?.getBoundingClientRect()
     if (!council || !box || layout.hubs.length < 2) return
-    const wx = (event.clientX - box.left - view.x) / view.scale
-    const wy = (event.clientY - box.top - view.y) / view.scale
+    const wx = (event.clientX - box.left - view.current.x) / view.current.scale
+    const wy = (event.clientY - box.top - view.current.y) / view.current.scale
     const [a, b] = [...layout.hubs].sort(
       (p, q) => Math.hypot(p.x - wx, p.y - wy) - Math.hypot(q.x - wx, q.y - wy),
     )
@@ -1789,6 +1758,12 @@ export function StackMap({
     if (row.stack) setSelected(`hub:${row.stack}`)
   }
 
+  function selectItem(node: ItemNode) {
+    if (window.matchMedia('(max-width: 767px)').matches)
+      openMoveFor(node, { x: 16, y: 96 })
+    else setSelected(node.id)
+  }
+
   function openMoveFor(
     node: ItemNode | CouncilArc,
     anchor: { x: number; y: number },
@@ -1815,13 +1790,9 @@ export function StackMap({
     <div
       ref={container}
       className={cn(
-        'st-map h-[calc(100dvh-4rem)] min-h-[44rem] w-full select-none',
+        'st-map h-[calc(100dvh-4rem)] md:min-h-[44rem] w-full select-none',
         paused && 'st-paused',
       )}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
     >
       <Ground />
 
@@ -1839,7 +1810,7 @@ export function StackMap({
           >
             {header}
             {/* Four even tiles in one row from 1280px; two by two below. */}
-            <dl className="grid min-w-0 flex-[999_1_26rem] grid-cols-2 gap-3 xl:grid-cols-4">
+            <dl className="hidden md:grid min-w-0 flex-[999_1_26rem] grid-cols-2 gap-3 xl:grid-cols-4">
               <MetricTile
                 label="LOADS · 24 H"
                 value={metrics.loads_24h}
@@ -1925,11 +1896,11 @@ export function StackMap({
 
       {/* The world: lines, nodes, particles. Panned and zoomed together. */}
       <div
+        ref={world}
         className="absolute top-0 left-0"
         style={{
           width: WORLD.width,
           height: WORLD.height,
-          transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`,
           transformOrigin: '0 0',
         }}
         onDragOver={(event) => {
@@ -2014,13 +1985,14 @@ export function StackMap({
             {layout.items.map((node) =>
               node.stack !== hub.id || hidden.has(node.kind) ? null : (
                 <ItemDot
+                  displayName={names.get(node.key) || node.name}
                   key={node.id}
                   node={node}
                   color={stackColor(hub.stack.color)}
                   dim={dim(node.id)}
                   selected={selected === node.id}
                   ping={animating && pinged.has(node.key)}
-                  onSelect={() => setSelected(node.id)}
+                  onSelect={() => selectItem(node)}
                   onOpen={(anchor) => openMoveFor(node, anchor)}
                   onHover={(on) => setHover(on ? node.id : null)}
                 />
@@ -2043,13 +2015,14 @@ export function StackMap({
           layout.unsorted.map((node) =>
             hidden.has(node.kind) ? null : (
               <ItemDot
+                displayName={names.get(node.key) || node.name}
                 key={node.id}
                 node={node}
                 color={null}
                 dim={dim(node.id)}
                 selected={selected === node.id}
                 ping={animating && pinged.has(node.key)}
-                onSelect={() => setSelected(node.id)}
+                onSelect={() => selectItem(node)}
                 onOpen={(anchor) => openMoveFor(node, anchor)}
                 onHover={(on) => setHover(on ? node.id : null)}
               />
@@ -2088,7 +2061,7 @@ export function StackMap({
         className="pointer-events-none absolute inset-0 z-10 grid grid-cols-1 gap-3 p-4 md:grid-cols-[minmax(0,1fr)_16rem] xl:grid-cols-[minmax(0,1fr)_20rem]"
         style={{ gridTemplateRows: `${topHeight}px minmax(0,1fr) auto` }}
       >
-        <div ref={stage} className="relative md:col-start-1 md:row-start-2">
+        <div ref={stage} className="relative col-start-1 row-start-2">
           <div
             data-overlay
             className="pointer-events-auto absolute right-0 bottom-0 flex flex-col gap-1.5"
@@ -2103,7 +2076,7 @@ export function StackMap({
                 type="button"
                 onClick={run}
                 aria-label={label}
-                className="st-glass grid size-9 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-[var(--st-lemon)]"
+                className="st-glass grid size-11 md:size-9 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-[var(--st-lemon)]"
               >
                 <Icon className="size-4" aria-hidden="true" />
               </button>
@@ -2113,7 +2086,7 @@ export function StackMap({
 
         <div
           data-overlay
-          className="pointer-events-auto md:col-start-1 md:row-start-3"
+          className="pointer-events-auto hidden md:block md:col-start-1 md:row-start-3"
         >
           <Timeline doc={doc} events={events} now={now} />
         </div>
