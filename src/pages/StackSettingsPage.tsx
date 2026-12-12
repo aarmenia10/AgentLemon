@@ -27,6 +27,7 @@ import {
   STACK_NAME_MAX,
   updateStack,
 } from '@/lib/stacks'
+import { PinnedItems } from '@/components/stacks/PinnedItems'
 import { Link, useRoute } from '@/router/Router'
 import { SITE_ORIGIN } from '@/services/connectorConfig'
 import type {
@@ -419,6 +420,7 @@ function SettingsScreen({ id }: { id: string }) {
         </div>
 
         <div className="space-y-6">
+          <PinnedItems stacks={doc.stacks} stackId={stack.id} />
           <section aria-labelledby="stack-brief-heading">
             <div className="flex items-center justify-between gap-3">
               <h2

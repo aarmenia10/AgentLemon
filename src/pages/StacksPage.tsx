@@ -12,6 +12,7 @@ import {
   MoveMenu,
   type MoveTarget,
 } from '@/components/stacks/parts'
+import { PinnedItems } from '@/components/stacks/PinnedItems'
 import { PhoneStacks } from '@/components/stacks/PhoneStacks'
 import { RulesDialog } from '@/components/stacks/RulesDialog'
 import { SplitEditor } from '@/components/stacks/SplitEditor'
@@ -505,6 +506,7 @@ function StacksScreen() {
               openSplit={(id) => setSplit({ id })}
             />
           )}
+          <PinnedItems stacks={doc.stacks} />
         </main>
       )}
 

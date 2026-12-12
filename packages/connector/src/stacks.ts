@@ -303,6 +303,67 @@ export interface OwnItem extends StackItem {
   name?: string
 }
 
+export interface PinnedItem {
+  kind: 'agent' | 'skill'
+  id: string
+  version: string
+  name: string
+  author: string
+}
+
+/**
+ * Public items the user pinned on one stack (`users/{uid}/private/stack_pins`).
+ * Hand-written and lenient: a damaged or missing document means no pins, never
+ * a failed brief. Each pin is a link at an exact version; nothing updates.
+ */
+export async function readPinned(
+  context: StacksContext,
+  stackId: string,
+): Promise<PinnedItem[]> {
+  const raw = await context.db
+    .get(`users/${context.access.uid}/private/stack_pins`)
+    .catch(() => null)
+  const pins = raw?.fields?.pins
+  if (typeof pins !== 'object' || pins === null || Array.isArray(pins))
+    return []
+  const found: PinnedItem[] = []
+  for (const [key, value] of Object.entries(pins)) {
+    const match = /^(agent|skill):(.+)$/.exec(key)
+    const pin = value as Record<string, unknown> | null
+    if (
+      !match ||
+      typeof pin !== 'object' ||
+      pin === null ||
+      typeof pin.version !== 'string' ||
+      typeof pin.name !== 'string' ||
+      typeof pin.author !== 'string' ||
+      !Array.isArray(pin.stacks) ||
+      !pin.stacks.includes(stackId)
+    )
+      continue
+    found.push({
+      kind: match[1] as 'agent' | 'skill',
+      id: match[2],
+      version: pin.version,
+      name: pin.name,
+      author: pin.author,
+    })
+  }
+  return found.slice(0, 100)
+}
+
+/** The brief lines for pinned items, appended to the stack brief. */
+export function pinnedBrief(pinned: readonly PinnedItem[]): string {
+  if (pinned.length === 0) return ''
+  return [
+    '',
+    "Pinned public items (other people's work, pinned by the user at an exact version; load that exact version with get_skill or get_agent and credit the author):",
+    ...pinned.map(
+      (item) => `- ${item.kind} ${item.id}@${item.version} by ${item.author}`,
+    ),
+  ].join('\n')
+}
+
 const listed = (stack: Stack) => ({
   id: stack.id,
   name: stack.name,
@@ -358,7 +419,9 @@ export async function getMyStack(
     (item): item is OwnItem & { members: readonly StackCouncilMember[] } =>
       item.kind === 'council' && Array.isArray(item.members),
   )
-  const brief = buildStackBrief(doc, chosen.id, items, councils)
+  const pinned = await readPinned(context, chosen.id)
+  const brief =
+    buildStackBrief(doc, chosen.id, items, councils) + pinnedBrief(pinned)
   const on = itemsOn(doc, chosen.id, items)
   const name = (id: string) =>
     doc.stacks.find((item) => item.id === id)?.name ?? id
@@ -402,6 +465,7 @@ export async function getMyStack(
       version,
       ...(name && { name }),
     })),
+    ...(pinned.length > 0 && { pinned }),
     council_parts,
   }
 }
