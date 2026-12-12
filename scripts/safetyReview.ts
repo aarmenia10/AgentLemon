@@ -17,6 +17,7 @@ import {
   LINTER_VERSION,
   parseVerdict,
   reviewText,
+  scanNotes,
 } from './aiReview'
 import type {
   Outcome,
@@ -114,7 +115,9 @@ export async function runReview(deps: Deps): Promise<Summary> {
         const verdicts: Verdict[] = []
         let stopped = false
         for (const chunk of chunks) {
-          const answer = await deps.ask(buildMessages(chunk))
+          const answer = await deps.ask(
+            buildMessages(chunk, undefined, scanNotes(lint)),
+          )
           if (!answer.ok) {
             deps.log(`${reviewKey(c)} waits: ${answer.detail}`)
             if (seen?.content_hash !== hash)

@@ -1,4 +1,5 @@
 import { Loader2 } from 'lucide-react'
+import { BlockedFinding } from '@/components/review/BlockedFinding'
 import { ReviewNote } from '@/components/review/ReviewNote'
 import { useCallback, useEffect, useId, useState } from 'react'
 import {
@@ -35,6 +36,14 @@ import {
   NeedsFilesBadge,
   usePublishingReview,
 } from '@/components/me/PublishingReview'
+
+function skillFindings(record: SkillRecord) {
+  try {
+    return lintSkill(record).findings
+  } catch {
+    return []
+  }
+}
 
 export function skillBlockers(record: SkillRecord): {
   scripts: number
@@ -353,9 +362,7 @@ export function SkillRow({
             {scripts} {scripts === 1 ? 'script' : 'scripts'}
           </StatusText>
         )}
-        {blocked && scripts === 0 && (
-          <StatusText tone="rose">Blocked finding</StatusText>
-        )}
+        {scripts === 0 && <BlockedFinding findings={skillFindings(record)} />}
       </div>
       <ReviewNote
         kind="skill"
