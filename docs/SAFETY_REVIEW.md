@@ -43,6 +43,10 @@ Applies to skills, agents, councils and public stacks. Everything is free: Fireb
 - A stack can be switched public only when every item on it is live (in the public catalog). An item that is under review, hidden after reports or rejected is not live, so the owner is told which items to fix first, and a public stack that now holds one goes back to private. Visitors only ever see items that are live in the catalog.
 - The stack's own text is its name. A scheduled step (`scripts/stackReview.ts`, inside the Safety review workflow) screens each new or renamed public stack name with the same model and policy (`docs/review-policy.md`, section Stack names). A name that is rejected or that the model cannot judge takes the stack back to private, and the owner sees why on the stack's switch. Verdicts are stored in `safety_reviews/stack_{uid}_{id}`. A name is live for up to about 15 minutes before it is checked.
 
+## Scripts in skills (owner decision, 2026-12-12)
+
+Skills may include scripts at every visibility. The reviewer reads them in full (`docs/review-policy.md`, section Scripts in a skill) and rejects malicious code. People see a notice on the card, the item page and beside Save and Add to stack, and the connector returns a `script_warning` for the AI to relay and ask before running anything.
+
 ## Later steps
 
 - More lint rules (secrets, unknown URLs).

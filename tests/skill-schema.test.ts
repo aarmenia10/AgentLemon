@@ -127,11 +127,11 @@ test('unknown fields fail the strict validator', () => {
 
 /* ---------- The script rule per visibility ---------- */
 
+// Owner decision, 2026-12-12: scripts are allowed at every visibility.
 for (const visibility of ['private', 'friends', 'public'] as const) {
-  const allowed = visibility === 'private'
-  test(`a script is ${allowed ? 'allowed' : 'rejected'} in a ${visibility} skill`, () => {
+  test(`a script is allowed in a ${visibility} skill`, () => {
     const value = withFiles([script], skill({ visibility }))
-    assert.deepEqual(codes(value), allowed ? [] : ['script_not_allowed'])
+    assert.deepEqual(codes(value), [])
   })
   test(`a shebang file disguised as reference is a script in a ${visibility} skill`, () => {
     const disguised: SkillFile = {
@@ -139,10 +139,7 @@ for (const visibility of ['private', 'friends', 'public'] as const) {
       kind: 'script',
       content: '#!/bin/sh\necho hi\n',
     }
-    assert.deepEqual(
-      codes(withFiles([disguised], skill({ visibility }))),
-      allowed ? [] : ['script_not_allowed'],
-    )
+    assert.deepEqual(codes(withFiles([disguised], skill({ visibility }))), [])
   })
 }
 
@@ -455,7 +452,7 @@ function indexEntry(overrides: Partial<SkillIndexEntry> = {}): SkillIndexEntry {
   }
 }
 
-test('public index reader ignores unknown fields but enforces public, unique, no scripts', () => {
+test('public index reader ignores unknown fields but enforces public and unique', () => {
   const entry = { ...indexEntry(), thumbs_up: 3 }
   const parsed = parsePublicSkillIndex({
     skill_schema_version: 1,
@@ -482,10 +479,11 @@ test('public index reader ignores unknown fields but enforces public, unique, no
     ...scripted.files,
     { path: 'run.py', kind: 'script', bytes: 1 },
   ]
-  assert.throws(
-    () =>
-      parsePublicSkillIndex({ skill_schema_version: 1, skills: [scripted] }),
-    /scripts/,
+  // Scripts are allowed in a public index (owner decision, 2026-12-12).
+  assert.equal(
+    parsePublicSkillIndex({ skill_schema_version: 1, skills: [scripted] })
+      .skills.length,
+    1,
   )
   const huge = indexEntry()
   const mislabeled = indexEntry()
@@ -521,8 +519,9 @@ test('public version reader requires the exact id and version, public, and valid
       '1.0.0',
     ),
   )
-  assert.throws(() =>
-    parsePublicSkillVersion(withFiles([script]), 'pdf-forms', '1.0.0'),
+  assert.equal(
+    parsePublicSkillVersion(withFiles([script]), 'pdf-forms', '1.0.0').version,
+    '1.0.0',
   )
   assert.throws(() =>
     parsePublicSkillVersion('<!doctype html>', 'pdf-forms', '1.0.0'),

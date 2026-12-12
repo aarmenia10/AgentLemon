@@ -14,9 +14,15 @@ import type { SkillFileKind, SkillRecord, SkillVisibility } from '@/types/skill'
 
 /* Shared pieces for the skill upload, My items, detail, and review screens. */
 
-/** The script rule in one plain sentence (owner decision of 2026-11-18). */
+/**
+ * The scripts notice, in the owner's words (decision of 2026-12-12): calm,
+ * and honest that screening does not make a script safe to run.
+ */
+export const SCRIPT_NOTICE =
+  "This skill includes scripts. We screen for malicious code, but scripts run on your device and can still cause harm. Review them before running. AgentLemon isn't responsible for what scripts do."
+/** One sentence for the author, replacing the old "remove scripts to share" rule. */
 export const SCRIPT_RULE =
-  'Scripts can stay in a private skill; remove them to share it with friends or submit it for public review.'
+  'Scripts are allowed in shared and public skills. They go through the same automatic review, and people who use the skill see a notice that scripts run on their own device.'
 
 export const SKILL_VISIBILITY_CHOICES: {
   value: SkillVisibility

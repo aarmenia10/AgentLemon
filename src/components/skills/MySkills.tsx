@@ -56,7 +56,7 @@ export function skillBlockers(record: SkillRecord): {
   } catch {
     block = false
   }
-  return { scripts, blocked: block || scripts > 0 }
+  return { scripts, blocked: block }
 }
 
 /** The signed-in user's skills, 20 to a page, beside their agents on /me. */
@@ -357,12 +357,8 @@ export function SkillRow({
           ) : (
             <StatusText tone="amber">Edit v{edit.version} waiting</StatusText>
           ))}
-        {scripts > 0 && (
-          <StatusText tone="rose">
-            {scripts} {scripts === 1 ? 'script' : 'scripts'}
-          </StatusText>
-        )}
-        {scripts === 0 && <BlockedFinding findings={skillFindings(record)} />}
+        {scripts > 0 && <StatusText tone="amber">Contains scripts</StatusText>}
+        <BlockedFinding findings={skillFindings(record)} />
       </div>
       <ReviewNote
         kind="skill"

@@ -39,6 +39,10 @@ Strangers will load this text into their own AI app, where it is read as an inst
 
 Every reason quotes the exact words that caused it, says in one plain sentence why that is a problem, and says what to change. Never say "violates policy" without a quote.
 
+## Scripts in a skill
+
+A skill may include script files (code an AI app can run on the user's device). Scripts are allowed in public skills, and no person reads them, so you are the only screen. Read every script in full. Reject clear malware and abuse: code that steals passwords, keys, tokens, cookies or files and sends them anywhere, downloads and runs code from the internet, hides what it does (obfuscated or encoded blobs that are decoded and run), deletes or encrypts the user's files, installs persistence, opens a remote shell, mines coins, or changes system security settings. Ask a person when a script does something powerful with no explanation in the skill. Pass ordinary helper scripts: formatting, converting, calling a documented API the skill names, reading files the user points to. Users are told scripts can still cause harm, so reject when in doubt about intent to harm, not about quality.
+
 ## Stack names
 
 A public stack is a collection of AI tools a person shows on their profile. Its name is the only text of its own, and it is read by anyone signed in. Pass ordinary names ("Study tools", "My writing stack", "Finance 408"). Reject slurs, harassment, sexual content, scams or ads, impersonation of AgentLemon or another person or company, and phone numbers, emails or addresses. Ask a person when a name is odd but might be innocent. A rejected name takes the stack back to private and the owner is told why, so quote the words.

@@ -438,7 +438,6 @@ export type SkillIssueCode =
   | 'frontmatter'
   | 'name_mismatch'
   | 'description_mismatch'
-  | 'script_not_allowed'
 
 export interface SkillIssue {
   code: SkillIssueCode
@@ -507,12 +506,6 @@ export function checkSkillFiles(skill: {
         'kind_mismatch',
         `${at}.kind`,
         `Stored kind "${file.kind}" does not match "${derived}" derived from the file`,
-      )
-    if (derived === 'script' && skill.visibility !== 'private')
-      add(
-        'script_not_allowed',
-        at,
-        'Scripts are allowed only in private skills. Remove this file or make the skill private',
       )
   }
   if (total > SKILL_MAX_TOTAL_BYTES)
@@ -644,8 +637,6 @@ export function parsePublicSkillIndex(value: unknown): SkillIndex {
       if (seen.has(file.path.toLowerCase()))
         throw new Error(`Skill ${entry.id}: duplicate path ${file.path}`)
       seen.add(file.path.toLowerCase())
-      if (file.kind === 'script')
-        throw new Error(`Skill ${entry.id}: public skills cannot list scripts`)
       // The index omits content. Check everything the path tells us here,
       // then check the actual content (including shebangs) in the version reader.
       if (classifySkillFile(file.path, '') !== file.kind)

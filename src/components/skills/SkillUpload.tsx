@@ -51,6 +51,7 @@ import type { SkillFile, SkillManifest, SkillRecord } from '@/types/skill'
 import { entriesFromDrop, entriesFromFileList } from './filePickers'
 import {
   KindLabel,
+  SCRIPT_NOTICE,
   SCRIPT_RULE,
   SizeMeter,
   SKILL_VISIBILITY_CHOICES,
@@ -756,13 +757,12 @@ export function SkillUpload({ editId }: { editId: string | null }) {
         </fieldset>
         <p className="text-fg">{SCRIPT_RULE}</p>
         {check.scripts.length > 0 && sharing && (
-          <Notice tone="error" title="This skill has scripts">
+          <Notice tone="warn" title="This skill has scripts">
             <p>
-              {draft.visibility === 'public'
-                ? 'It cannot be submitted for public review'
-                : 'It cannot be shared with friends'}{' '}
-              while it has{' '}
-              {check.scripts.length === 1 ? 'this script' : 'these scripts'}:
+              The automatic review reads{' '}
+              {check.scripts.length === 1 ? 'this script' : 'these scripts'} and
+              rejects malicious code. People who save or use the skill will see:{' '}
+              {SCRIPT_NOTICE}
             </p>
             <ul className="space-y-1">
               {check.scripts.map((path) => (
@@ -783,13 +783,6 @@ export function SkillUpload({ editId }: { editId: string | null }) {
                 </li>
               ))}
             </ul>
-            <button
-              type="button"
-              className={smallButton}
-              onClick={() => update({ visibility: 'private' })}
-            >
-              Keep it private instead
-            </button>
           </Notice>
         )}
         {live?.visibility === 'public' &&

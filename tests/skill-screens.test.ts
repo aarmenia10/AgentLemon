@@ -178,24 +178,24 @@ test('binary, non-UTF-8, and oversized files are rejected with a reason; a BOM i
 
 /* ---------- Draft checks ---------- */
 
-test('a script blocks sharing but not a private save, with one Blocked finding beside the file', () => {
+test('a script no longer blocks sharing; it is one Check finding beside the file', () => {
   const files: SkillFile[] = [
     { path: 'SKILL.md', kind: 'instructions', content: SKILL_MD },
     { path: 'scripts/fill.py', kind: 'script', content: 'print(1)\n' },
   ]
   const priv = checkDraft(draftWith(files, { visibility: 'private' }), me)
   assert.equal(priv.problemCount, 0)
-  assert.equal(priv.blocked, true)
+  assert.equal(priv.blocked, false)
   assert.equal(canSave(priv), true)
   const notes = priv.byFile.get('scripts/fill.py')!
   assert.deepEqual(
     notes.findings.map((f) => [f.rule, f.severity]),
-    [['SK-01', 'block']],
+    [['SK-01', 'warn']],
   )
 
+  // Owner decision, 2026-12-12: a friends or public skill may hold scripts.
   const friends = checkDraft(draftWith(files, { visibility: 'friends' }), me)
-  assert.equal(canSave(friends), false)
-  // The validator's script_not_allowed twin is not repeated beside the file.
+  assert.equal(canSave(friends), true)
   assert.deepEqual(friends.byFile.get('scripts/fill.py')!.problems, [])
   assert.deepEqual(friends.scripts, ['scripts/fill.py'])
   assert.equal(saveLabel('public', null), 'Submit for public review')
@@ -258,12 +258,12 @@ test('editing a draft text file updates only that file and refreshes its checks'
   assert.equal(edited.files[1].content, '#!/bin/sh\nprintf "updated"\n')
 
   const check = checkDraft(edited, me)
-  assert.equal(check.blocked, true)
+  assert.equal(check.blocked, false)
   assert.deepEqual(
     check.byFile
       .get('references/fields.md')
       ?.findings.map((f) => [f.rule, f.severity]),
-    [['SK-01', 'block']],
+    [['SK-01', 'warn']],
   )
 
   const oversized = updateDraftFileText(
@@ -749,8 +749,9 @@ test('reviewers see every finding and every rule problem by file', () => {
     ],
   })
   const review = reviewFindings(bad)
-  assert.equal(review.blocks, 1)
-  assert.ok(review.issues.some((i) => i.code === 'script_not_allowed'))
+  assert.equal(review.blocks, 0)
+  assert.equal(review.warns, 1)
+  assert.equal(review.issues.length, 0)
   assert.equal(review.byField('files["run.sh"]').findings[0].rule, 'SK-01')
   assert.equal(reviewFindings(record()).issues.length, 0)
 })
@@ -793,7 +794,7 @@ test('the upload screen offers guided instructions, the limits, and the script r
     'Skill Instructions',
     'Advanced Options',
     '200 KB total, 100 KB per file, 50 text files',
-    'Scripts can stay in a private skill; remove them to share it with friends or submit it for public review.',
+    'Scripts are allowed in shared and public skills.',
     'of 200 KB',
     '1 of 50',
   ])
@@ -817,8 +818,8 @@ test('file notes use Blocked and Check, never a pass mark', async () => {
   const markup = await render(() =>
     createElement(FileNotesView, { check, path: 'fill.py' }),
   )
-  assert.match(markup, /Blocked \(SK-01/)
-  assert.match(markup, /Blocks sharing/)
+  assert.match(markup, /Check \(SK-01/)
+  assert.match(markup, /A reviewer will check this/)
   assert.doesNotMatch(markup, NO_PASS)
   const clean = await render(() =>
     createElement(FileNotesView, { check, path: 'SKILL.md' }),
@@ -878,7 +879,7 @@ test('the review view shows each file with its finding and the author label in f
     }),
   )
   assert.match(markup, /run\.sh/)
-  assert.match(markup, /Blocked \(SK-01/)
+  assert.match(markup, /Check \(SK-01/)
   assert.match(markup, /Not marked Verified author/)
   assert.doesNotMatch(markup, />Verified</)
 })

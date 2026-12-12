@@ -399,13 +399,6 @@ export function checkDraft(
       belongsTo(issue.path, fileKey(f.path)),
     )
     if (file) {
-      if (
-        issue.code === 'script_not_allowed' &&
-        lint.some(
-          (f) => f.rule === 'SK-01' && belongsTo(f.path, fileKey(file.path)),
-        )
-      )
-        continue
       byFile.get(file.path)?.problems.push(issue.message)
     } else if (
       issue.code === 'name_mismatch' ||
@@ -428,7 +421,7 @@ export function checkDraft(
   const scripts = manifest.files
     .filter((f) => f.kind === 'script')
     .map((f) => f.path)
-  const blocked = lint.some((f) => f.severity === 'block') || scripts.length > 0
+  const blocked = lint.some((f) => f.severity === 'block')
   let fileProblems = 0
   for (const notes of byFile.values()) fileProblems += notes.problems.length
   return {

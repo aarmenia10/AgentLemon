@@ -671,7 +671,9 @@ service cloud.firestore {
     }
     function validSkillFiles(files, shared) {
       let n = files.size();
-      let kinds = shared ? ['instructions', 'reference'] : ['instructions', 'reference', 'script'];
+      // Scripts are allowed at every visibility (owner decision, 2026-12-12). The
+      // automatic review reads them and users are warned before they run them.
+      let kinds = ['instructions', 'reference', 'script'];
       return n >= 1 && n <= 50
         && (n <= 2 ? (files[0].kind in kinds && (n == 1 || files[1].kind in kinds)) : tenFilesGroup(files, n, kinds));
     }

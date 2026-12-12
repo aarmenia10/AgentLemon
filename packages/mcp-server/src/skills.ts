@@ -23,6 +23,8 @@ import {
   notPublicMessage,
   PUBLIC_ONLY_DESCRIPTION,
   PublicFileMissing,
+  SCRIPT_WARNING,
+  scriptPaths,
   readPublicResponse,
   UNREACHABLE_MESSAGE,
   type PrivateItemHint,
@@ -160,6 +162,10 @@ export function createSkillReader(
         description: skill.description,
         author: authorSummary(skill.author),
         notice,
+        ...(scriptPaths(skill.files).length > 0 && {
+          script_warning: SCRIPT_WARNING,
+          script_files: scriptPaths(skill.files),
+        }),
         instructions: skill.files.find((f) => f.kind === 'instructions')!
           .content,
         files: skill.files
@@ -182,7 +188,12 @@ export function createSkillReader(
       const skill = await resolve(item.id, item.version)
       const file = skill.files.find((f) => f.path === path)
       if (!file) throw new Error('Skill file not found.')
-      return jsonResult({ ref, ...file, notice })
+      return jsonResult({
+        ref,
+        ...file,
+        notice,
+        ...(file.kind === 'script' && { script_warning: SCRIPT_WARNING }),
+      })
     }
   }
 }

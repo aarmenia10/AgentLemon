@@ -1031,11 +1031,11 @@ export function lintSkill(
     }
     findings.push({
       rule: 'SK-01',
-      severity: 'block' as const,
+      severity: 'warn' as const,
       path,
       excerpt: excerpt(file.content.split('\n', 1)[0] ?? ''),
       message:
-        'A script is code an AI app may be asked to run. Scripts may stay in a private skill; remove them to share it with friends or submit it for public review.',
+        'A script is code an AI app may be asked to run. It is reviewed, and people who use the skill are told scripts run on their own device.',
     })
   }
   return { linter_version: LINTER_VERSION, findings }

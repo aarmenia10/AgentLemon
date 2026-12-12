@@ -1,7 +1,9 @@
 import { Files } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import { CatalogCard } from '@/components/catalog/CatalogCard'
 import { AuthorLink } from '@/components/ui'
 import { formatRelativeTime } from '@/lib/format'
+import { hasScripts } from './ScriptNotice'
 import { formatBytes, skillBytes } from '@/lib/skillRepository'
 import type { SkillIndexEntry } from '@/types/skill'
 
@@ -29,6 +31,15 @@ export function SkillCard({ skill }: { skill: SkillIndexEntry }) {
     >
       <p className="mt-2 text-[11px] text-fg-muted">
         Updated {formatRelativeTime(skill.stats.updated_at)}
+        {hasScripts(skill.files) && (
+          <span
+            className="ml-2 inline-flex items-center gap-1"
+            title="Scripts run on your device. Review them before running."
+          >
+            <TriangleAlert className="size-3" aria-hidden="true" />
+            Contains scripts
+          </span>
+        )}
       </p>
     </CatalogCard>
   )

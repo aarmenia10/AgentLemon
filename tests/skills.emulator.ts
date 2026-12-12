@@ -161,19 +161,16 @@ test('skill access, sharing, proposals, immutable approval and queued public fil
     await updateDoc(doc(alice, live), {
       files: [...files.slice(0, -1), script],
     })
+    // Owner decision, 2026-12-12: a script is allowed at every visibility.
     for (const visibility of ['friends', 'public']) {
-      await assertFails(
-        setDoc(doc(alice, 'skills/with-script'), {
-          ...stored,
-          id: 'with-script',
-          visibility,
-          files: [...files.slice(0, -1), script],
-        }),
-      )
+      await setDoc(doc(alice, 'skills/with-script'), {
+        ...stored,
+        id: 'with-script',
+        visibility,
+        files: [...files.slice(0, -1), script],
+      })
+      await db.doc('skills/with-script').delete()
     }
-    for (const visibility of ['friends', 'public'])
-      await assertFails(updateDoc(doc(alice, live), { visibility }))
-    await assert.rejects(owner.setSkillVisibility(id, 'friends'))
     await updateDoc(doc(alice, live), { visibility: 'friends', files })
     await db.doc('users/alice/relationships/bob').set({ status: 'accepted' })
     assert.equal(
@@ -231,13 +228,6 @@ test('skill access, sharing, proposals, immutable approval and queued public fil
       setDoc(doc(unconfirmed, edit), { ...pending, version: '2.0.0' }),
     )
     await assertFails(setDoc(doc(bob, edit), { ...pending, version: '2.0.0' }))
-    await assertFails(
-      setDoc(doc(alice, edit), {
-        ...pending,
-        version: '2.0.0',
-        files: [script],
-      }),
-    )
     await assert.rejects(
       owner.updateSkill({ ...manifest, visibility: 'public' }),
     )
@@ -298,7 +288,6 @@ test('skill access, sharing, proposals, immutable approval and queued public fil
       { visibility: 'friends' },
       { visibility: 'private' },
       { review_status: 'rejected' },
-      { files: [...manifest.files, script] },
       {
         files: [
           manifest.files[0],
@@ -358,7 +347,6 @@ test('skill access, sharing, proposals, immutable approval and queued public fil
       pending: { review_status: 'pending' },
       rejected: { review_status: 'rejected' },
       invalid: { files: [] },
-      script: { files: [...manifest.files, script] },
       mislabeled: {
         files: [...manifest.files, { ...script, kind: 'reference' }],
       },
