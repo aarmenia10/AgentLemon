@@ -163,13 +163,22 @@ for (const width of [1440, 375]) {
     if (shots)
       await other.screenshot({ path: `${shots}/profile-stacks-${width}.png` })
 
-    // Turning it off removes it from the profile.
-    await mine
-      .getByRole('switch', { name: 'Show Claude on your profile' })
-      .click()
-    await mine.getByText('Only you can see this stack.').waitFor()
+    // A private item added to a public stack switches it back to private.
+    await db.doc(`users/${owner.uid}/private/stacks`).update({
+      placements: {
+        'skill:my-private-draft': {
+          stacks: ['claude'],
+          placed_by: 'user',
+          updated_at: '2026-12-12T00:00:00.000Z',
+        },
+      },
+    })
+    await mine.goto(`${preview}/stacks?view=board`)
+    await mine.getByText(/went back to private/).waitFor()
     const after = (await db.doc(`profile_stacks/${owner.uid}`).get()).data()
     assert.equal(after.stacks.length, 0)
+    if (shots)
+      await mine.screenshot({ path: `${shots}/auto-private-${width}.png` })
     assert.deepEqual(errors, [])
   })
 }

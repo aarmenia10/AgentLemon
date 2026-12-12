@@ -75,6 +75,11 @@ export function StackShareSwitch({
           />
         </button>
       </div>
+      {sharing.notice && (
+        <p role="status" className="mt-2 text-sm text-fg-muted">
+          {sharing.notice}
+        </p>
+      )}
       {sharing.error && (
         <p role="alert" className="mt-2 text-sm text-danger-text">
           {sharing.error}

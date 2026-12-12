@@ -43,6 +43,7 @@ export function usePublicStacks(
   const [keys, setKeys] = useState<Set<string> | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
   const writing = useRef(false)
 
   useEffect(() => {
@@ -76,7 +77,14 @@ export function usePublicStacks(
   /** What the public copy of every published stack should say now. */
   const wanted = useMemo(() => {
     if (!doc || !published || !keys) return null
+    // A public stack that now holds an item that is not public goes private.
     return published
+      .filter(
+        (entry) =>
+          !Object.entries(doc.placements).some(
+            ([key, p]) => p.stacks.includes(entry.id) && !keys.has(key),
+          ),
+      )
       .map((entry) => buildPublicStack(doc, entry.id, pins, keys))
       .filter((entry): entry is PublicStack => entry !== null)
   }, [doc, published, keys, pins])
@@ -87,6 +95,13 @@ export function usePublicStacks(
       wanted.length === published.length &&
       wanted.every((entry, index) => sameStack(entry, published[index]))
     if (same) return
+    const dropped = published.filter(
+      (entry) => !wanted.some((kept) => kept.id === entry.id),
+    )
+    if (dropped.length > 0)
+      setNotice(
+        `${dropped.map((entry) => entry.name).join(', ')} went back to private because it now holds an item that is not public.`,
+      )
     writing.current = true
     void write(wanted)
       .catch(() => {})
@@ -151,6 +166,7 @@ export function usePublicStacks(
     setPublic,
     busy,
     error,
+    notice,
     shownCount,
     hiddenCount,
     privateKeys,
