@@ -365,6 +365,7 @@ function StacksScreen() {
   const now = useNow()
   const visible = usePageVisible()
   const wide = useMediaQuery('(min-width: 768px)')
+  const [phoneMap, setPhoneMap] = useState(false)
   const [view, setViewState] = useState<View>(readView)
   const [highlight, setHighlight] = useState<string | null>(null)
   const [moveTarget, setMoveTarget] = useState<MoveTarget | null>(null)
@@ -377,6 +378,10 @@ function StacksScreen() {
   const [scrollTo, setScrollTo] = useState<string | null>(null)
 
   const setView = (next: View) => {
+    if (!wide) {
+      setPhoneMap(next === 'map')
+      return
+    }
     setViewState(next)
     writeView(next)
   }
@@ -384,7 +389,7 @@ function StacksScreen() {
   // The map is always dark, so while it is on screen the whole page is too
   // (nav and footer included). Loading counts as the map when the map is
   // what will show, so a returning user never sees a cream frame first.
-  const mapWanted = wide && view === 'map'
+  const mapWanted = wide ? view === 'map' : phoneMap
   const mapShown =
     mapWanted &&
     (state.status === 'loading' || (state.status === 'ready' && !!state.doc))
@@ -461,7 +466,7 @@ function StacksScreen() {
     },
   }
 
-  const showMap = wide && view === 'map'
+  const showMap = mapWanted
 
   return (
     <>
@@ -483,15 +488,19 @@ function StacksScreen() {
             lastMove={state.lastMove}
             actions={mapActions}
             header={
-              <MapHeader
-                view={view}
-                setView={setView}
-                live={state.live}
-                onRules={() => setEditingRules(true)}
-                onNew={() => setCreating(true)}
-                full={doc.stacks.length >= MAX_STACKS}
-                pinned={Object.keys(pins.doc?.pins ?? {}).length}
-              />
+              !wide ? (
+                <ViewToggle view="map" setView={setView} tone="map" />
+              ) : (
+                <MapHeader
+                  view={view}
+                  setView={setView}
+                  live={state.live}
+                  onRules={() => setEditingRules(true)}
+                  onNew={() => setCreating(true)}
+                  full={doc.stacks.length >= MAX_STACKS}
+                  pinned={Object.keys(pins.doc?.pins ?? {}).length}
+                />
+              )
             }
           />
         </main>
@@ -509,6 +518,7 @@ function StacksScreen() {
           {state.problem && (
             <Problem text={state.problem} onDismiss={state.clearProblem} />
           )}
+          {!wide && <ViewToggle view="board" setView={setView} tone="site" />}
           {wide ? (
             <StackBoard
               doc={doc}
