@@ -1,3 +1,7 @@
+import {
+  ScriptNotice,
+  useSkillHasScripts,
+} from '@/components/skills/ScriptNotice'
 import { useState } from 'react'
 import { Check, Download, Layers } from 'lucide-react'
 import { useAuth } from '@/auth/AuthProvider'
@@ -72,6 +76,7 @@ export function ItemSaveActions({
   const [error, setError] = useState('')
   const [stacks, setStacks] = useState<StacksDoc | 'none' | null>(null)
 
+  const scripts = useSkillHasScripts(kind === 'skill' ? id : undefined)
   const size = compact ? 'h-9 px-3 text-xs' : 'h-11 px-6 text-sm'
   const noun = kind === 'agent' ? 'agent' : 'skill'
 
@@ -196,6 +201,7 @@ export function ItemSaveActions({
         </button>
         {id && <BookmarkButton kind={kind} id={id} compact={compact} />}
       </div>
+      {scripts && <ScriptNotice compact={compact} />}
       {(copy || pinned) && (
         <p role="status" className="text-xs text-fg-muted">
           {[

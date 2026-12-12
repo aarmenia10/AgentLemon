@@ -92,13 +92,7 @@ Why these numbers: a Firestore document holds at most 1 MiB, and a skill lives i
 
 Everything in README section 7.3 about agents holds for skills: friends access follows the current accepted relationship, owner edits reset `review_status` to `pending`, only admins approve, reject, or set "Verified author", and making a skill public is a deliberate step on the site that goes through review. An approved public skill's edit needs a higher version and is staged until approved (decision of 2026-11-14).
 
-The script rule is checked in three independent places, so no single writable layer decides it:
-
-1. **The validator.** `checkSkillFiles` reports `script_not_allowed` for every script in a friends or public skill.
-2. **The safety linter.** SK-01 reports every script as a `block` finding (`docs/SAFETY_LINTER.md` section 7). Under the owner's decision of 2026-11-14, a block allows a private save and prevents sharing with friends and public review, which is exactly the script rule.
-3. **The rules and the exporter.** Section 6.2 and 7.
-
-To share a skill that has scripts, the author removes the scripts or keeps the skill private. There is no override.
+**Scripts (changed 2026-12-12, owner decision).** A skill may hold scripts at any visibility. Until 2026-12-12 the validator (`script_not_allowed`), the safety linter (SK-01 as a block) and the rules and exporter kept scripts private. Now SK-01 is a warning, and the validator, rules and exporter accept scripts. The automatic reviewer reads every script in full and rejects malicious code (`docs/review-policy.md`, section Scripts in a skill). A skill with scripts shows the notice in README section 4 on its card, its page and beside Save and Add to stack, and the connector adds a `script_warning` telling the AI to show the scripts and ask before running anything.
 
 ## 6. Firestore
 
@@ -193,7 +187,7 @@ The pipeline, all in the browser and all using `skillSchema.ts`:
 5. The author picks tags, version, and visibility. Show `checkSkillFiles` issues and `lintSkill` findings beside each file, with the screen patterns of the decision of 2026-11-16 (Blocked, Check, no checkmarks). If the skill has scripts, say plainly that it can only be private and why.
 6. Save through P3-9's service. The service derives `author`, `owner_uid`, `review_status`, and `stats`, as `createAgent` does.
 
-Show the limits on the upload screen: 200 KB in all, 100 KB per file, 50 files, text only, scripts only in private skills.
+Show the limits on the upload screen: 200 KB in all, 100 KB per file, 50 files, text only, scripts allowed with a notice.
 
 ## 11. Reading skills from an AI app (P3-9)
 

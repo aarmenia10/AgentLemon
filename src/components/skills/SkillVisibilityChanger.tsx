@@ -1,7 +1,8 @@
 import { useId, useState } from 'react'
 import { primaryButton, secondaryButton } from '@/components/studio/parts'
 import type { SkillRecord } from '@/types/skill'
-import { SCRIPT_RULE, SKILL_VISIBILITY_CHOICES } from './parts'
+import { ScriptNotice } from './ScriptNotice'
+import { SKILL_VISIBILITY_CHOICES } from './parts'
 
 /** Pick a new visibility for a skill, read what it does, then confirm. */
 export function SkillVisibilityChanger({
@@ -76,7 +77,7 @@ export function SkillVisibilityChanger({
           </label>
         ))}
       </div>
-      <p className="text-sm">{SCRIPT_RULE}</p>
+      {scripts > 0 && choice !== 'private' && <ScriptNotice compact />}
       {consequences.length > 0 && !shareBlocked && (
         <ul className="list-disc space-y-1 pl-5 text-sm" aria-live="polite">
           {consequences.map((c) => (
@@ -86,9 +87,8 @@ export function SkillVisibilityChanger({
       )}
       {shareBlocked && (
         <p className="text-sm text-fg" aria-live="polite">
-          {scripts > 0
-            ? `This skill has ${scripts === 1 ? 'a script' : `${scripts} scripts`}. Remove ${scripts === 1 ? 'it' : 'them'} with Edit before sharing. Private is still allowed.`
-            : 'This skill has a blocked finding from the safety linter. Fix it with Edit before sharing. Private is still allowed.'}
+          This skill has a blocked finding from the safety linter. Fix it with
+          Edit before sharing. Private is still allowed.
         </p>
       )}
       <div className="flex flex-wrap gap-2">

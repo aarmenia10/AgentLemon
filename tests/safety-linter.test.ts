@@ -77,7 +77,7 @@ for (const section of spec.split(/^### /m).slice(1)) {
             (f) =>
               f.rule === rule &&
               f.path === 'files[' + JSON.stringify(path) + ']' &&
-              f.severity === 'block',
+              f.severity === 'warn',
           ),
           mustFlag,
         )

@@ -639,13 +639,11 @@ Every text rule (SL-01 to SL-11, with the normalization and decoding of section 
 
 ### SK-01 Script file
 
-**Severity:** block
+**Severity:** warn (was block until 2026-12-12)
 
 **Detects:** every file whose kind is `script` (`docs/SKILLS.md` 3.1: a `#!` first line, an extension not on the reference allowlist, or an extensionless name not on the plain-text list). One finding per script, with path `files["<path>"]` and the file's first line as the excerpt.
 
-**Why it matters:** a script is code an AI app may be asked to run on the user's machine. Reading a stranger's text is one class of risk; running a stranger's code is a different one, and nobody on the review side reads code yet (owner's decision of 2026-11-18). A block lets the author keep scripts in a private skill, which only they can load, and stops the skill from reaching anyone else.
-
-This is one of three independent checks of the script rule. The skill validator rejects a friends or public skill with a script (`script_not_allowed`), and the rules and exporter refuse one too (`docs/SKILLS.md` 5). An allowlist entry cannot clear SK-01: the validator would still reject the skill.
+**Why it matters:** a script is code an AI app may be asked to run on the user's machine. Owner's decision of 2026-12-12: scripts are allowed in friends and public skills. SK-01 is now a warning that tells the automatic reviewer the skill has scripts; the reviewer reads the script text and rejects malicious code. People who use the skill, on the site or through the connector, are shown a calm notice that scripts run on their own device and AgentLemon is not responsible for what they do. Before 2026-12-12 SK-01 blocked sharing, and the validator, rules and exporter refused scripts in friends and public skills.
 
 **Must flag:**
 

@@ -35,6 +35,8 @@ import {
   BLUEPRINT_NOTICE,
   jsonResult,
   renderBlueprint,
+  SCRIPT_WARNING,
+  scriptPaths,
 } from '../../mcp-server/src/shared'
 import { FirestoreError, identity, type Firestore } from './firebase'
 import type { Access } from './oauth'
@@ -416,6 +418,10 @@ async function getItem(input: unknown, context: Context) {
       })
     : jsonResult({
         notice: `${BLUEPRINT_NOTICE} Do not run skill scripts without the user’s explicit request.`,
+        ...(scriptPaths(item.files).length > 0 && {
+          script_warning: SCRIPT_WARNING,
+          script_files: scriptPaths(item.files),
+        }),
         kind,
         skill: item,
         ...reviewField,
