@@ -18,6 +18,8 @@ import {
   usePublicLists,
 } from '@/components/profile/PublicItems'
 import { readProfileMemory } from '@/components/profile/profileMemory'
+import { PublicStacks } from '@/components/profile/PublicStacks'
+import type { PublicStack } from '@/lib/profileStacks'
 import { SavedItems } from '@/components/profile/SavedItems'
 import { ProfileTabs, type ProfileTab } from '@/components/profile/ProfileTabs'
 import { secondaryButton } from '@/components/studio/parts'
@@ -37,6 +39,7 @@ type Extras = {
   friend: boolean
   /** Null when the owner hides the Saved tab from this visitor. */
   saves: ProfileSaves | null
+  stacks: PublicStack[]
 }
 
 /**
@@ -51,9 +54,9 @@ export default function ProfilePage() {
   const [catalog, setCatalog] = useState<AgentManifest[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
-  const [tab, setTab] = useState<'agents' | 'skills' | 'councils' | 'saved'>(
-    'agents',
-  )
+  const [tab, setTab] = useState<
+    'agents' | 'skills' | 'councils' | 'stacks' | 'saved'
+  >('agents')
   const [followers, setFollowers] = useState<number | null>(null)
   const [extras, setExtras] = useState<Extras | null>(null)
   const lists = usePublicLists(handle)
@@ -110,13 +113,14 @@ export default function ProfilePage() {
             isPrivate: false,
             friend: false,
             saves: null,
+            stacks: [],
           })
         return
       }
       const savesApi = await import('@/services/profileSaves')
       const other = uid !== me
       // Friends are two active follows, or an old accepted friend record.
-      const [details, isPrivate, relationship, mine, theirs, saves] =
+      const [details, isPrivate, relationship, mine, theirs, saves, stacks] =
         await Promise.all([
           detailsApi.getProfileDetails(uid).catch(() => null),
           follows.isAccountPrivate(uid).catch(() => false),
@@ -126,6 +130,9 @@ export default function ProfilePage() {
           other ? follows.getFollow(me, uid).catch(() => null) : null,
           other ? follows.getFollow(uid, me).catch(() => null) : null,
           savesApi.getProfileSaves(uid).catch(() => null),
+          import('@/services/profileStacks').then((api) =>
+            api.getProfileStacks(uid),
+          ),
         ])
       if (live)
         setExtras({
@@ -138,6 +145,7 @@ export default function ProfilePage() {
             relationship?.status === 'accepted' ||
             (mine?.status === 'active' && theirs?.status === 'active'),
           saves,
+          stacks,
         })
     })().catch(() => live && setExtras(null))
     return () => {
@@ -175,10 +183,21 @@ export default function ProfilePage() {
     total('skills', lists.skills ? lists.skills.length : null),
     total('councils', lists.councils ? lists.councils.length : null),
   ]
-  const tabs: ProfileTab<'agents' | 'skills' | 'councils' | 'saved'>[] = [
+  const tabs: ProfileTab<
+    'agents' | 'skills' | 'councils' | 'stacks' | 'saved'
+  >[] = [
     { id: 'agents', label: 'Agents', count: itemCounts[0] },
     { id: 'skills', label: 'Skills', count: itemCounts[1] },
     { id: 'councils', label: 'Councils', count: itemCounts[2] },
+    ...(extras?.stacks.length
+      ? [
+          {
+            id: 'stacks' as const,
+            label: 'Stacks',
+            count: { label: 'stacks', value: extras.stacks.length },
+          },
+        ]
+      : []),
     ...(extras?.saves
       ? [
           {
@@ -286,6 +305,9 @@ export default function ProfilePage() {
                 )}
               </>
             )}
+            {tab === 'stacks' && extras?.stacks.length ? (
+              <PublicStacks stacks={extras.stacks} owner={`@${cleanHandle}`} />
+            ) : null}
             {tab === 'saved' && extras?.saves && (
               <SavedItems
                 keys={extras.saves.items}

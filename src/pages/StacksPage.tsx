@@ -12,6 +12,7 @@ import {
   MoveMenu,
   type MoveTarget,
 } from '@/components/stacks/parts'
+import { usePublicStacks } from '@/components/stacks/usePublicStacks'
 import { PinnedItems, usePinsDoc } from '@/components/stacks/PinnedItems'
 import { PhoneStacks } from '@/components/stacks/PhoneStacks'
 import { RulesDialog } from '@/components/stacks/RulesDialog'
@@ -360,6 +361,7 @@ function MapHeader({
 function StacksScreen() {
   const state = useStacks()
   const pins = usePinsDoc()
+  usePublicStacks(state.doc, pins.doc, { keepCurrent: true })
   const now = useNow()
   const visible = usePageVisible()
   const wide = useMediaQuery('(min-width: 768px)')

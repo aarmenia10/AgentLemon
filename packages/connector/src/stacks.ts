@@ -357,6 +357,7 @@ export function pinnedBrief(pinned: readonly PinnedItem[]): string {
   if (pinned.length === 0) return ''
   return [
     '',
+    '',
     "Pinned public items (other people's work, pinned by the user at an exact version; load that exact version with get_skill or get_agent and credit the author):",
     ...pinned.map(
       (item) => `- ${item.kind} ${item.id}@${item.version} by ${item.author}`,
