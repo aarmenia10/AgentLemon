@@ -2,6 +2,8 @@
  * Phones get the list: a stack switcher of scrolling pills, one stack at a
  * time, and a move button on each row that opens a bottom sheet.
  */
+import { StackShareSwitch } from './StackShareSwitch'
+import type { usePublicStacks } from './usePublicStacks'
 import { ArrowRightLeft } from 'lucide-react'
 import { useState } from 'react'
 import { cn, primaryButtonClass, secondaryButtonClass } from '@/components/ui'
@@ -128,6 +130,7 @@ export function PhoneStacks({
   move,
   remove,
   openSplit,
+  sharing,
 }: {
   doc: StacksDoc
   items: readonly LoadedItem[]
@@ -140,6 +143,7 @@ export function PhoneStacks({
   ) => Promise<boolean>
   remove: (key: ItemKey, from: string) => Promise<boolean>
   openSplit: (councilId: string) => void
+  sharing?: ReturnType<typeof usePublicStacks>
 }) {
   const [chosen, setActive] = useState<string>(doc.stacks[0]?.id ?? 'unsorted')
   // A stack deleted meanwhile (another tab, or an AI) falls back to the bench.
@@ -260,6 +264,16 @@ export function PhoneStacks({
             </div>
             <p className={cn(chipClass, 'mt-3')}>{autoFillText(doc, stack)}</p>
             {note && <p className="mt-2 text-xs text-fg-muted">{note}</p>}
+            {sharing && (
+              <div className="mt-3">
+                <StackShareSwitch
+                  stack={stack}
+                  items={items}
+                  sharing={sharing}
+                  compact
+                />
+              </div>
+            )}
           </>
         ) : (
           <>

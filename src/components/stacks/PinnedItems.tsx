@@ -1,6 +1,14 @@
 import { Pin } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { removePin, type PinKey, type StackPinsDoc } from '@/lib/stackPins'
+import {
+  removePin,
+  type PinKey,
+  type PinKind,
+  type StackPinsDoc,
+} from '@/lib/stackPins'
+import { copyItem, itemKey } from '@/lib/stacks'
+import type { AgentManifest } from '@/types/agent'
+import type { SkillManifest } from '@/types/skill'
 import { Link } from '@/router/Router'
 import type { Stack } from '@/types/stack'
 import { smallButton, textLink } from '../studio/parts'
@@ -16,6 +24,7 @@ export interface PinsState {
   doc: StackPinsDoc | null
   error: string
   remove: (key: PinKey, from: string) => Promise<void>
+  makeCopy: (key: PinKey, from: string) => Promise<void>
 }
 
 /** The user's pins: loaded once, and shared by every view that shows them. */
@@ -52,13 +61,67 @@ export function usePinsDoc(): PinsState {
       setError('Could not remove that pin. Try again.')
     }
   }
-  return { doc, error, remove }
+  /**
+   * Edit a pinned item: it becomes your own private copy on this stack and
+   * the pin goes away. Same copy Save makes (new id, private, you as author).
+   */
+  async function makeCopy(key: PinKey, from: string) {
+    setError('')
+    try {
+      const pin = doc?.pins[key]
+      if (!pin) return
+      const [kind, ...rest] = key.split(':')
+      const id = rest.join(':')
+      const { loadPublicManifest, copyId } =
+        await import('@/components/detail/ItemSaveActions')
+      const { skillRepository } = await import('@/lib/skillRepository')
+      const manifest =
+        kind === 'skill'
+          ? await skillRepository.getSkillVersion(id, pin.version)
+          : await loadPublicManifest('agent', id)
+      const copyOf = copyId(manifest.id)
+      if (kind === 'agent') {
+        const { createAgent } = await import('@/services/agents')
+        await createAgent({
+          ...(manifest as AgentManifest),
+          id: copyOf,
+          visibility: 'private',
+        })
+      } else {
+        const { createSkill } = await import('@/services/skills')
+        await createSkill({
+          ...(manifest as SkillManifest),
+          id: copyOf,
+          visibility: 'private',
+        })
+      }
+      const { stackStore, stackPinStore } =
+        await import('@/services/stackStore')
+      await (
+        await stackStore()
+      ).change((current) =>
+        copyItem(current, itemKey(kind as PinKind, copyOf), from, new Date()),
+      )
+      setDoc(
+        await (
+          await stackPinStore()
+        ).change((current) => removePin(current, key, from, new Date())),
+      )
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : 'Could not make your own copy.',
+      )
+    }
+  }
+  return { doc, error, remove, makeCopy }
 }
 
 export function PinnedItems({
   stacks,
   stackId,
-  pins: { doc, error, remove },
+  pins: { doc, error, remove, makeCopy },
 }: {
   stacks: readonly Stack[]
   /** Only the pins on this stack. Leave out to show them all. */
@@ -118,6 +181,16 @@ export function PinnedItems({
                 </span>
               )}
               <span className="ml-auto flex gap-2">
+                {stackId && (
+                  <button
+                    type="button"
+                    className={smallButton}
+                    onClick={() => void makeCopy(key, stackId)}
+                    title="Edit it: you get your own private copy on this stack, and the pin goes away"
+                  >
+                    Make my own copy
+                  </button>
+                )}
                 {(stackId ? [stackId] : pin.stacks).map((from) => (
                   <button
                     key={from}

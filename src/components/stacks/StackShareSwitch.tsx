@@ -1,0 +1,133 @@
+import { useState } from 'react'
+import { ChatDialog } from '@/components/chat/ChatDialog'
+import { Link } from '@/router/Router'
+import type { Stack } from '@/types/stack'
+import { primaryButton, secondaryButton } from '../studio/parts'
+import { cn } from '../ui'
+import type { LoadedItem } from './useStacks'
+import type { usePublicStacks } from './usePublicStacks'
+
+type Sharing = ReturnType<typeof usePublicStacks>
+
+/**
+ * The public or private switch for one stack. A stack that holds items that
+ * are not public cannot be switched on. Instead a dialog says why and sends
+ * the person to My items, where each item goes through the normal publishing
+ * review (a person approves every public item; nothing is made public here).
+ * Pinned items from others count as public already.
+ */
+export function StackShareSwitch({
+  stack,
+  items,
+  sharing,
+  compact = false,
+}: {
+  stack: Stack
+  items: readonly LoadedItem[]
+  sharing: Sharing
+  compact?: boolean
+}) {
+  const [asking, setAsking] = useState(false)
+  const on = sharing.isPublic(stack.id)
+  const blockers = sharing.privateKeys(stack.id)
+  const nameOf = (key: string) => {
+    const [kind, ...rest] = key.split(':')
+    const id = rest.join(':')
+    return (
+      items.find((item) => item.kind === kind && item.id === id)?.name ?? id
+    )
+  }
+
+  function flip() {
+    if (on) void sharing.setPublic(stack.id, false)
+    else if (blockers.length > 0) setAsking(true)
+    else void sharing.setPublic(stack.id, true)
+  }
+
+  return (
+    <>
+      <div
+        className={cn(
+          'flex items-center justify-between gap-3',
+          compact && 'mt-3 border-t border-line pt-3',
+        )}
+      >
+        <span className="text-sm font-medium text-fg">
+          {on ? 'Public on your profile' : 'Private'}
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-label={`Show ${stack.name} on your profile`}
+          disabled={!sharing.ready || sharing.busy}
+          onClick={flip}
+          className={cn(
+            'relative h-7 w-12 shrink-0 rounded-full transition disabled:opacity-50',
+            on ? 'bg-accent' : 'bg-surface-2',
+          )}
+        >
+          <span
+            className={cn(
+              'absolute top-0.5 size-6 rounded-full bg-fg transition-all',
+              on ? 'left-[22px]' : 'left-0.5',
+            )}
+          />
+        </button>
+      </div>
+      {sharing.notice && (
+        <p role="status" className="mt-2 text-sm text-fg-muted">
+          {sharing.notice}
+        </p>
+      )}
+      {sharing.error && (
+        <p role="alert" className="mt-2 text-sm text-danger-text">
+          {sharing.error}
+        </p>
+      )}
+      {asking && (
+        <ChatDialog
+          title="This stack has items that are not public"
+          close={() => setAsking(false)}
+        >
+          <p>
+            A public stack is open to everyone signed in, so every item on it
+            must already be public.{' '}
+            {blockers.length === 1
+              ? 'This one is not:'
+              : `These ${blockers.length} are not:`}
+          </p>
+          <ul className="mt-3 list-disc space-y-1 pl-5 [overflow-wrap:anywhere]">
+            {blockers.slice(0, 8).map((key) => (
+              <li key={key}>{nameOf(key)}</li>
+            ))}
+            {blockers.length > 8 && <li>and {blockers.length - 8} more</li>}
+          </ul>
+          <p className="mt-3 text-fg-muted">
+            Making an item public sends it to a person for review first, and you
+            check what personal details it contains before it goes. Open My
+            items and publish each one. Once they are approved, come back and
+            switch this stack on. Items you pinned from others are already
+            public.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Link
+              to="/me"
+              onClick={() => setAsking(false)}
+              className={primaryButton}
+            >
+              Open My items
+            </Link>
+            <button
+              type="button"
+              className={secondaryButton}
+              onClick={() => setAsking(false)}
+            >
+              Keep it private
+            </button>
+          </div>
+        </ChatDialog>
+      )}
+    </>
+  )
+}

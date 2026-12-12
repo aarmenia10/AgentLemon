@@ -27,6 +27,8 @@ import {
   STACK_NAME_MAX,
   updateStack,
 } from '@/lib/stacks'
+import { StackShareSwitch } from '@/components/stacks/StackShareSwitch'
+import { usePublicStacks } from '@/components/stacks/usePublicStacks'
 import { PinnedItems, usePinsDoc } from '@/components/stacks/PinnedItems'
 import { pinnedBriefText } from '@/lib/stackPins'
 import { Link, useRoute } from '@/router/Router'
@@ -78,6 +80,7 @@ function Section({
 function SettingsScreen({ id }: { id: string }) {
   const state = useStacks()
   const pins = usePinsDoc()
+  const sharing = usePublicStacks(state.doc, pins.doc)
   const now = useNow()
   const { go } = useRoute()
   const stack = state.doc?.stacks.find((entry) => entry.id === id)
@@ -424,6 +427,28 @@ function SettingsScreen({ id }: { id: string }) {
         </div>
 
         <div className="space-y-6">
+          <section
+            aria-labelledby="stack-public-heading"
+            className="rounded-3xl bg-surface p-5"
+          >
+            <h2
+              id="stack-public-heading"
+              className="text-base font-semibold text-fg"
+            >
+              Show on your profile
+            </h2>
+            <p className="mt-1 mb-3 text-sm text-fg-muted">
+              {sharing.isPublic(stack.id)
+                ? 'Anyone signed in can see this stack on your profile and copy it.'
+                : 'Only you can see this stack.'}{' '}
+              A stack can be public only when every item on it is public.
+            </p>
+            <StackShareSwitch
+              stack={stack}
+              items={state.items}
+              sharing={sharing}
+            />
+          </section>
           <PinnedItems stacks={doc.stacks} stackId={stack.id} pins={pins} />
           <section aria-labelledby="stack-brief-heading">
             <div className="flex items-center justify-between gap-3">
