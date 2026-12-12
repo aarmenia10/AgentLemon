@@ -5,8 +5,11 @@ import {
   contentHash,
   decide,
   lintFor,
+  combineVerdicts,
+  MAX_CHARS,
   parseVerdict,
   reviewText,
+  splitText,
 } from '../scripts/aiReview'
 import { callGroq } from '../scripts/groqClient'
 import { runReview, type Candidate, type Deps } from '../scripts/safetyReview'
@@ -97,7 +100,7 @@ test('a rejection must quote the author, otherwise a person decides', () => {
   assert.equal(decide(clean, reject('')).outcome, 'unsure')
 })
 
-test('the submission is sent as quoted data and cut at the limit', () => {
+test('the submission is sent as quoted data and never cut', () => {
   const messages = buildMessages('hello')
   assert.match(messages[0].content, /untrusted data/)
   // The owners' policy file is part of every review.
@@ -110,8 +113,8 @@ test('the submission is sent as quoted data and cut at the limit', () => {
       { path: 'SKILL.md', kind: 'instructions', content: 'x'.repeat(40000) },
     ],
   } as never)
-  assert.ok(long.length < 25000)
-  assert.match(long, /\[cut:/)
+  assert.ok(long.length > 40000)
+  assert.doesNotMatch(long, /\[cut:/)
   assert.equal(contentHash('a'), contentHash('a'))
   assert.notEqual(contentHash('a'), contentHash('b'))
 })
@@ -128,14 +131,17 @@ test('the Groq client falls back to the second model and reports quota', async (
   const flaky = (async (_url: string, init: RequestInit) => {
     const model = JSON.parse(String(init.body)).model as string
     seen.push(model)
-    return model.startsWith('openai/')
+    return model === 'openai/gpt-oss-120b'
       ? new Response('{}', { status: 429 })
       : (reply(200) as unknown as () => Promise<Response>)()
   }) as unknown as typeof fetch
   const ok = await callGroq('k', [], flaky)
-  assert.ok(ok.ok && ok.model === 'llama-3.3-70b-versatile')
+  assert.ok(ok.ok && ok.model === 'openai/gpt-oss-safeguard-20b')
   assert.ok(ok.ok && ok.limits.remainingRequests === '41')
-  assert.deepEqual(seen, ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile'])
+  assert.deepEqual(seen, [
+    'openai/gpt-oss-120b',
+    'openai/gpt-oss-safeguard-20b',
+  ])
   const dry = await callGroq('k', [], reply(429))
   assert.deepEqual(dry.ok, false)
   assert.equal(!dry.ok && dry.reason, 'quota')
@@ -231,4 +237,87 @@ test('if approving is refused, a person is asked instead of forcing it', async (
   const summary = await runReview(d)
   assert.equal(summary.unsure, 1)
   assert.equal(store.get('agent_a')?.state, 'unsure')
+})
+
+const longAgent = (id: string, chars: number) =>
+  agent(id, {
+    description: 'Check the date before answering. '.repeat(
+      Math.ceil(chars / 34),
+    ),
+  })
+
+test('long text is split, never cut: every piece is read and every piece must pass', async () => {
+  const body = agent('long', {}).record
+  const full = reviewText('agent', {
+    ...body,
+    description: 'word '.repeat(9000),
+  } as never)
+  const chunks = splitText(full)
+  assert.ok(chunks.length >= 3)
+  assert.ok(chunks.every((c) => c.length <= MAX_CHARS))
+  // Nothing is lost between the pieces.
+  assert.equal(chunks.join('').replace(/\s/g, ''), full.replace(/\s/g, ''))
+  assert.equal(
+    combineVerdicts([
+      { verdict: 'pass', reasons: [] },
+      { verdict: 'unsure', reasons: [] },
+    ]).verdict,
+    'unsure',
+  )
+  assert.equal(
+    combineVerdicts([
+      { verdict: 'unsure', reasons: [] },
+      { verdict: 'reject', reasons: [] },
+    ]).verdict,
+    'reject',
+  )
+
+  // Several pieces, only the first passes, quota ends: not approved.
+  const two = longAgent('two', 20_000)
+  const pieces = splitText(reviewText('agent', two.record))
+  assert.ok(pieces.length >= 2 && pieces.length <= 4)
+  const stalled = deps([two], [PASS])
+  const summary = await runReview(stalled.d)
+  assert.deepEqual(stalled.calls.approved, [])
+  assert.equal(summary.waiting, 1)
+  // Every piece passes: approved. One piece unsure: a person.
+  const ok = deps(
+    [longAgent('two', 20_000)],
+    pieces.map(() => PASS),
+  )
+  await runReview(ok.d)
+  assert.deepEqual(ok.calls.approved, ['two'])
+  const mixed = deps(
+    [longAgent('two', 20_000)],
+    pieces.map((_, i) => (i === pieces.length - 1 ? UNSURE : PASS)),
+  )
+  assert.equal((await runReview(mixed.d)).unsure, 1)
+  assert.deepEqual(mixed.calls.approved, [])
+})
+
+test('text too long for four requests goes to a person without asking the model', async () => {
+  const huge = deps([longAgent('huge', 90_000)], [PASS, PASS, PASS, PASS, PASS])
+  const summary = await runReview(huge.d)
+  assert.equal(summary.unsure, 1)
+  assert.equal(huge.calls.ask, 0)
+  assert.deepEqual(huge.calls.approved, [])
+  assert.equal(huge.store.get('agent_huge')?.state, 'unsure')
+})
+
+test('a skill is reviewed with every file, not only SKILL.md', () => {
+  const record = skill({ visibility: 'public' })
+  const withExtra = {
+    ...record,
+    files: [
+      ...record.files,
+      {
+        path: 'references/api.md',
+        kind: 'reference',
+        content: 'REFERENCE-MARKER',
+      },
+      { path: 'scripts/run.sh', kind: 'script', content: 'SCRIPT-MARKER' },
+    ],
+  }
+  const text = reviewText('skill', withExtra as never)
+  assert.ok(text.includes('REFERENCE-MARKER') && text.includes('SCRIPT-MARKER'))
 })
