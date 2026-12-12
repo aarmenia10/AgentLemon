@@ -18,6 +18,8 @@ import {
 } from '@/lib/stacks'
 import { Link } from '@/router/Router'
 import type { ItemKey, Stack, StacksDoc } from '@/types/stack'
+import { StackShareSwitch } from './StackShareSwitch'
+import type { usePublicStacks } from './usePublicStacks'
 import {
   autoFillText,
   chipClass,
@@ -269,6 +271,7 @@ function StackColumn({
   now,
   actions,
   highlighted,
+  sharing,
 }: {
   doc: StacksDoc
   stack: Stack
@@ -276,6 +279,7 @@ function StackColumn({
   now: number
   actions: BoardActions
   highlighted: boolean
+  sharing?: ReturnType<typeof usePublicStacks>
 }) {
   const on = itemsOn(doc, stack.id, items)
   const drop = useDropZone((payload, copy) => {
@@ -330,6 +334,14 @@ function StackColumn({
           aria-hidden="true"
         />
       </Link>
+      {sharing && (
+        <StackShareSwitch
+          stack={stack}
+          items={items}
+          sharing={sharing}
+          compact
+        />
+      )}
     </section>
   )
 }
@@ -614,6 +626,7 @@ export function StackBoard({
   moves,
   actions,
   highlight,
+  sharing,
 }: {
   doc: StacksDoc
   items: readonly LoadedItem[]
@@ -622,6 +635,8 @@ export function StackBoard({
   actions: BoardActions
   /** A stack column to ring, e.g. after "+N more" on the map. */
   highlight?: string | null
+  /** The public or private switch on each stack's card. */
+  sharing?: ReturnType<typeof usePublicStacks>
 }) {
   return (
     <div className="space-y-6">
@@ -637,6 +652,7 @@ export function StackBoard({
             now={now}
             actions={actions}
             highlighted={highlight === stack.id}
+            sharing={sharing}
           />
         ))}
         {doc.stacks.length < MAX_STACKS && (

@@ -12,6 +12,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  serverTimestamp,
   setDoc,
 } from 'firebase/firestore'
 import {
@@ -235,6 +236,58 @@ test('stack_pins rules: owner-only and shape-checked', async () => {
     ])
       await assertFails(setDoc(doc(alice, path), bad))
     await assertSucceeds(deleteDoc(doc(alice, path)))
+  } finally {
+    await env.cleanup()
+  }
+})
+
+test('profile_stacks rules: signed-in people read, only the owner writes, shape-checked', async () => {
+  const env = await initializeTestEnvironment({
+    projectId: 'demo-agentlemon',
+    firestore: { rules: await readFile('firestore.rules', 'utf8') },
+  })
+  try {
+    await env.clearFirestore()
+    const alice = env.authenticatedContext('ps-alice').firestore()
+    const bob = env.authenticatedContext('ps-bob').firestore()
+    const anon = env.unauthenticatedContext().firestore()
+    const data = (extra: object = {}) => ({
+      stacks: [
+        {
+          id: 'claude',
+          name: 'Claude',
+          app: 'claude',
+          color: 'teal',
+          items: [],
+        },
+      ],
+      updated_at: serverTimestamp(),
+      ...extra,
+    })
+    await assertSucceeds(setDoc(doc(alice, 'profile_stacks/ps-alice'), data()))
+    await assertSucceeds(getDoc(doc(bob, 'profile_stacks/ps-alice')))
+    await assertFails(getDoc(doc(anon, 'profile_stacks/ps-alice')))
+    await assertFails(setDoc(doc(bob, 'profile_stacks/ps-alice'), data()))
+    await assertFails(deleteDoc(doc(bob, 'profile_stacks/ps-alice')))
+    await assertFails(
+      setDoc(doc(alice, 'profile_stacks/ps-alice'), data({ extra: 1 })),
+    )
+    await assertFails(
+      setDoc(doc(alice, 'profile_stacks/ps-alice'), data({ stacks: 'x' })),
+    )
+    await assertFails(
+      setDoc(
+        doc(alice, 'profile_stacks/ps-alice'),
+        data({ stacks: Array.from({ length: 13 }, () => ({})) }),
+      ),
+    )
+    await assertFails(
+      setDoc(
+        doc(alice, 'profile_stacks/ps-alice'),
+        data({ updated_at: 'now' }),
+      ),
+    )
+    await assertSucceeds(deleteDoc(doc(alice, 'profile_stacks/ps-alice')))
   } finally {
     await env.cleanup()
   }
