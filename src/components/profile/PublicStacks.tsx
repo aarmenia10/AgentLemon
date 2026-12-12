@@ -1,5 +1,6 @@
 import type { PublicStack } from '@/lib/profileStacks'
 import { appLabel } from '@/lib/stacks'
+import { CopyStackButton } from './CopyStackButton'
 import { SavedItems } from './SavedItems'
 
 /**
@@ -10,9 +11,12 @@ import { SavedItems } from './SavedItems'
 export function PublicStacks({
   stacks,
   owner,
+  canCopy,
 }: {
   stacks: readonly PublicStack[]
   owner: string
+  /** False on your own profile: you already have these. */
+  canCopy: boolean
 }) {
   return (
     <div className="space-y-8">
@@ -33,6 +37,7 @@ export function PublicStacks({
               {appLabel(stack.app)}
             </span>
           </div>
+          {canCopy && <CopyStackButton stack={stack} />}
           <SavedItems
             keys={stack.items}
             emptyText={`${owner} has no public items on this stack yet.`}

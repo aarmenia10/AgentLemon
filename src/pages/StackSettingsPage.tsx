@@ -439,7 +439,7 @@ function SettingsScreen({ id }: { id: string }) {
             </h2>
             <p className="mt-1 mb-3 text-sm text-fg-muted">
               {sharing.isPublic(stack.id)
-                ? 'Anyone signed in can see this stack on your profile.'
+                ? 'Anyone signed in can see this stack on your profile and copy it.'
                 : 'Only you can see this stack.'}{' '}
               A stack can be public only when every item on it is public.
             </p>

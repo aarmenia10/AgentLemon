@@ -16,7 +16,7 @@ import { cn } from '../ui'
 
 type Manifest = AgentManifest | SkillManifest
 
-const copyId = (id: string) =>
+export const copyId = (id: string) =>
   id.slice(0, 1400).replace(/-+$/, '') +
   '-copy-' +
   crypto.randomUUID().slice(0, 8)

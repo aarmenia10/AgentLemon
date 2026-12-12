@@ -306,7 +306,11 @@ export default function ProfilePage() {
               </>
             )}
             {tab === 'stacks' && extras?.stacks.length ? (
-              <PublicStacks stacks={extras.stacks} owner={`@${cleanHandle}`} />
+              <PublicStacks
+                stacks={extras.stacks}
+                owner={`@${cleanHandle}`}
+                canCopy={extras.uid !== me}
+              />
             ) : null}
             {tab === 'saved' && extras?.saves && (
               <SavedItems
