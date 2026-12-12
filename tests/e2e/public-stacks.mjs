@@ -75,6 +75,22 @@ for (const width of [1440, 375]) {
       },
       updated_at: '2026-12-12T00:00:00.000Z',
     })
+    // The visitor already has stacks set up, as copying needs.
+    await db.doc(`users/${visitor.uid}/private/stacks`).set({
+      stacks_schema_version: 1,
+      stacks: [
+        {
+          id: 'chatgpt',
+          name: 'ChatGPT',
+          app: 'chatgpt',
+          color: 'teal',
+          capabilities: ['browse'],
+        },
+      ],
+      rules: [{ id: 'r1', when: { saved_from: 'chatgpt' }, to: 'chatgpt' }],
+      placements: {},
+      updated_at: '2026-12-12T00:00:00.000Z',
+    })
     const errors = []
     const mine = await browser.newPage({ viewport: { width, height: 900 } })
     mine.setDefaultTimeout(12000)
@@ -162,6 +178,39 @@ for (const width of [1440, 375]) {
     )
     if (shots)
       await other.screenshot({ path: `${shots}/profile-stacks-${width}.png` })
+
+    // The visitor copies it into their own stacks.
+    await other.getByRole('button', { name: 'Copy to my stacks' }).click()
+    await other
+      .getByText(/Copied as "Claude \(copy\)" with 1 pinned item/)
+      .waitFor()
+    if (shots) await other.screenshot({ path: `${shots}/copied-${width}.png` })
+    const copied = (
+      await db.doc(`users/${visitor.uid}/private/stacks`).get()
+    ).data()
+    const made = copied.stacks.find((entry) => entry.name === 'Claude (copy)')
+    assert.ok(made, 'a new stack exists')
+    const copiedPins = (
+      await db.doc(`users/${visitor.uid}/private/stack_pins`).get()
+    ).data()
+    assert.deepEqual(copiedPins.pins[`skill:${skillId}`].stacks, [made.id])
+    // Editing a pinned item turns it into the visitor's own private copy.
+    await other.goto(`${preview}/stacks/${made.id}`)
+    await other.getByRole('button', { name: 'Make my own copy' }).waitFor()
+    if (shots)
+      await other.screenshot({ path: `${shots}/copied-settings-${width}.png` })
+    await other.getByRole('button', { name: 'Make my own copy' }).click()
+    await other
+      .getByRole('heading', { name: 'Pinned from others' })
+      .waitFor({ state: 'detached' })
+    const own = (
+      await db.doc(`users/${visitor.uid}/private/stacks`).get()
+    ).data()
+    assert.equal(
+      Object.keys(own.placements).filter((key) => key.startsWith('skill:'))
+        .length,
+      1,
+    )
 
     // A private item added to a public stack switches it back to private.
     await db.doc(`users/${owner.uid}/private/stacks`).update({

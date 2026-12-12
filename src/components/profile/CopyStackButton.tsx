@@ -1,0 +1,143 @@
+import { Check, Copy } from 'lucide-react'
+import { useState } from 'react'
+import { useAuth } from '@/auth/AuthProvider'
+import { agentRepository } from '@/lib/agentRepository'
+import { planStackCopy, type CatalogEntry } from '@/lib/copyStack'
+import type { PublicStack } from '@/lib/profileStacks'
+import { addPin } from '@/lib/stackPins'
+import { addStack, APP_DEFAULTS } from '@/lib/stacks'
+import { skillRepository } from '@/lib/skillRepository'
+import { Link } from '@/router/Router'
+import { secondaryButton, textLink } from '../studio/parts'
+
+async function loadCatalog(): Promise<Map<string, CatalogEntry>> {
+  const [agents, skills] = await Promise.all([
+    agentRepository.listAgents(),
+    skillRepository.listSkills(),
+  ])
+  if (skills.state === 'error')
+    throw new Error('The catalog could not be read.')
+  const map = new Map<string, CatalogEntry>()
+  for (const a of agents)
+    map.set(`agent:${a.id}`, {
+      version: a.version,
+      name: a.name,
+      author: a.author.name,
+    })
+  for (const s of skills.skills)
+    map.set(`skill:${s.id}`, {
+      version: s.version,
+      name: s.name,
+      author: s.author.name,
+    })
+  return map
+}
+
+/**
+ * "Copy to my stacks" for someone else's public stack. Makes a new stack of
+ * the visitor's own and pins the stack's public items to it, credited to their
+ * authors. Needs stacks to be set up already.
+ */
+export function CopyStackButton({ stack }: { stack: PublicStack }) {
+  const { user, openSignIn } = useAuth()
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState<string | null>(null)
+  const [error, setError] = useState('')
+  const [needsSetup, setNeedsSetup] = useState(false)
+
+  async function copy() {
+    if (!user) {
+      openSignIn({ reason: 'Sign in to copy this stack.' })
+      return
+    }
+    setBusy(true)
+    setError('')
+    setNeedsSetup(false)
+    try {
+      const plan = planStackCopy(stack, await loadCatalog())
+      const { stackStore, stackPinStore } =
+        await import('@/services/stackStore')
+      let createdId = ''
+      await (
+        await stackStore()
+      ).change((doc) => {
+        const result = addStack(
+          doc,
+          {
+            name: plan.name,
+            app: stack.app,
+            color: stack.color,
+            capabilities: [...APP_DEFAULTS[stack.app].capabilities],
+          },
+          { mode: 'empty' },
+          [],
+          new Date(),
+        )
+        createdId = result.stack.id
+        return result.doc
+      })
+      if (plan.items.length > 0)
+        await (
+          await stackPinStore()
+        ).change((pins) =>
+          plan.items.reduce(
+            (acc, item) => addPin(acc, item, createdId, new Date()),
+            pins,
+          ),
+        )
+      const skipped = plan.skippedCouncils + plan.unavailable
+      setDone(
+        `Copied as "${plan.name}" with ${plan.items.length} pinned ${plan.items.length === 1 ? 'item' : 'items'}.` +
+          (skipped > 0
+            ? ` ${skipped} could not be copied (councils or items that are no longer public).`
+            : ''),
+      )
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : ''
+      if (/Set up stacks/.test(message)) setNeedsSetup(true)
+      else setError(message || 'Could not copy this stack.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="space-y-1.5">
+      <button
+        type="button"
+        className={secondaryButton}
+        disabled={busy || done !== null}
+        onClick={() => void copy()}
+      >
+        {done ? (
+          <Check className="size-4" aria-hidden="true" />
+        ) : (
+          <Copy className="size-4" aria-hidden="true" />
+        )}
+        {done ? 'Copied' : busy ? 'Copying…' : 'Copy to my stacks'}
+      </button>
+      {done && (
+        <p role="status" className="text-sm text-fg-muted">
+          {done}{' '}
+          <Link to="/stacks" className={textLink}>
+            Open your stacks
+          </Link>
+        </p>
+      )}
+      {needsSetup && (
+        <p role="alert" className="text-sm text-fg-muted">
+          You have no stacks yet.{' '}
+          <Link to="/stacks" className={textLink}>
+            Set up stacks
+          </Link>{' '}
+          first, then copy this one.
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-danger-text">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
