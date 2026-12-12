@@ -143,7 +143,7 @@ export function MyCouncils({
                     ? 'Under review'
                     : item.review_status === 'rejected'
                       ? 'Not approved'
-                      : 'Approved'}
+                      : 'Published'}
                 </span>
               )}
               {originLabel(item.origin_app, item.saved_from_chat) && (

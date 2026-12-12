@@ -92,7 +92,7 @@ export function ReviewLabel({ record }: { record: AgentRecord }) {
   if (record.visibility !== 'public')
     return <StatusText>No review needed</StatusText>
   if (record.review_status === 'approved')
-    return <StatusText tone="teal">Approved</StatusText>
+    return <StatusText tone="teal">Published</StatusText>
   if (record.review_status === 'rejected')
     return <StatusText tone="rose">Not approved</StatusText>
   return <StatusText tone="amber">Under review</StatusText>

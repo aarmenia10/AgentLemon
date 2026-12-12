@@ -363,6 +363,7 @@ export function SkillRow({
         visibility={record.visibility}
         status={record.review_status}
         editStatus={edit?.review_status}
+        editTo={`/skills/new?edit=${encodeURIComponent(record.id)}`}
       />
       <div className="mt-3 flex flex-wrap gap-1.5">
         <button

@@ -33,7 +33,7 @@ Applies to skills, agents, councils and public stacks. Everything is free: Fireb
 - The reviewer follows `docs/review-policy.md`. Owners edit that file by pull request.
 - Models: `openai/gpt-oss-120b`, then `llama-3.3-70b-versatile`. If both are rate limited the items wait. There is no small fallback.
 - Approve only if the safety linter is clean and the model says pass. A linter block rejects without asking the model. Warnings, unsure and unreadable answers go to a person. A rejection must quote the author's own words.
-- Verdicts: `safety_reviews/{kind}_{id}`. The author sees them on the item card (Under review, With a person, or Not approved with the reasons).
+- Verdicts: `safety_reviews/{kind}_{id}`. The author sees them on the item card (Published, Under review, or Not approved with the reasons and an Edit and resubmit button). Items with a person or hidden after reports read as Under review to the author. Visitors see nothing until an item is published.
 - Run the workflow with `probe=true` to list the models the key can use and the free limits.
 
 ## Later steps

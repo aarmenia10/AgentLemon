@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react'
+import { Link } from '@/router/Router'
+import { smallButton } from '@/components/studio/parts'
 
 type Reason = { quote: string; why: string; fix: string }
 type Loaded = {
   state?: string
   reasons: Reason[]
-  held: boolean
 }
 
 /**
- * What the automatic review said about an item the author made public: still
- * waiting, with a person, or why it was not approved. Reads only the author's
- * own `safety_reviews` and `moderation_holds` documents.
+ * The status of an item the author made public: Under review, or Not approved
+ * with the reasons. Held, escalated and queued items all read as Under review,
+ * because who looks at it is not the author's concern. Reads only the
+ * author's own `safety_reviews` document.
  */
 export function ReviewNote({
   kind,
@@ -18,6 +20,7 @@ export function ReviewNote({
   visibility,
   status,
   editStatus,
+  editTo,
 }: {
   kind: 'agent' | 'skill' | 'council'
   id: string
@@ -25,6 +28,8 @@ export function ReviewNote({
   status: string
   /** Review status of a pending change to an item that is already live. */
   editStatus?: string
+  /** Where the author fixes and resubmits, when the item can be edited. */
+  editTo?: string
 }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const waiting = visibility === 'public' && status === 'pending'
@@ -40,34 +45,23 @@ export function ReviewNote({
     Promise.all([import('@/lib/firebase'), import('firebase/firestore')])
       .then(async ([{ getFirebaseServices }, { doc, getDoc }]) => {
         const { db } = getFirebaseServices()
-        const [review, hold] = await Promise.all([
-          getDoc(doc(db, 'safety_reviews', `${kind}_${id}`)).catch(() => null),
-          getDoc(doc(db, 'moderation_holds', `${kind}_${id}`)).catch(
-            () => null,
-          ),
-        ])
+        const review = await getDoc(
+          doc(db, 'safety_reviews', `${kind}_${id}`),
+        ).catch(() => null)
         const data = review?.exists() ? review.data() : null
         if (active)
           setLoaded({
             state: data?.state,
             reasons: Array.isArray(data?.reasons) ? data.reasons : [],
-            held: !!hold?.exists(),
           })
       })
-      .catch(() => active && setLoaded({ reasons: [], held: false }))
+      .catch(() => active && setLoaded({ reasons: [] }))
     return () => {
       active = false
     }
   }, [show, kind, id, status, editStatus])
 
   if (!show || !loaded) return null
-  if (loaded.held && waiting)
-    return (
-      <Note tone="amber" title="Hidden after reports">
-        People reported this item, so it is hidden until an admin looks at it.
-        You do not need to do anything.
-      </Note>
-    )
   if (rejected && loaded.state === 'rejected')
     return (
       <Note tone="rose" title="Not approved">
@@ -89,13 +83,11 @@ export function ReviewNote({
             </li>
           ))}
         </ul>
-      </Note>
-    )
-  if (loaded.state === 'unsure')
-    return (
-      <Note tone="amber" title="With a person">
-        The automatic review could not decide, so a person will read it. You do
-        not need to do anything.
+        {editTo && (
+          <Link to={editTo} className={`${smallButton} mt-3 inline-flex`}>
+            Edit and resubmit
+          </Link>
+        )}
       </Note>
     )
   if (waiting || editWaiting)

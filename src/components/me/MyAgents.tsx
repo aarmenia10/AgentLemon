@@ -353,6 +353,7 @@ function AgentRow({
         visibility={record.visibility}
         status={record.review_status}
         editStatus={edit?.review_status}
+        editTo={`/studio?edit=${encodeURIComponent(record.id)}`}
       />
       <div className="mt-3 flex flex-wrap gap-1.5">
         <button type="button" className={smallButton} onClick={onOpen}>
