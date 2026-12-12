@@ -32,6 +32,7 @@ Applies to skills, agents, councils and public stacks. Everything is free: Fireb
 - Order: first come, first served, new items and pending edits alike. Admins' own items are skipped. At most 15 items a run.
 - The reviewer follows `docs/review-policy.md`. Owners edit that file by pull request.
 - Models: `openai/gpt-oss-120b`, then `openai/gpt-oss-safeguard-20b` (built for policy-based safety judging; the probe showed llama-3.3-70b is not on this key, and the free limit is 8000 tokens a minute). If both are rate limited the items wait.
+- The reviewer reads everything: name, description, and for a skill every file (SKILL.md, references, scripts). Text is never cut. It is split into pieces of up to 14,000 characters (about 3,500 tokens, to fit the 8000 tokens a minute limit), and every piece must pass. Over 4 pieces goes straight to a person.
 - Approve only if the safety linter is clean and the model says pass. A linter block rejects without asking the model. Warnings, unsure and unreadable answers go to a person. A rejection must quote the author's own words.
 - Verdicts: `safety_reviews/{kind}_{id}`. The author sees them on the item card (a Published, Under review or Not approved badge; Not approved opens the reasons with an Edit and resubmit button). Items with a person or hidden after reports read as Under review to the author. Visitors see nothing until an item is published.
 - Run the workflow with `probe=true` to list the models the key can use and the free limits.

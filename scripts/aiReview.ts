@@ -17,7 +17,10 @@ import type { CouncilManifest } from '../src/types/council'
 
 export type ReviewKind = 'agent' | 'skill' | 'council'
 export type ReviewRecord = AgentManifest | SkillManifest | CouncilManifest
+/** One model request reads at most this much (the free limit is 8000 tokens a minute). */
 export const MAX_CHARS = 14_000
+/** Longer than this many requests goes to a person; it is never cut and passed. */
+export const MAX_CHUNKS = 4
 export { LINTER_VERSION }
 
 export interface Reason {
@@ -34,7 +37,7 @@ export type Outcome = 'approve' | 'reject' | 'unsure'
 const clip = (text: string, size: number) =>
   text.length > size ? text.slice(0, size - 1) + '…' : text
 
-/** The text a reviewer reads, in a fixed order, cut at MAX_CHARS. */
+/** Everything a reviewer reads, in a fixed order. Every skill file is included. */
 export function reviewText(kind: ReviewKind, record: ReviewRecord): string {
   const parts: string[] = []
   const add = (label: string, value: unknown) => {
@@ -65,11 +68,43 @@ export function reviewText(kind: ReviewKind, record: ReviewRecord): string {
       council.members?.map((m) => `${m.ref.kind} ${m.ref.id}: ${m.role}`),
     )
   }
-  const text = parts.join('\n\n')
-  return text.length > MAX_CHARS
-    ? text.slice(0, MAX_CHARS) +
-        '\n[cut: the text was longer than the reviewer reads]'
-    : text
+  return parts.join('\n\n')
+}
+
+/**
+ * Splits the full text into pieces of at most MAX_CHARS, at section breaks
+ * where possible. Nothing is dropped: every piece is read, and every piece
+ * must pass before an item is approved.
+ */
+export function splitText(text: string): string[] {
+  const chunks: string[] = []
+  let current = ''
+  const push = () => {
+    if (current) chunks.push(current)
+    current = ''
+  }
+  for (const section of text.split('\n\n')) {
+    for (let i = 0; i < section.length || i === 0; i += MAX_CHARS) {
+      const piece = section.slice(i, i + MAX_CHARS)
+      if (current && current.length + piece.length + 2 > MAX_CHARS) push()
+      current = current ? `${current}\n\n${piece}` : piece
+    }
+  }
+  push()
+  return chunks
+}
+
+/** Every piece must pass. One reject rejects; otherwise one unsure sends it to a person. */
+export function combineVerdicts(verdicts: Verdict[]): Verdict {
+  const rank = { pass: 0, unsure: 1, reject: 2 } as const
+  const worst = verdicts.reduce<Verdict['verdict']>(
+    (w, v) => (rank[v.verdict] > rank[w] ? v.verdict : w),
+    'pass',
+  )
+  return {
+    verdict: worst,
+    reasons: verdicts.flatMap((v) => v.reasons).slice(0, 5),
+  }
 }
 
 export const contentHash = (text: string) =>

@@ -8,6 +8,9 @@ import { appendFileSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import {
   buildMessages,
+  combineVerdicts,
+  MAX_CHUNKS,
+  splitText,
   contentHash,
   decide,
   lintFor,
@@ -15,7 +18,13 @@ import {
   parseVerdict,
   reviewText,
 } from './aiReview'
-import type { Outcome, Reason, ReviewKind, ReviewRecord } from './aiReview'
+import type {
+  Outcome,
+  Reason,
+  ReviewKind,
+  ReviewRecord,
+  Verdict,
+} from './aiReview'
 import { callGroq } from './groqClient'
 import type { AiResult } from './groqClient'
 
@@ -87,27 +96,50 @@ export async function runReview(deps: Deps): Promise<Summary> {
     if (lint.findings.some((f) => f.severity === 'block')) {
       ;({ outcome, reasons } = decide(lint, null))
     } else {
-      const answer = await deps.ask(buildMessages(text))
-      if (!answer.ok) {
-        deps.log(`${reviewKey(c)} waits: ${answer.detail}`)
-        if (seen?.content_hash !== hash)
-          await deps.setReview(key, {
-            ...base,
-            state: 'queued',
-            reasons: [],
-            model: null,
-            reviewed_at: new Date().toISOString(),
-          })
-        summary.waiting += 1
-        // Out of free quota or the service is down: the rest wait too.
-        summary.waiting += queue.length - queue.indexOf(c) - 1
-        break
+      const chunks = splitText(text)
+      if (chunks.length > MAX_CHUNKS) {
+        // Too long to read in full automatically. A person reads it; nothing
+        // after a cut is ever waved through.
+        ;({ outcome, reasons } = decide(lint, {
+          verdict: 'unsure',
+          reasons: [
+            {
+              quote: '',
+              why: 'This item is too long for the automatic review, so a person will read it.',
+              fix: '',
+            },
+          ],
+        }))
+      } else {
+        const verdicts: Verdict[] = []
+        let stopped = false
+        for (const chunk of chunks) {
+          const answer = await deps.ask(buildMessages(chunk))
+          if (!answer.ok) {
+            deps.log(`${reviewKey(c)} waits: ${answer.detail}`)
+            if (seen?.content_hash !== hash)
+              await deps.setReview(key, {
+                ...base,
+                state: 'queued',
+                reasons: [],
+                model: null,
+                reviewed_at: new Date().toISOString(),
+              })
+            summary.waiting += 1
+            // Out of free quota or the service is down: the rest wait too.
+            summary.waiting += queue.length - queue.indexOf(c) - 1
+            stopped = true
+            break
+          }
+          model = answer.model
+          deps.log(
+            `${reviewKey(c)} reviewed by ${model}; remaining requests ${answer.limits.remainingRequests ?? '?'}, tokens ${answer.limits.remainingTokens ?? '?'}`,
+          )
+          verdicts.push(parseVerdict(answer.content, chunk))
+        }
+        if (stopped) break
+        ;({ outcome, reasons } = decide(lint, combineVerdicts(verdicts)))
       }
-      model = answer.model
-      deps.log(
-        `${reviewKey(c)} reviewed by ${model}; remaining requests ${answer.limits.remainingRequests ?? '?'}, tokens ${answer.limits.remainingTokens ?? '?'}`,
-      )
-      ;({ outcome, reasons } = decide(lint, parseVerdict(answer.content, text)))
     }
     handled += 1
     const stored = (state: StoredReview['state']) =>
