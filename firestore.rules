@@ -1068,6 +1068,23 @@ service cloud.firestore {
       allow create, update: if false;
     }
     match /moderation_state/{id} { allow read, write: if false; }
+    // Verdicts of the automatic safety review (docs/SAFETY_REVIEW.md). The job
+    // signs in as a bot admin; the owner reads the reasons for their own item.
+    match /safety_reviews/{id} {
+      function validSafetyReview(data) {
+        return data.keys().hasOnly(['kind', 'item_id', 'owner_uid', 'edit', 'content_hash',
+            'linter_version', 'state', 'reasons', 'model', 'reviewed_at'])
+          && data.kind in ['agent', 'skill', 'council']
+          && data.item_id is string && data.content_hash is string && data.content_hash.size() == 64
+          && data.state in ['queued', 'approved', 'rejected', 'unsure']
+          && data.reasons is list && data.reasons.size() <= 5
+          && data.edit is bool && data.reviewed_at is string;
+      }
+      allow get: if isAdmin() || (signedIn() && resource.data.owner_uid == request.auth.uid);
+      allow list: if isAdmin() && bounded();
+      allow create, update: if isAdmin() && validSafetyReview(request.resource.data);
+      allow delete: if isAdmin();
+    }
     match /council_versions/{pin} {
       allow create: if isAdmin() && councilExportMarked('council_versions', pin)
         && pin == request.resource.data.id + '@' + request.resource.data.version

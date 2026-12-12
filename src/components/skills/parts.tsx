@@ -56,7 +56,7 @@ export function SkillReviewLabel({
     return <StatusText tone="teal">Approved</StatusText>
   if (record.review_status === 'rejected')
     return <StatusText tone="rose">Not approved</StatusText>
-  return <StatusText tone="amber">Waiting for review</StatusText>
+  return <StatusText tone="amber">Under review</StatusText>
 }
 
 const KIND_TEXT: Record<SkillFileKind, string> = {

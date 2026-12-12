@@ -1,4 +1,5 @@
 import { Loader2 } from 'lucide-react'
+import { ReviewNote } from '@/components/review/ReviewNote'
 import { useCallback, useEffect, useId, useState } from 'react'
 import {
   Notice,
@@ -356,6 +357,13 @@ export function SkillRow({
           <StatusText tone="rose">Blocked finding</StatusText>
         )}
       </div>
+      <ReviewNote
+        kind="skill"
+        id={record.id}
+        visibility={record.visibility}
+        status={record.review_status}
+        editStatus={edit?.review_status}
+      />
       <div className="mt-3 flex flex-wrap gap-1.5">
         <button
           type="button"
